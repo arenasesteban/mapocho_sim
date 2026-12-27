@@ -26,5 +26,5 @@
  "hasta": "2026-12-26T10:44",
  "script": "scripts/bajar_dga_linea.py (misma consulta, estación 05722002-3, rango 23/12–26/12/2026)",
  "verificacion": "Las 42 lecturas del 23-12 que ya están en los_almendros.csv coinciden valor a valor en caudal, conductividad y pH. Hay 124 lecturas nuevas, del 23-12 21:14 al 26-12 10:44.",
- "uso": "Aún no entra en el modelo ni en el panel: riosim/evento.py y el panel leen los_almendros.csv por nombre. Incorporarla requiere extender la serie, alargar la simulación y rehacer las bandas después de E5 (ver el issue de actualización)."
+ "uso": "Sus 124 lecturas nuevas están en los_almendros.csv, que es el archivo que leen el modelo y el panel. Se agregaron con scripts/importar_dga_linea.py --agregar."
 }
