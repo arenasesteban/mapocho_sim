@@ -47,6 +47,9 @@ uv run python scripts/auditar_cifras.py --copias   # hand-written figures equal 
 uv run python scripts/auditar_cifras.py --modelo   # every hand-written figure with a model unit (full check)
 ```
 
+If the flows changed and P4 was not repeated, run `scripts/ajuste_cierre.py --evaluar` before building the page. It compares
+the current parameters with the samples and the SISS readings again, without fitting.
+
 For each hit, decide:
 - **A fixed fact** (an event date, a regulatory limit, a quoted measurement or a source's value):
   leave it.
