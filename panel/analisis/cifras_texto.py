@@ -176,6 +176,11 @@ def filas(db: dict, E: dict) -> list[dict]:
 
     _metodo(db, E, fila, out)
 
+    # --- Daños no evaluados (#1): cada uso del agua contra su límite (danos.py)
+    from pathlib import Path
+    import danos
+    for id_, valor, origen, unidad in danos.filas(Path(__file__).resolve().parents[2]):
+        fila(id_, valor, origen, unidad)
     assert len({x["id"] for x in out}) == len(out)
     return out
 
