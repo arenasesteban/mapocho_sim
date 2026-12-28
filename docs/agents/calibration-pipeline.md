@@ -17,7 +17,7 @@ Stages P1–P8 are pipeline steps. They are not experiments: experiments are nam
 | **P4** Conditional fits on the ensemble | Rejection fits that add parameters without moving those of P2, in this order: (a) `ajuste_cierre.py` → `cierre_m`, `cierre_tau_h` (after the stop of 20-12); (b) `ajuste_abajo.py` → `fU_bajo`, `k_cu_bajo` (Mapocho below Los Almendros) | `scripts/ajuste_cierre.py`, `scripts/ajuste_abajo.py` | `data/ajuste_cierre.json`, `data/ajuste_abajo.json`, and both blocks inside `data/calibracion.json` | production (#92) |
 | **P5** Source as a linear inverse problem | Per posterior member, with its hydraulics fixed, estimate the discharge per time block (`x ≥ 0`, TV or smooth regularisation, λ by validation or the L-curve). See `science.md` §5 | `riosim/inversa.py`, `scripts/fuente_inversa.py` (`uv run --group inversa`), `panel/analisis/descarga_reconstruida.py` (export) | `panel/analisis/data/descarga_reconstruida.json` | **required check, diagnostic only**: re-run after every P4 (§2c) and shown in Methodology §04. It does not feed P6–P8 (#45, #77) |
 | **P6** Bands and mass to the sea | Re-runs the published parameter set (P3 + P4) with the current code and data | `scripts/calibrar.py --rehacer-bandas` | bands and mass to the sea in `data/calibracion.json`, `data/mar/flujo_mar.npz` | production |
-| **P7** Sea | Drift with OpenDrift, weighted by the member fluxes of P6 | `scripts/mar/deriva.py`, `scripts/mar/ponderar.py` | `data/mar/respuesta/`, `data/mar/campos.json` | production |
+| **P7** Sea | Drift with OpenDrift, weighted by the member fluxes of P6 | `scripts/mar/deriva.py`, `scripts/mar/ponderar.py` | `data/mar/respuesta/`, `data/mar/campos.json` | production. **Always** re-run when P2 or P6 changes, with ocean forcing up to the last day of samples (AGENTS.md rule 14) |
 | **P8** Contrasts and page | Checks against data that did **not** enter P2–P4, then the page build (CI), then the audit of hand-written figures (§2b) | `scripts/contraste/*`, `scripts/build.py`, `panel/analisis/recalcular.py`, `panel/generar.py` | `data/contraste_*.json`, `web/datos.json`, `panel/index.html` | production |
 
 Heavy stages are P2 (hours), P4 (minutes to an hour), P5 (hours), P6 (about 17 min) and P7 (hours).
@@ -29,8 +29,8 @@ Run from the first affected stage down to P8. Never skip a stage in between.
 
 | Change | First stage to re-run | Ask the user first? |
 |---|---|---|
-| new samples inside the simulated window, used by P2 | P2, or only P6 if the user decides not to recalibrate | yes |
-| new samples **after** the simulated end, or a longer window (`evento.json → horas`) | P1 → P2, or P6 if the user decides not to recalibrate | yes (AGENTS.md §3) |
+| new samples that enter P2 | §2d decides between an incremental update and a full P2 | yes |
+| a longer window (`evento.json → horas`) or new flows, with the P2 series unchanged (§2d) | P6 (and `ajuste_cierre.py --evaluar`), then P7 | yes: extending the window is the user's call (AGENTS.md §3) |
 | a prior, a fixed value or the observation operator | P2 | yes |
 | physics in `riosim/red.py` and `web/riosim.js` | P2, or P6 if parameters stay valid | yes |
 | a new promoted experiment (P3) | P4 → P8, P5 included (§2c) | P3 itself is the user's decision |
@@ -86,6 +86,49 @@ If the ranges do not overlap or the timing disagrees, tell the user before promo
 source shape in P2 that the river data do not support. Also check that the text of Methodology §04
 still holds, since part of it is written from this comparison.
 
+## 2d. Updating with new data: what each kind of data requires
+
+Samples are published every morning. The goal is to put them on the page the same day. P2 takes about 30 h (E6:
+697,600 likelihood calls in 105,847 s on 8 cores), so it runs only when the data require it.
+
+1. **First check whether the P2 likelihood changed.** Build the P2 series (`riosim/observaciones.armar`, the same
+   call as `scripts/calibrar_nautilus.py`) before and after the update and compare their values and times.
+   - The likelihood ends at the last observation that enters P2. The model is causal, so flows and window hours after
+     that observation cannot change it. Checked on 28-12-2026: the 25 series were identical with `horas` = 777 and
+     825, and 64 members of E6 gave exactly the same log L (difference 0.0).
+   - **P2 series unchanged** (a longer window, new flows, SISS readings used as checks, data that only feed contrasts
+     or the panel): skip P2. Run P6 (with `ajuste_cierre.py --evaluar` if the flows changed), then P7 and P8.
+   - **P2 series changed:** go to step 2.
+2. **Check whether the source function still holds.** The parametric discharge of P2 is:
+   - until the stop of 5-12 (`fin_descarga_h`): the reported discharge × `factor`, the PLS overflow and the
+     unreported discharge;
+   - from the stop: an exponential residual (`residual_Q`, `residual_tau_h`) with one factor per day from 5 to 17-12
+     (`residual_m05` … `residual_m17`, `riosim/evento.py`);
+   - from 18-12: the exponential alone;
+   - from the cessation of 20-12: the level and decay fitted by P4 (`ajuste_cierre.py`).
+
+   Compare the new day's samples with the current posterior, point by point and species by species.
+   - **No systematic misfit:** the source function holds. Use the incremental update (step 3).
+   - **Systematic misfit** (the model sits above or below the day's samples at several points, for example a pulse
+     the exponential does not follow): propose to the user to extend the daily residual factors to those days. It
+     changes the model, so the user decides. If approved, run a full P2 with the new function.
+   - The threshold for "systematic" is still to be defined with the implementation (#110), for example the median
+     log10 residual of the day against the σ of its series.
+3. **Incremental update (planned, #110; not implemented yet).**
+   - Take the previous posterior and its stored log L, recompute log L with the new data, and reweight each sample by
+     L_new / L_old.
+   - If the effective sample size stays above the threshold, that is the new posterior. Otherwise, resample and move
+     with SMC, tempering from the old likelihood to the new one (Buchholz, Chopin and Jacob 2021,
+     https://doi.org/10.1214/20-BA1222).
+   - It is valid only while the source function, the priors and the observation operator are unchanged. A
+     nautilus checkpoint (#100) cannot do this: resuming needs the same likelihood.
+   - Reweighting alone was not enough for the 23-12 samples. Measured on 64 members of E6, the relative ESS was 0.08
+     (0.05–0.15). The 30,000 stored samples come from a posterior with N_eff ≈ 2,000, so the ESS would be about 160,
+     below the 200 members of the bands. The SMC step was needed.
+   - Until this exists, step 2 without a misfit still means a full P2.
+4. **The sea always reaches the last day of samples.** Every time P2 or P6 changes, P7 runs with forcing up to that
+   day (AGENTS.md rule 14).
+
 ## 3. Experiments
 
 - An experiment is a P2 run written with `RIOSIM_SALIDA` to `data/experimentos/E<n>_<name>`.
@@ -95,6 +138,27 @@ still holds, since part of it is written from this comparison.
   data and by contrasts, not by log Z.
 - Promotion (P3) needs explicit approval from the user. After it, re-run P4 → P8 and follow
   `data-updates.md` §3: before → after table, coverage, and why the headline figures moved.
+
+## 5. Planned speed-ups (#100, #110; not implemented)
+
+From fastest to implement to largest. None changes the published numbers by itself; each one that touches P2
+needs a test that reproduces the current posterior.
+
+1. **Skip P2 when its likelihood does not change** (§2d step 1): store a hash of the P2 series next to the
+   calibration and compare it in the update.
+2. **Incremental update** (§2d step 3): reweighting, then SMC when the ESS falls. A full nautilus run stays for
+   changes of the model, a prior or the source function.
+3. **nautilus settings (#100):**
+   - checkpoint with `filepath` and `resume=True`, and a mode to extract the posterior from a stopped run;
+   - store the full weighted sample, not only the resampled members, so that reweighting starts from more points;
+   - in P2, simulate only up to the last observed hour (693.6 h today), not the end of the window: about 16 % less
+     work per call with `horas` = 825;
+   - `RIOSIM_NEF` from 2,000 to 1,000: the user's decision.
+4. **Order of the chain:** P5 is diagnostic and does not feed P6–P8, so the page could be published after P6–P8 with
+   P5 run afterwards. Changing the order is the user's decision (§1).
+5. **A faster simulator:** profile the ~1.2 CPU-s per simulation, then a batched GPU version (JAX or numba). This
+   is the same work as the differentiable model of #110 (NUTS for the joint hydraulics and discharge, SMC-HMC for
+   the evidence). The GPU is shared: one job at a time.
 
 ## 4. Where P5 would go if it becomes production (open decision, #77)
 
