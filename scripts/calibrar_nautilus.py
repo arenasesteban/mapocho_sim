@@ -9,6 +9,9 @@
     RIOSIM_CORTE=0 python scripts/calibrar_nautilus.py        # sin la hora de corte de la descarga del 5-12 (#86)
     RIOSIM_CANALES=0 python scripts/calibrar_nautilus.py      # sin el Mn del laboratorio DGA en bocatomas de canales (#86)
     RIOSIM_SALIDA=/ruta/x.json ...                         # otro archivo de salida (experimentos)
+    RIOSIM_CONTROL=data/experimentos/E7.h5 ...             # punto de control: retoma si existe (#100, necesita h5py)
+    RIOSIM_LIMITE_H=20 ...                                 # se detiene a las 20 h, guardando el punto de control
+    RIOSIM_CONTROL=... RIOSIM_SOLO_POSTERIOR=1 ...         # sin correr: la posterior del punto de control, tal como está
 
 Qué cambia respecto de scripts/calibrar.py
 ------------------------------------------
@@ -88,6 +91,11 @@ N_EF = int(os.environ.get("RIOSIM_NEF", 2000))             # tamaño efectivo de
 # nautilus usa 0.01; con 0.05 la log Z cambia menos de 0.05 y E1 se ahorraba ~1/3 de las llamadas
 # (log Z ya no se movía de +390.38 entre f_live 0.05 y el final, con N_eff >> 2000).
 F_LIVE = float(os.environ.get("RIOSIM_FLIVE", 0.05))
+# Punto de control (#100). Solo sirve para retomar la MISMA verosimilitud: con datos nuevos no se retoma, se sigue
+# docs/agents/calibration-pipeline.md §2d. Se guarda en HDF5 cada vez que nautilus termina un lote.
+CONTROL = os.environ.get("RIOSIM_CONTROL") or None
+LIMITE_S = float(os.environ.get("RIOSIM_LIMITE_H", "inf")) * 3600
+SOLO_POSTERIOR = os.environ.get("RIOSIM_SOLO_POSTERIOR", "0") == "1"
 # bloques del balance: 07-12 14:00 … 18-12 14:00; con el corte, el residual parte antes y suma los del 5 y el 6-12
 DIAS_RESIDUAL = [f"{d:02d}" for d in range(5 if CORTE else 7, 18)]
 
@@ -105,6 +113,21 @@ def rangos_extra(ev):
     if K_ABAJO:   # mismo prior que k_mn, que incluye la pérdida nula (el supuesto de geociencias-sig)
         r["k_mn_abajo"] = dict(ev.cfg["rangos"]["k_mn"], nombre="Pérdida de Mn desde Junta Molina al mar (1/h)")
     return r
+
+
+def ultima_hora(obs):
+    """La hora de la última observación que usa la verosimilitud, en todas las clases de series."""
+    h = [0.0]
+    for s in obs.series:
+        if s.tipo == "carga":
+            h += [float(np.max(f[1])) for f in s.filas]
+        elif s.tipo == "prensa":
+            h += [float(f[2]) for f in s.filas]
+        elif s.tipo == "pendiente":
+            h += [float(np.max(np.r_[f[1], f[3]])) for f in s.filas]
+        if s.t is not None and np.size(s.t):
+            h.append(float(np.max(s.t)))
+    return max(h)
 
 
 class Problema:
@@ -130,6 +153,12 @@ class Problema:
             if s.tipo == "pendiente":
                 for (_, tt, _, tr, pu), v, sg in zip(s.filas, s.v, s.sigma):
                     print(f"  pendiente SO4/Mn {pu}/SF-VTO: {v:.3f} (σ log10 {sg:.3f}; {len(tt)} y {len(tr)} pares)")
+        # la verosimilitud termina en la última observación; el modelo es causal, así que basta simular hasta ahí
+        # (con la ventana al 28-12, 694 de 825 h). RIOSIM_HASTA_OBS=0 simula la ventana completa.
+        self.horas_sim = None
+        if os.environ.get("RIOSIM_HASTA_OBS", "1") == "1":
+            self.horas_sim = min(float(ev.cfg["horas"]), math.ceil(ultima_hora(self.obs)) + 1)
+            print(f"verosimilitud: simulación hasta la hora {self.horas_sim:.0f} de {ev.cfg['horas']}")
         n_lab = sum(s.tipo == "puntual" for s in self.obs.series)
         print(f"{len(self.libres)} parámetros libres; {n_lab} series de laboratorio y conductividad"
               + (f"; prensa: {len(self.prensa)} mediciones" if self.prensa else ""))
@@ -171,7 +200,7 @@ class Problema:
         out = np.full(n, -np.inf)
         if ok.any():
             q = {k: np.asarray(v)[ok] for k, v in p.items()}
-            t, y = C.simular(self.ev, q, int(ok.sum()), self.hasta, self.puntos)
+            t, y = C.simular(self.ev, q, int(ok.sum()), self.hasta, self.puntos, horas=self.horas_sim)
             out[ok] = self.log_l(t, y)
         return out
 
@@ -186,9 +215,18 @@ def main():
     # pool=(None, n): la verosimilitud sigue en el pool propio de calibrar.py (sin anidar); nautilus
     # usa n procesos solo para lo suyo (cotas, redes, sorteo), que si no corre en serie entre lotes.
     n_pool = int(os.environ.get("RIOSIM_POOL_NAUT", C.NUCLEOS))
+    if SOLO_POSTERIOR and not (CONTROL and Path(CONTROL).exists()):
+        raise SystemExit("RIOSIM_SOLO_POSTERIOR=1 necesita un RIOSIM_CONTROL que exista")
+    if CONTROL:
+        Path(CONTROL).parent.mkdir(parents=True, exist_ok=True)
+        print(("retomando" if Path(CONTROL).exists() else "punto de control nuevo en") + f" {CONTROL}")
     sampler = Sampler(lambda x: x, prob, n_dim=d, n_live=N_VIVOS, vectorized=True, n_batch=LOTE_NAUT,
-                      seed=C.SEMILLA, pass_dict=False, pool=(None, n_pool if n_pool > 1 else None))
-    sampler.run(verbose=True, discard_exploration=True, n_eff=N_EF, f_live=F_LIVE)
+                      seed=C.SEMILLA, pass_dict=False, pool=(None, n_pool if n_pool > 1 else None),
+                      filepath=CONTROL, resume=True)
+    if not SOLO_POSTERIOR:
+        termino = sampler.run(verbose=True, discard_exploration=True, n_eff=N_EF, f_live=F_LIVE, timeout=LIMITE_S)
+        if termino is False:
+            print(f"se alcanzó RIOSIM_LIMITE_H: el estado quedó en {CONTROL}; se escribe la posterior parcial")
     u, logw, logl = sampler.posterior()
     log_z = float(sampler.log_z)
     pp = prob.a_parametros(u)
@@ -230,13 +268,16 @@ def main():
 
     rangos_guardar = prob.rangos
     ev.cfg["rangos"] = {**ev.cfg["rangos"], **rangos_extra(ev)}   # para el resumen de parámetros de salidas()
-    meta = dict(objetivo=dict(verosimilitud="log-normal, σ por serie integrada con prior de Jeffreys; n = días con muestra",
+    meta = dict(completa=bool(SOLO_POSTERIOR is False and (not math.isfinite(LIMITE_S) or termino is not False)),
+                objetivo=dict(verosimilitud="log-normal, σ por serie integrada con prior de Jeffreys; n = días con muestra",
                               abajo=ABAJO, residual_dias=RESIDUAL_DIAS, residual_m=list(RESIDUAL_M), k_abajo=K_ABAJO, pendiente=PENDIENTE,
                               dga_lab=DGA_LAB, sin_prensa=sorted(SIN_PRENSA), corte=CORTE, canales=CANALES,
                               excluidos=sorted(C.EXCLUIR), n_vivos=N_VIVOS, f_live=F_LIVE, n_ef=N_EF),
                 metodo="Muestreo anidado (nautilus); log L = −Σ_j (n_j/2)·log(media de e² en la serie j), e = log10(modelo/medido)",
                 semilla=C.SEMILLA, n_ronda=len(w), puntaje_mediana_ronda1=None)
+    from comprobar_p2 import huellas   # para saber después qué series cambiaron (calibration-pipeline.md §2d)
     extra = dict(nautilus=dict(log_z=log_z, n_efectivo=n_ef, n_muestras=len(w), segundos=round(time.time() - t_ini)),
+                 huella_p2=huellas(prob),
                  error_modelo=sigma, prensa_ajuste=prensa, pendiente_ajuste=pendiente,
                  rangos_usados={k: {kk: vv for kk, vv in r.items() if kk in ("min", "max", "log")} for k, r in rangos_guardar.items()})
     C.salidas(ev, pa, ev.cfg["puntos_control"], meta, mejor=0, t_ini=t_ini, extra=extra)

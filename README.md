@@ -77,8 +77,10 @@ Las muestras se publican cada mañana. La meta es ponerlas en la página el mism
 `docs/agents/calibration-pipeline.md`) incluye la calibración con nautilus, que tarda cerca de 30 horas, así que
 solo se corre cuando los datos lo piden:
 
-1. **Si no cambian las series que entran a la calibración**, no se recalibra. Es el caso de una ventana más larga,
-   caudales nuevos, lecturas de la SISS que solo sirven de prueba o datos que van solo a contrastes o al panel. Se
+1. **Si no cambia la verosimilitud de la calibración**, no se recalibra. Lo dice `python scripts/comprobar_p2.py`,
+   que la recalcula para 64 puntos de la calibración publicada con los datos y el código actuales. Es el caso de una
+   ventana más larga, caudales posteriores a la última muestra, lecturas de la SISS que solo sirven de prueba o datos
+   que van solo a contrastes o al panel. Se
    rehacen las bandas (`calibrar.py --rehacer-bandas`, ~17 min), el mar y la página. Un modelo causal no cambia lo
    que calculó antes de su última observación: el 28-12 se comprobó que 64 miembros de E6 dan exactamente la misma
    verosimilitud con la ventana al 26 y al 28 de diciembre.
@@ -95,7 +97,6 @@ solo se corre cuando los datos lo piden:
    bandas.
 
 También están planeados:
-- puntos de control de nautilus y simular solo hasta la última observación (#100);
 - un simulador vectorizado en GPU, que es el mismo trabajo que necesita el modelo diferenciable para estimar juntas
   la hidráulica y la descarga (#110).
 
@@ -165,8 +166,11 @@ uv run python -m riosim.bna data/bna/*.xls > data/calidad_bna.csv
 
 ## Pendiente
 
-- [ ] Saltar la calibración cuando no cambian las series que entran a ella, y actualización incremental (#110)
-- [ ] Puntos de control de nautilus y simulación solo hasta la última observación (#100)
+- [x] Saltar la calibración cuando no cambia su verosimilitud (`scripts/comprobar_p2.py`)
+- [ ] Actualización incremental de la calibración (#110)
+- [x] Puntos de control de nautilus (`RIOSIM_CONTROL`, `RIOSIM_LIMITE_H`, `RIOSIM_SOLO_POSTERIOR`; #100)
+- [x] Simular solo hasta la última observación en la calibración (#100)
+- [x] Paso de tiempo propio de cada miembro: la calibración corre unas 2 veces más rápido (#27)
 - [ ] Modelo diferenciable para estimar juntas la hidráulica y la descarga (NUTS / SMC-HMC, #110)
 - [ ] Caudal variable en el tiempo (el San Francisco bajó a la mitad desde el 11-12)
 - [ ] Caudal medido del Maipo
