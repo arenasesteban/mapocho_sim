@@ -115,6 +115,21 @@ def rangos_extra(ev):
     return r
 
 
+def ultima_hora(obs):
+    """La hora de la última observación que usa la verosimilitud, en todas las clases de series."""
+    h = [0.0]
+    for s in obs.series:
+        if s.tipo == "carga":
+            h += [float(np.max(f[1])) for f in s.filas]
+        elif s.tipo == "prensa":
+            h += [float(f[2]) for f in s.filas]
+        elif s.tipo == "pendiente":
+            h += [float(np.max(np.r_[f[1], f[3]])) for f in s.filas]
+        if s.t is not None and np.size(s.t):
+            h.append(float(np.max(s.t)))
+    return max(h)
+
+
 class Problema:
     """Las series observadas, armadas una vez, y la verosimilitud de un lote de parámetros."""
 
@@ -138,6 +153,12 @@ class Problema:
             if s.tipo == "pendiente":
                 for (_, tt, _, tr, pu), v, sg in zip(s.filas, s.v, s.sigma):
                     print(f"  pendiente SO4/Mn {pu}/SF-VTO: {v:.3f} (σ log10 {sg:.3f}; {len(tt)} y {len(tr)} pares)")
+        # la verosimilitud termina en la última observación; el modelo es causal, así que basta simular hasta ahí
+        # (con la ventana al 28-12, 694 de 825 h). RIOSIM_HASTA_OBS=0 simula la ventana completa.
+        self.horas_sim = None
+        if os.environ.get("RIOSIM_HASTA_OBS", "1") == "1":
+            self.horas_sim = min(float(ev.cfg["horas"]), math.ceil(ultima_hora(self.obs)) + 1)
+            print(f"verosimilitud: simulación hasta la hora {self.horas_sim:.0f} de {ev.cfg['horas']}")
         n_lab = sum(s.tipo == "puntual" for s in self.obs.series)
         print(f"{len(self.libres)} parámetros libres; {n_lab} series de laboratorio y conductividad"
               + (f"; prensa: {len(self.prensa)} mediciones" if self.prensa else ""))
@@ -179,7 +200,7 @@ class Problema:
         out = np.full(n, -np.inf)
         if ok.any():
             q = {k: np.asarray(v)[ok] for k, v in p.items()}
-            t, y = C.simular(self.ev, q, int(ok.sum()), self.hasta, self.puntos)
+            t, y = C.simular(self.ev, q, int(ok.sum()), self.hasta, self.puntos, horas=self.horas_sim)
             out[ok] = self.log_l(t, y)
         return out
 

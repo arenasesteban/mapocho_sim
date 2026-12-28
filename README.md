@@ -97,7 +97,6 @@ solo se corre cuando los datos lo piden:
    bandas.
 
 También están planeados:
-- simular solo hasta la última observación en la calibración (#100);
 - un simulador vectorizado en GPU, que es el mismo trabajo que necesita el modelo diferenciable para estimar juntas
   la hidráulica y la descarga (#110).
 
@@ -170,7 +169,8 @@ uv run python -m riosim.bna data/bna/*.xls > data/calidad_bna.csv
 - [x] Saltar la calibración cuando no cambia su verosimilitud (`scripts/comprobar_p2.py`)
 - [ ] Actualización incremental de la calibración (#110)
 - [x] Puntos de control de nautilus (`RIOSIM_CONTROL`, `RIOSIM_LIMITE_H`, `RIOSIM_SOLO_POSTERIOR`; #100)
-- [ ] Simular solo hasta la última observación en la calibración (#100)
+- [x] Simular solo hasta la última observación en la calibración (#100)
+- [x] Paso de tiempo propio de cada miembro: la calibración corre unas 2 veces más rápido (#27)
 - [ ] Modelo diferenciable para estimar juntas la hidráulica y la descarga (NUTS / SMC-HMC, #110)
 - [ ] Caudal variable en el tiempo (el San Francisco bajó a la mitad desde el 11-12)
 - [ ] Caudal medido del Maipo

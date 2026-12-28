@@ -163,14 +163,23 @@ needs a test that reproduces the current posterior.
    - the `.npz` in the repository is a systematic resample with equal weights (E6: 30,000 of 470,400 points, N_eff
      ≈ 2,000); the full weighted sample stays outside the repository for its size. The incremental update should start
      from the full one, so it needs a place to keep it (for example the release assets, #80): to decide;
-   - in P2, simulate only up to the last observed hour (693.6 h today), not the end of the window: about 16 % less
-     work per call with `horas` = 825;
+   - done: in P2, simulate only up to the last observed hour (`Problema.horas_sim`, `RIOSIM_HASTA_OBS=0` turns it
+     off). log L is identical bit for bit; with `horas` = 825 it is about 16 % less work per call;
    - `RIOSIM_NEF` from 2,000 to 1,000: the user's decision.
 4. **Order of the chain:** P5 is diagnostic and does not feed P6–P8, so the page could be published after P6–P8 with
    P5 run afterwards. Changing the order is the user's decision (§1).
-5. **A faster simulator:** profile the ~1.2 CPU-s per simulation, then a batched GPU version (JAX or numba). This
-   is the same work as the differentiable model of #110 (NUTS for the joint hydraulics and discharge, SMC-HMC for
-   the evidence). The GPU is shared: one job at a time.
+5. **A faster simulator.**
+   - Profile (28-12-2026, P2 likelihood, one core): 86 % in the numba kernel (`riosim/red.py`), 13 % building the
+     discharge series in Python (`Evento.serie_descarga`), 4 % in `calibrar.validos`.
+   - Done (#27): each member uses its own time step (`Red` with `paso="miembro"`, the default in `scripts/calibrar.py`;
+     `RIOSIM_PASO=lote` restores the common step of E1–E7). Before, the most restrictive member of a batch of 400 set
+     the step for all: median member 18 substeps, batch 49. On 32 points of E6: CPU 136 → 66 s (×2.1); log L changes
+     by −0.07 ± 0.15 against a posterior spread of 4.4; reweighting between the two keeps 98 % of the sample.
+     A member's result no longer depends on its batch. With a common step the kernel gives the same result bit for
+     bit as before (`tests/test_red_referencia.py`).
+   - Next: the discharge series in numba or vectorised (13 %); then a batched GPU version (JAX or numba). That is the
+     same work as the differentiable model of #110 (NUTS for the joint hydraulics and discharge, SMC-HMC for the
+     evidence). The GPU is shared: one job at a time.
 
 ## 4. Where P5 would go if it becomes production (open decision, #77)
 
