@@ -34,7 +34,8 @@ case "${1:-}" in
     ;;
   resto)
     [ -e "$E7.json" ] || { echo "Falta $E7.json: primero bash scripts/cadena_e7.sh p2"; exit 1; }
-    paso "P4a ajuste_cierre --aplicar";  py scripts/ajuste_cierre.py --aplicar
+    # cierre_m y cierre_tau_h salen de P2 (RIOSIM_CIERRE=1, #114): P4a solo compara, no ajusta
+    paso "P4a ajuste_cierre --evaluar";  py scripts/ajuste_cierre.py --evaluar
     paso "P4b ajuste_abajo --aplicar";   py scripts/ajuste_abajo.py --aplicar
     paso "P5 fuente inversa (cerca de una hora)"
     py --group inversa --group graficos scripts/fuente_inversa.py --agua --miembros 200 --lambda-por-miembro 20 \

@@ -35,11 +35,12 @@ def test_nada_cambia_antes_del_cese():
 
 
 def test_las_lecturas_de_prueba_no_entran_al_ajuste():
-    """Solo la lectura de la SISS del 24-12 a las 12:00 entró al ajuste. Las demás, del 23 al 27-12, comprueban la proyección."""
+    """Solo la lectura de la SISS del 24-12 a las 12:00 entró al ajuste. Las demás, del 23 al 28-12, comprueban la proyección."""
     ev = Evento(RAIZ)
     obs = Z.observaciones(ev)
     esperadas = [("2026-12-23", "07:00", .95), ("2026-12-23", "19:00", .921), ("2026-12-24", "07:00", .828), ("2026-12-24", "09:00", .8222),
-                 ("2026-12-25", "07:00", .693), ("2026-12-25", "19:00", .601), ("2026-12-27", "07:00", .47)]
+                 ("2026-12-25", "07:00", .693), ("2026-12-25", "19:00", .601), ("2026-12-27", "07:00", .47),
+                 ("2026-12-28", "07:00", .391)]
     prueba = sorted((o["h"], o["medido"]) for o in obs if o["grupo"] == "prueba")
     assert prueba == [(horas(ev.t0, f, h), v) for f, h, v in esperadas]
     e = np.zeros((len(obs), 3))
