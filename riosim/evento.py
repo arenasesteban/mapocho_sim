@@ -127,17 +127,8 @@ class Evento:
         ult = max(int(r["documento"]) for r in filas)
         self.doc_descarga = ult
         self.descargas = [r for r in filas if int(r["documento"]) == ult and r["resumen"] == "0"]
-        if ult == 53 and any("20261223_Balance" in r["archivo"] for r in self.descargas):
-            # La nueva hoja dejó en blanco descargas históricas. Conservamos la serie previa
-            # hasta el fin del balance anterior y el horario explícito de la nota P53.
-            # El resumen de 24 h y el de 14 h se conservan en el CSV sin sumarlos dos veces.
-            self.descargas = [r for r in filas if r["documento"]=="49" and r["resumen"]=="0"]
-            ref = next(r for r in filas if r["documento"]=="53" and r["inicio"]=="2026-12-22T14:00" and r["resumen"]=="1")
-            for a,b,h,q in [("22T14:00","23T11:00",21,0),("23T11:00","23T18:18",7.3,1)]:
-                self.descargas.append(dict(ref,inicio="2026-12-"+a,fin="2026-12-"+b,horas=str(h),
-                    resumen="0",descarga_sf=str(q),descarga_pls=str(q),
-                    comentario=ref["comentario"] if q else "Sin descarga informada en este intervalo."))
-
+        # El balance del documento 53 dejó en blanco descargas históricas y necesitaba un parche; desde el 54 cada
+        # balance trae la historia completa (el 64 coincide con el 49), así que se usa siempre el último (#114).
 
     @_memo
     def _muestras_efluente(self, pu):
