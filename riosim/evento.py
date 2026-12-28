@@ -413,6 +413,8 @@ class Evento:
         - informada: intervalos del último balance del titular × `factor`.
         - supuesta: tramos sin balance publicado (`descarga_supuesta`), con el caudal supuesto × `factor`, que baja
           hasta la fracción `cierre_frac` al final (calibrada; 1 = constante).
+        - continuada (`continuar_descarga`): desde el fin del último balance hasta `hasta` (o el fin de la ventana),
+          la última tasa informada × `factor`, constante. Es un supuesto: el titular informa cada día que se mantiene.
         - rebalse: pulso de PLS del 25-11 (no informado): inicio, duración y caudal calibrados.
         - no_informada: agua neutralizada a caudal constante desde el fin del rebalse hasta el 27-11 14:00.
         - factor_pls: factor propio para la descarga informada o supuesta de PLS (19 y 20-12); si falta, se usa factor.
@@ -479,6 +481,13 @@ class Evento:
             agregar("informada", r, cortada if r["inicio"] == corte else (lambda h0, a, b: solape(h0, h0 + 1, a, b)))
         for r in cfg.get("descarga_supuesta", []):   # tramos sin balance publicado: caudal supuesto × factor
             agregar("supuesta", r, cierre, estimado=True)
+        cont = cfg.get("continuar_descarga")
+        if cont:   # después del último balance, la última tasa informada sigue igual hasta `hasta` (supuesto, 28-12)
+            ult = max((r for r in self.descargas if float(r["descarga_sf"] or 0) > 0), key=lambda r: r["fin"])
+            fin = cont.get("hasta") or (dt.datetime.fromisoformat(cfg["t0"]) + dt.timedelta(hours=H)).isoformat(timespec="minutes")
+            if fin > ult["fin"]:
+                agregar("continuada", dict(ult, inicio=ult["fin"], fin=fin, comentario=cont["nota"]),
+                        lambda h0, a, b: solape(h0, h0 + 1, a, b), estimado=True)
         if "rebalse_Q" in p:
             w0, w1 = (horas(self.t0, *x.split("T")) for x in cfg["rebalse"]["ventana"])
             ini = np.asarray(p["rebalse_inicio_h"], float)
