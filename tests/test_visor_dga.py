@@ -72,5 +72,4 @@ def test_la_entrada_del_27_de_la_cronologia_cita_sus_fuentes():
     # BioBioChile (lectura y bocatomas), Reporte Mapocho (piscinas y Sernageomin) y La Tercera (bombeo).
     assert linea.rstrip(",]").endswith("'reporte24','voceria27','tercera27'")
     t = [r for r in filas("data/mediciones_terceros.csv") if r["fecha"] == "2026-12-27"]
-    assert [(r["hora"], float(r["valor"])) for r in t] == [("07:00", 0.47)] and "posterior al fin de la simulación" in t[0]["nota"]
-    assert json.loads(lee("data/evento.json"))["horas"] == 777      # esta versión no cambia la ventana
+    assert [(r["hora"], float(r["valor"])) for r in t] == [("07:00", 0.47)] and "se compara con su cálculo" in t[0]["nota"]

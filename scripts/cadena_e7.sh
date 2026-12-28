@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# Cadena de recalibración con la ventana al 27-12 (docs/agents/calibration-pipeline.md, fila «a longer window»).
+# Cadena de recalibración con la ventana al 28-12 (docs/agents/calibration-pipeline.md, fila «a longer window»).
 #
-#   bash scripts/cadena_e7.sh p2      # P2: nautilus, experimento E7_ventana_27dic (horas; E5 tardó 106.214 s)
+#   bash scripts/cadena_e7.sh p2      # P2: nautilus, experimento E7_ventana_28dic (horas; E5 tardó 106.214 s)
 #   ... P3: promover E7 a data/calibracion.json (decisión de quien mantiene el modelo; este script no lo hace) ...
 #   bash scripts/cadena_e7.sh resto   # P4, P5, P6, contrastes, página, pruebas y auditoría de cifras
 #
 # Una etapa pesada a la vez (AGENTS.md, regla 7): cada paso espera al anterior y la cadena se corta al primer error.
 # No incluye P7 (deriva en el mar, entorno environment-mar.yml). La ventana creció un día: si el forzamiento del mar
-# no cubre el 27-12, hay que bajar ese día y correr scripts/mar/deriva.py antes de publicar. P6 ya vuelve a ponderar
+# no cubre el 28-12, hay que bajar ese día y correr scripts/mar/deriva.py antes de publicar. P6 ya vuelve a ponderar
 # data/mar/campos.json con la respuesta que exista.
 #
 # Sin uv:  PY="$HOME/.local/share/micromamba/envs/mapocho_sim/bin/python" PYTHONNOUSERSITE=1 bash scripts/cadena_e7.sh p2
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-E7="data/experimentos/E7_ventana_27dic"
+E7="data/experimentos/E7_ventana_28dic"
 REG="data/experimentos/cadena_e7.log"
 paso() { echo "== $(date '+%F %T') $*" | tee -a "$REG"; }
 if [ -n "${PY:-}" ]; then
