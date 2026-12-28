@@ -91,14 +91,21 @@ still holds, since part of it is written from this comparison.
 Samples are published every morning. The goal is to put them on the page the same day. P2 takes about 30 h (E6:
 697,600 likelihood calls in 105,847 s on 8 cores), so it runs only when the data require it.
 
-1. **First check whether the P2 likelihood changed.** Build the P2 series (`riosim/observaciones.armar`, the same
-   call as `scripts/calibrar_nautilus.py`) before and after the update and compare their values and times.
+1. **First check whether the P2 likelihood changed:** `python scripts/comprobar_p2.py` (seconds to minutes).
+   - It recomputes log L for 64 points of the published nautilus sample with the current data and code, and compares
+     them with the stored log L. That covers the series, the flows and discharge up to the last observation, and the
+     code. It also prints the hash of the P2 series and, for calibrations from now on (`huella_p2` in the output),
+     which series changed.
    - The likelihood ends at the last observation that enters P2. The model is causal, so flows and window hours after
      that observation cannot change it. Checked on 28-12-2026: the 25 series were identical with `horas` = 777 and
-     825, and 64 members of E6 gave exactly the same log L (difference 0.0).
-   - **P2 series unchanged** (a longer window, new flows, SISS readings used as checks, data that only feed contrasts
-     or the panel): skip P2. Run P6 (with `ajuste_cierre.py --evaluar` if the flows changed), then P7 and P8.
-   - **P2 series changed:** go to step 2.
+     825, and 64 members of E6 gave exactly the same log L (difference 0.0). Flows or discharges revised **before**
+     the last observation do change it; the script catches that.
+   - **Exit 0, unchanged** (typically a longer window, flows after the last observation, SISS readings used as checks,
+     data that only feed contrasts or the panel): skip P2. Run P6 (with `ajuste_cierre.py --evaluar` if the flows
+     changed), then P7 and P8.
+   - **Exit 2, changed:** it reports the relative ESS that reweighting the sample would leave. Go to step 2.
+   - **Exit 1:** the objective options (`RIOSIM_*`) differ from the published calibration's, or a prior changed: a
+     full P2 is needed.
 2. **Check whether the source function still holds.** The parametric discharge of P2 is:
    - until the stop of 5-12 (`fin_descarga_h`): the reported discharge × `factor`, the PLS overflow and the
      unreported discharge;
@@ -139,26 +146,40 @@ Samples are published every morning. The goal is to put them on the page the sam
 - Promotion (P3) needs explicit approval from the user. After it, re-run P4 → P8 and follow
   `data-updates.md` §3: before → after table, coverage, and why the headline figures moved.
 
-## 5. Planned speed-ups (#100, #110; not implemented)
+## 5. Speed-ups (#100, #110)
 
 From fastest to implement to largest. None changes the published numbers by itself; each one that touches P2
 needs a test that reproduces the current posterior.
 
-1. **Skip P2 when its likelihood does not change** (§2d step 1): store a hash of the P2 series next to the
-   calibration and compare it in the update.
+1. **Done: skip P2 when its likelihood does not change** (§2d step 1, `scripts/comprobar_p2.py`). nautilus runs
+   store the hash of their series (`huella_p2`), and `--rehacer-bandas` keeps it.
 2. **Incremental update** (§2d step 3): reweighting, then SMC when the ESS falls. A full nautilus run stays for
    changes of the model, a prior or the source function.
 3. **nautilus settings (#100):**
-   - checkpoint with `filepath` and `resume=True`, and a mode to extract the posterior from a stopped run;
-   - store the full weighted sample, not only the resampled members, so that reweighting starts from more points;
-   - in P2, simulate only up to the last observed hour (693.6 h today), not the end of the window: about 16 % less
-     work per call with `horas` = 825;
+   - done: checkpoint. `RIOSIM_CONTROL=<file>.h5` saves the state and resumes from it if it exists;
+     `RIOSIM_LIMITE_H` stops after that many hours with the state saved; `RIOSIM_SOLO_POSTERIOR=1` writes the posterior
+     of a checkpoint without running (its `completa` is false). It only resumes the same likelihood (§2d step 3).
+     Needs `h5py`;
+   - the `.npz` in the repository is a systematic resample with equal weights (E6: 30,000 of 470,400 points, N_eff
+     ≈ 2,000); the full weighted sample stays outside the repository for its size. The incremental update should start
+     from the full one, so it needs a place to keep it (for example the release assets, #80): to decide;
+   - done: in P2, simulate only up to the last observed hour (`Problema.horas_sim`, `RIOSIM_HASTA_OBS=0` turns it
+     off). log L is identical bit for bit; with `horas` = 825 it is about 16 % less work per call;
    - `RIOSIM_NEF` from 2,000 to 1,000: the user's decision.
 4. **Order of the chain:** P5 is diagnostic and does not feed P6–P8, so the page could be published after P6–P8 with
    P5 run afterwards. Changing the order is the user's decision (§1).
-5. **A faster simulator:** profile the ~1.2 CPU-s per simulation, then a batched GPU version (JAX or numba). This
-   is the same work as the differentiable model of #110 (NUTS for the joint hydraulics and discharge, SMC-HMC for
-   the evidence). The GPU is shared: one job at a time.
+5. **A faster simulator.**
+   - Profile (28-12-2026, P2 likelihood, one core): 86 % in the numba kernel (`riosim/red.py`), 13 % building the
+     discharge series in Python (`Evento.serie_descarga`), 4 % in `calibrar.validos`.
+   - Done (#27): each member uses its own time step (`Red` with `paso="miembro"`, the default in `scripts/calibrar.py`;
+     `RIOSIM_PASO=lote` restores the common step of E1–E7). Before, the most restrictive member of a batch of 400 set
+     the step for all: median member 18 substeps, batch 49. On 32 points of E6: CPU 136 → 66 s (×2.1); log L changes
+     by −0.07 ± 0.15 against a posterior spread of 4.4; reweighting between the two keeps 98 % of the sample.
+     A member's result no longer depends on its batch. With a common step the kernel gives the same result bit for
+     bit as before (`tests/test_red_referencia.py`).
+   - Next: the discharge series in numba or vectorised (13 %); then a batched GPU version (JAX or numba). That is the
+     same work as the differentiable model of #110 (NUTS for the joint hydraulics and discharge, SMC-HMC for the
+     evidence). The GPU is shared: one job at a time.
 
 ## 4. Where P5 would go if it becomes production (open decision, #77)
 
