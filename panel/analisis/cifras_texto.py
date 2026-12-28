@@ -132,9 +132,17 @@ def filas(db: dict, E: dict) -> list[dict]:
     fila("elbajo_veces_min", math.floor(min(eb)), "veces el límite de riego que superaron a la vez el Cu y el Mn en Camino El Bajo (informe municipal)", "veces")
     inv, can = db["inventario_cnr"], db["canales"]
     fila("cnr_n", sum(1 for x in inv if x["codigo"].isdigit()), "trazados de la CNR con código de cuenca 057")
+    fila("inv_n", len(inv), "registros del directorio de canales (CNR y fichas locales)")
     fila("cnr_vinc", len(can), "trazados de la CNR vinculados al recorrido del derrame")
     fila("cnr_directos", sum(1 for x in can if x["tipo"] == "Directo"), "de ellos, captaciones directas")
     fila("cnr_ramales", sum(1 for x in can if x["tipo"] == "Ramal"), "de ellos, ramales")
+    fila("cnr_bocatomas", sum(1 for x in can if x.get("bocatoma")), "de ellos, con bocatoma asociada por código")
+    fila("cnr_conc", sum(1 for x in can if x.get("km_rio") is not None), "captaciones a 500 m o menos del río, con concentración del modelo")
+    for k, rio in (("mapocho", "Mapocho"), ("sf", "San Francisco"), ("maipo", "Maipo")):
+        fila(f"cnr_rio_{k}", sum(1 for x in can if x["rio"] == rio), f"trazados vinculados que salen del {rio}")
+    fila("destinos_n", len(db["destinos_riego"]), "destinos con ruta continua desde la toma (viaje con la toma abierta)")
+    fila("metales_canales", len({x["codigo"] for x in db["resultados_metales"]}), "canales del cálculo de metales disueltos")
+    fila("metales_n", len(db["resultados_metales"]), "combinaciones de canal y metal simuladas")
     fila("canales_perfiles", len(db["simulaciones_canales"]), "canales con caudal y tiempo de viaje")
     from simular_canales import DESCARGA_H
     fila("canal_descarga_h", DESCARGA_H, "duración de la descarga del 19 y 20-12 que usan los canales", "h")
