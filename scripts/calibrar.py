@@ -318,7 +318,7 @@ def main(rehacer: bool = False, publicar: bool = False) -> None:
     if rehacer and previa.get("nautilus"):
         # rehacer las bandas de una calibración con nautilus: el método, el objetivo y la evidencia son los suyos
         meta = {k: previa[k] for k in ("objetivo", "metodo", "semilla", "n_ronda", "puntaje_mediana_ronda1")}
-        extra = {k: previa[k] for k in ("nautilus", "error_modelo", "prensa_ajuste", "pendiente_ajuste", "rangos_usados", "ajuste_abajo", "ajuste_cierre")
+        extra = {k: previa[k] for k in ("nautilus", "error_modelo", "prensa_ajuste", "pendiente_ajuste", "rangos_usados", "ajuste_abajo", "ajuste_cierre", "huella_p2")
                  if k in previa}
         return salidas(ev, pa, puntos, meta, rehacer=True, t_ini=t_ini, extra=extra)
     meta = dict(objetivo=dict(ordena="verosimilitud" if OBJETIVO == "vero" else "puntaje", pesos=PESOS, peso_carga=PESO_CARGA, excluidos=sorted(EXCLUIR), n=N),

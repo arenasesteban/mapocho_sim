@@ -91,14 +91,21 @@ still holds, since part of it is written from this comparison.
 Samples are published every morning. The goal is to put them on the page the same day. P2 takes about 30 h (E6:
 697,600 likelihood calls in 105,847 s on 8 cores), so it runs only when the data require it.
 
-1. **First check whether the P2 likelihood changed.** Build the P2 series (`riosim/observaciones.armar`, the same
-   call as `scripts/calibrar_nautilus.py`) before and after the update and compare their values and times.
+1. **First check whether the P2 likelihood changed:** `python scripts/comprobar_p2.py` (seconds to minutes).
+   - It recomputes log L for 64 points of the published nautilus sample with the current data and code, and compares
+     them with the stored log L. That covers the series, the flows and discharge up to the last observation, and the
+     code. It also prints the hash of the P2 series and, for calibrations from now on (`huella_p2` in the output),
+     which series changed.
    - The likelihood ends at the last observation that enters P2. The model is causal, so flows and window hours after
      that observation cannot change it. Checked on 28-12-2026: the 25 series were identical with `horas` = 777 and
-     825, and 64 members of E6 gave exactly the same log L (difference 0.0).
-   - **P2 series unchanged** (a longer window, new flows, SISS readings used as checks, data that only feed contrasts
-     or the panel): skip P2. Run P6 (with `ajuste_cierre.py --evaluar` if the flows changed), then P7 and P8.
-   - **P2 series changed:** go to step 2.
+     825, and 64 members of E6 gave exactly the same log L (difference 0.0). Flows or discharges revised **before**
+     the last observation do change it; the script catches that.
+   - **Exit 0, unchanged** (typically a longer window, flows after the last observation, SISS readings used as checks,
+     data that only feed contrasts or the panel): skip P2. Run P6 (with `ajuste_cierre.py --evaluar` if the flows
+     changed), then P7 and P8.
+   - **Exit 2, changed:** it reports the relative ESS that reweighting the sample would leave. Go to step 2.
+   - **Exit 1:** the objective options (`RIOSIM_*`) differ from the published calibration's, or a prior changed: a
+     full P2 is needed.
 2. **Check whether the source function still holds.** The parametric discharge of P2 is:
    - until the stop of 5-12 (`fin_descarga_h`): the reported discharge × `factor`, the PLS overflow and the
      unreported discharge;
@@ -139,18 +146,23 @@ Samples are published every morning. The goal is to put them on the page the sam
 - Promotion (P3) needs explicit approval from the user. After it, re-run P4 → P8 and follow
   `data-updates.md` §3: before → after table, coverage, and why the headline figures moved.
 
-## 5. Planned speed-ups (#100, #110; not implemented)
+## 5. Speed-ups (#100, #110)
 
 From fastest to implement to largest. None changes the published numbers by itself; each one that touches P2
 needs a test that reproduces the current posterior.
 
-1. **Skip P2 when its likelihood does not change** (§2d step 1): store a hash of the P2 series next to the
-   calibration and compare it in the update.
+1. **Done: skip P2 when its likelihood does not change** (§2d step 1, `scripts/comprobar_p2.py`). nautilus runs
+   store the hash of their series (`huella_p2`), and `--rehacer-bandas` keeps it.
 2. **Incremental update** (§2d step 3): reweighting, then SMC when the ESS falls. A full nautilus run stays for
    changes of the model, a prior or the source function.
 3. **nautilus settings (#100):**
-   - checkpoint with `filepath` and `resume=True`, and a mode to extract the posterior from a stopped run;
-   - store the full weighted sample, not only the resampled members, so that reweighting starts from more points;
+   - done: checkpoint. `RIOSIM_CONTROL=<file>.h5` saves the state and resumes from it if it exists;
+     `RIOSIM_LIMITE_H` stops after that many hours with the state saved; `RIOSIM_SOLO_POSTERIOR=1` writes the posterior
+     of a checkpoint without running (its `completa` is false). It only resumes the same likelihood (§2d step 3).
+     Needs `h5py`;
+   - the `.npz` in the repository is a systematic resample with equal weights (E6: 30,000 of 470,400 points, N_eff
+     ≈ 2,000); the full weighted sample stays outside the repository for its size. The incremental update should start
+     from the full one, so it needs a place to keep it (for example the release assets, #80): to decide;
    - in P2, simulate only up to the last observed hour (693.6 h today), not the end of the window: about 16 % less
      work per call with `horas` = 825;
    - `RIOSIM_NEF` from 2,000 to 1,000: the user's decision.
