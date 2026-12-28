@@ -71,6 +71,34 @@ uv run --group dev pytest                                     # tests
 
 `build.py` es determinista: con las mismas entradas produce los mismos bytes. La página muestra el commit, las versiones de las librerías y el hash de cada entrada.
 
+## Actualización con datos nuevos
+
+Las muestras se publican cada mañana. La meta es ponerlas en la página el mismo día. La cadena completa (P1 a P8,
+`docs/agents/calibration-pipeline.md`) incluye la calibración con nautilus, que tarda cerca de 30 horas, así que
+solo se corre cuando los datos lo piden:
+
+1. **Si no cambian las series que entran a la calibración**, no se recalibra. Es el caso de una ventana más larga,
+   caudales nuevos, lecturas de la SISS que solo sirven de prueba o datos que van solo a contrastes o al panel. Se
+   rehacen las bandas (`calibrar.py --rehacer-bandas`, ~17 min), el mar y la página. Un modelo causal no cambia lo
+   que calculó antes de su última observación: el 28-12 se comprobó que 64 miembros de E6 dan exactamente la misma
+   verosimilitud con la ventana al 26 y al 28 de diciembre.
+2. **Si llegan muestras que entran a la calibración**, se comparan con el modelo vigente, punto por punto.
+   - Si no hay un desajuste sistemático, la forma de la descarga sigue valiendo y basta la actualización incremental
+     (paso 3).
+   - Si lo hay, por ejemplo un pulso que la exponencial del residual no sigue, se propone extender los factores
+     diarios del residual a esos días (hoy existen del 5 al 17-12). Quien mantiene el modelo decide, porque cambia el
+     modelo, y después se corre nautilus completo.
+3. **Actualización incremental (planeada, #110).** Las muestras de la calibración anterior se repesan con la
+   verosimilitud nueva. Si el tamaño efectivo cae demasiado, se remuestrean y se mueven con Monte Carlo secuencial
+   (SMC). Mientras no exista, el paso 2 sin desajuste también termina en nautilus completo.
+4. **El mar siempre llega al último día de muestras**: se vuelve a correr cada vez que cambian la calibración o las
+   bandas.
+
+También están planeados:
+- puntos de control de nautilus y simular solo hasta la última observación (#100);
+- un simulador vectorizado en GPU, que es el mismo trabajo que necesita el modelo diferenciable para estimar juntas
+  la hidráulica y la descarga (#110).
+
 ## Datos
 
 | Archivo | Qué es |
@@ -137,6 +165,9 @@ uv run python -m riosim.bna data/bna/*.xls > data/calidad_bna.csv
 
 ## Pendiente
 
+- [ ] Saltar la calibración cuando no cambian las series que entran a ella, y actualización incremental (#110)
+- [ ] Puntos de control de nautilus y simulación solo hasta la última observación (#100)
+- [ ] Modelo diferenciable para estimar juntas la hidráulica y la descarga (NUTS / SMC-HMC, #110)
 - [ ] Caudal variable en el tiempo (el San Francisco bajó a la mitad desde el 11-12)
 - [ ] Caudal medido del Maipo
 - [x] Referencias de vida acuática: CCME (Mn, Cu, pH) y US EPA (Fe, pH), con la dureza del Mapocho
