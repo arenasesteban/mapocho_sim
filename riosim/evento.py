@@ -434,11 +434,17 @@ class Evento:
         def solape(a, b, ini, fin):
             return np.clip(np.minimum(fin, b) - np.maximum(ini, a), 0, 1)
 
+        # La composición de cada bloque solo depende de los datos medidos, no de los parámetros: se guarda por
+        # instancia (como _memo) y se reutiliza entre lotes. Quien la lee no la modifica.
+        comps = self.__dict__.setdefault("_comp_bloque", {})
+
         def comp_h(tipo, a, b):
             """Composición en cada bloque horario: la del centro de la parte del bloque que cae en [a, b]."""
             def g(h0):
-                c = self.composicion_interpolada(tipo, (max(h0, a) + min(h0 + 1, b)) / 2)
-                return self.comp_agua(c)
+                t = (max(h0, a) + min(h0 + 1, b)) / 2
+                if (tipo, t) not in comps:
+                    comps[tipo, t] = self.comp_agua(self.composicion_interpolada(tipo, t))
+                return comps[tipo, t]
             return g
 
         # Sin balance: el caudal baja en línea recta desde el último informado hasta `cierre_frac` de él al detenerse.
@@ -466,13 +472,15 @@ class Evento:
             # (desde el 19-12); si el titular no la informó, todo el intervalo es PLS
             pls = r.get("descarga_pls") or ""
             qn = max(0.0, q - float(pls) / 1000.0) if es_pls and pls != "" else (0.0 if es_pls else q)
+            # horas fuera de las que el caudal es cero: [a, b], o [a, a + L] en el bloque cortado (#86)
+            soporte = (a, max(b, a + float(np.max(L_corte)))) if forma is cortada else (a, b)
             for tipo, qt, ff in (("pls", q - qn, f_pls), ("neutralizada", qn, f)):
                 if qt <= 1e-9:
                     continue
                 c = self.composicion(tipo, (a + b) / 2)
                 fuente = c.pop("fuente")
                 out.append(dict(nombre=nombre, tipo=tipo, fuente=fuente, crudo=c, comp_h=comp_h(tipo, a, b), inicio_h=a, fin_h=b,
-                                comp=self.comp_agua(c),
+                                comp=self.comp_agua(c), soporte=soporte,
                                 q=lambda h0, a=a, b=b, qt=qt, ff=ff: qt * ff * forma(h0, a, b), **extra))
 
         for r in self.descargas:
@@ -531,6 +539,9 @@ class Evento:
             masa = {e: 0.0 for e in ESPECIES}
             partes = {}
             for fu in fuentes:
+                s = fu.get("soporte")
+                if s and (h0 + 1 <= s[0] or h0 >= s[1]):   # fuera de su intervalo el caudal es exactamente cero
+                    continue
                 q = np.asarray(fu["q"](float(h0)), float)
                 if not np.any(q > 0):
                     continue
