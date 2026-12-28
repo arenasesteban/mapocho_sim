@@ -27,10 +27,19 @@ AGENTE = "riosim (descarga de documentos publicos SNIFA)"
 PAUSA = 7.0
 
 
-def pedir(url: str):
-    req = urllib.request.Request(url, headers={"User-Agent": AGENTE})
-    with urllib.request.urlopen(req, timeout=300) as r:
-        return r.read(), r.headers
+def pedir(url: str, intentos: int = 5):
+    """GET con el agente del proyecto. Si el sitio responde 429 (límite por minuto), espera 65 s y reintenta."""
+    import urllib.error
+    for k in range(intentos):
+        req = urllib.request.Request(url, headers={"User-Agent": AGENTE})
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                return r.read(), r.headers
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or k == intentos - 1:
+                raise
+            print("  el sitio pide esperar (429); espero 65 s", flush=True)
+            time.sleep(65)
 
 
 def documentos(ficha: int) -> list[dict]:
