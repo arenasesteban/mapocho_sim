@@ -12,7 +12,7 @@ MARCA = re.compile(r"\{\{([a-z0-9_]+)(?:\.(?:valor|lo|hi))?(?::s?\d)?\}\}")
 
 def _ids_definidos() -> set[str]:
     texto = "".join((RAIZ / "panel/analisis" / f).read_text(encoding="utf-8")
-                    for f in ("cifras_texto.py", "codigo/analisis.py", "recalcular.py"))
+                    for f in ("cifras_texto.py", "codigo/analisis.py", "recalcular.py", "danos.py"))
     ids = set(re.findall(r"""fila\(\s*f?["']([a-z0-9_{}]+)["']""", texto))
     ids |= set(re.findall(r"""['"]id['"]\s*:\s*['"]([a-z0-9_]+)['"]""", texto))
     ids |= set(re.findall(r"""\(\s*'([a-z0-9_]+)',\s*'kg_""", texto))       # filas de masa en analisis.py
