@@ -1518,23 +1518,36 @@ $('#close').onclick=()=>$('#explain').close();
 // simulaciones (p05–p95), el máximo y desde cuándo hasta cuándo superó 1,2 mg/L.
 const UMBRAL_PLANTAS=1.2,UMBRAL_REANUDAR=.6;
 function fechaCorta(t){const [f,h]=t.split('T');return (+f.slice(8,10))+' '+(f.slice(5,7)==='11'?'nov':'dic')+' '+h}
+window.fichaCaptacion=c=>fichaCaptacion(c);
 function fichaCaptacion(c){
  pause();hideTip();
  const filas=D.pluma,serie=k=>filas.map(r=>mnAt(r,c.km,k,'mn')),m=serie('mejor'),lo=serie('p05'),hi=serie('p95');
  const horas=(v,u)=>v.filter(x=>x>u).length,rango=u=>{const a=horas(lo,u),b=horas(hi,u);return Math.min(a,b)+'–'+Math.max(a,b)+' h'};
  const i=m.findIndex(x=>x>UMBRAL_PLANTAS),j=m.length-1-[...m].reverse().findIndex(x=>x>UMBRAL_PLANTAS),imax=d3.maxIndex(m);
  const fila=(dt,dd)=>'<dt>'+dt+'</dt><dd>'+dd+'</dd>',h12=horas(m,UMBRAL_PLANTAS);
+ // Cd y Zn no se transportan: se estiman como r · ΔMn, el Mn que trajo la descarga (simulado menos el fondo a la misma
+ // hora), con r el cociente metal/ΔMn medido en SF-VTO (#13, #120). Solo los que el modelo publica (D.modelo.metales,
+ // los que siguen a la descarga hasta Junta Molina). El rango combina el P25–P75 del cociente con el P5–P95 del Mn.
+ const MET=((window.__RIOSIM||{}).modelo||{}).metales||{},fondo=filas.map(r=>mnAt(r,c.km,'fondo','mn'));
+ const delta=(k,r)=>serie(k).map((x,n)=>r*Math.max(x-fondo[n],0));
+ const metales=[['cd','Cadmio','cadmio'],['zn','Zinc','zinc']].map(([k,N,n])=>{
+  const x=MET[k],u=((((window.__RIOSIM||{}).umbrales)||{})[k]||[]).find(v=>v.id==='nch409');if(!x||!u)return '';
+  const v=delta('mejor',x.r),a=horas(delta('p05',x.p25),u.max),b=horas(delta('p95',x.p75),u.max),im=d3.maxIndex(v),dec=y=>nf(y,y<0.1?4:2);
+  return fila(N+' estimado · horas sobre '+nf(u.max,u.max<1?2:1)+' mg/L','<b>'+horas(v,u.max)+' h</b> <span class="cap-rango">'+Math.min(a,b)+'–'+Math.max(a,b)+' h</span>')+
+   fila('Máximo simulado de '+n+' (estimado)','<b>'+dec(v[im])+' mg/L</b> · <span>'+fechaCorta(filas[im].t)+'</span>');
+ }).join('');
  $('#info-title').textContent=c.nombre;
  $('#info-text').innerHTML='<p class="cap-sub"><span>Bocatoma de agua potable</span> · <span>'+c.ribera+'</span> · <span>Desde Los Bronces</span> · <span>km '+nf(c.km,1)+'</span></p><dl class="cap-ficha">'+
   fila('Abastece',c.plantas)+
   fila('Horas sobre 1,2 mg/L','<b>'+h12+' h</b> <span class="cap-dias">≈ '+nf(h12/24,1)+' d</span> <span class="cap-rango">'+rango(UMBRAL_PLANTAS)+'</span>')+
   fila('Horas sobre 0,6 mg/L','<b>'+horas(m,UMBRAL_REANUDAR)+' h</b> <span class="cap-rango">'+rango(UMBRAL_REANUDAR)+'</span>')+
   fila('Máximo simulado','<b>'+nf(m[imax],1)+' mg/L</b> · <span>'+fechaCorta(filas[imax].t)+'</span>')+
-  (i>=0?fila('Sobre 1,2 mg/L','<span>'+fechaCorta(filas[i].t)+'</span> → <span>'+fechaCorta(filas[j].t)+'</span>'):'')+
+  (i>=0?fila('Sobre 1,2 mg/L','<span>'+fechaCorta(filas[i].t)+'</span> → <span>'+fechaCorta(filas[j].t)+'</span>'):'')+metales+
   fila('Ubicación',c.fuente)+'</dl>'+
   '<table class="cap-tabla"><thead><tr><th>Bocatoma</th><th>km</th><th>Horas sobre 1,2 mg/L</th><th>Horas sobre 0,6 mg/L</th></tr></thead><tbody>'+
   (window.CAPTACIONES||[]).map(q=>{const v=filas.map(r=>mnAt(r,q.km,'mejor','mn'));return '<tr'+(q===c?' class="activa"':'')+'><td><button type="button" class="actualidad" data-cap="'+q.id+'">'+q.nombre+'</button></td><td>'+nf(q.km,1)+'</td><td>'+horas(v,UMBRAL_PLANTAS)+'</td><td>'+horas(v,UMBRAL_REANUDAR)+'</td></tr>'}).join('')+'</tbody></table>'+
   '<p class="cap-nota">Manganeso total del modelo. El rango corresponde a las simulaciones entre los percentiles 5 y 95.</p>'+
+  (metales?'<p class="cap-nota">El cadmio y el zinc no se miden en la bocatoma ni los transporta el modelo: se estiman con el manganeso que trajo la descarga y el cociente de cada metal medido en el Túnel Ortiga. La NCh 409 fija 0,01 mg/L de cadmio y 3,0 mg/L de zinc para el agua potable entregada, comparados con el promedio del mes. Aquí sirven de referencia para el agua cruda.</p>':'')+
   '<p class="cap-nota">1,2 mg/L es el máximo que, según la prensa, pueden tratar las plantas, y 0,6 mg/L la condición informada para reanudar la captación. Ninguno es una norma, y ambos se refieren al manganeso disuelto, que durante el pulso del 20 de diciembre fue menos de la mitad del total.</p>';
  for(const b of $('#info-text').querySelectorAll('[data-cap]'))b.onclick=()=>fichaCaptacion(window.CAPTACIONES.find(q=>q.id===b.dataset.cap));
  if(!$('#explain').open)$('#explain').showModal();
