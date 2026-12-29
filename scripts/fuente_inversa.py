@@ -72,6 +72,10 @@ def argumentos():
     ap.add_argument("--l1-pls", type=float, default=0.0,
                     help="peso de la norma L1 sobre el PLS, relativo a la variación total (con --pls-libre)")
     ap.add_argument("--sin-prensa", action="store_true", help="sin las mediciones de prensa aguas abajo")
+    ap.add_argument("--gemelo", default=None, metavar="nada|DESDE:HASTA:LPS",
+                    help="experimento gemelo: mediciones sintéticas de la fuente del mejor miembro (más un pulso de PLS"
+                         " no informado de LPS L/s en los bloques DESDE..HASTA), con el ruido de cada serie;"
+                         " mide si la reconstrucción recupera la verdad y si inventa PLS (#159)")
     ap.add_argument("--salida", default=None)
     ap.add_argument("--figura", default=None, help="PNG con la fuente, la curva L y la validación cruzada")
     a = ap.parse_args()
@@ -316,7 +320,11 @@ def main():
     p_inf = {k: v for k, v in p_mejor.items() if not k.startswith(ESTIMADAS)} | dict(factor=1.0, factor_pls=1.0)
     conocidas = dict(miembro=mejor.parametrica, informada=inv.conocida(mejor, p_inf))
     escala = inv.escala(mejor)
-    el = inv.elegir(mejor, escala, mejor.parametrica / escala)
+    x0 = mejor.parametrica / escala
+    verdad = None
+    if a.gemelo:
+        verdad, x0 = gemelo(a, inv, mejor, conocidas["informada"] / escala)
+    el = inv.elegir(mejor, escala, x0)
 
     def resumen(x):
         return dict(partes={n: v.tolist() for n, v in fuente.partes(x).items()}, totales=fuente.totales(x, H),
@@ -355,6 +363,9 @@ def main():
                 d = np.array([(x["totales"][k] - x["totales_lam_comun"][k]) / x["totales_lam_comun"][k] for x in ens["propio"]])
                 print(f"    {k}: con su λ cambia {np.median(d):+.1%} (mediana), {np.min(d):+.1%} a {np.max(d):+.1%}")
 
+    if verdad is not None:
+        out["gemelo"] = comparar_gemelo(inv, fuente, verdad, el.elegida.x, H)
+
     out["segundos"] = round(time.time() - t_ini)
     nombre = "_".join(a.especies) + ("_agua" if a.agua else "")
     salida = Path(a.salida or RAIZ / "data" / "experimentos" / f"inversa_{nombre}.json")
@@ -362,6 +373,48 @@ def main():
     print(f"listo en {out['segundos']} s -> {salida}")
     if a.figura:
         figura(a.figura, fuente, el, conocidas, ens, ev.t0)
+
+
+def gemelo(a, inv, m, x0_informada):
+    """Reemplaza lo medido de cada serie por a₀ + A·verdad con ruido lognormal: la desviación de log10 es la del
+    ajuste del miembro a los datos reales (su error de modelo y de medición). La verdad es la fuente del miembro,
+    más un pulso de PLS fuera de las ventanas si se pide. Parte de la informada, no de la verdad."""
+    verdad = m.parametrica.copy()
+    if a.gemelo != "nada":
+        desde, hasta, lps = a.gemelo.split(":")
+        assert a.agua and a.pls_libre, "el pulso de PLS necesita --agua --pls-libre"
+        i = len(m.fuente.componentes["neutralizada"])
+        pls = m.fuente.componentes["pls"]
+        sel = (pls >= int(desde)) & (pls <= int(hasta))
+        verdad[i + np.flatnonzero(sel)] += float(lps) / 1e3
+    sig = m.desajuste.sigmas(m.parametrica)
+    rng = np.random.default_rng(a.semilla)
+    for s in m.desajuste.series:
+        c = np.maximum(s.a0 + s.A @ verdad, 1e-9)
+        s.medido = c * 10 ** rng.normal(0.0, math.log10(sig[s.nombre]), len(c))
+    print(f"  gemelo {a.gemelo}: mediciones sintéticas con ruido de log10 = log10(σ de cada serie), semilla {a.semilla}")
+    return verdad, x0_informada
+
+
+def comparar_gemelo(inv, fuente, verdad, x, H):
+    """Error de la reconstrucción contra la verdad: totales, y el PLS dentro y fuera de las ventanas."""
+    tv, tx = fuente.totales(verdad, H), fuente.totales(x, H)
+    out = dict(verdad=dict(partes={n: v.tolist() for n, v in fuente.partes(verdad).items()}, totales=tv),
+               error_relativo={k: (tx[k] - tv[k]) / tv[k] if tv[k] else None for k in tv})
+    if "pls" in fuente.componentes:
+        dur = fuente.base.duracion_h * 3600.0
+        dentro = np.zeros(fuente.base.n, bool)
+        dentro[np.unique(np.concatenate([fuente.base.tocan(*w) for w in inv.ventanas_pls]))] = True
+        pv, px = fuente.partes(verdad)["pls"], fuente.partes(x)["pls"]
+        out["pls_m3"] = dict(dentro_verdad=float(pv[dentro] @ dur[dentro]), dentro_estimado=float(px[dentro] @ dur[dentro]),
+                             fuera_verdad=float(pv[~dentro] @ dur[~dentro]), fuera_estimado=float(px[~dentro] @ dur[~dentro]))
+        out["pls_fuera_bloques"] = {int(k): float(px[k]) for k in np.flatnonzero((~dentro) & (px > 1e-3))}
+    print("  gemelo: error relativo " + "  ".join(f"{k} {v:+.1%}" for k, v in out["error_relativo"].items() if v is not None))
+    if "pls_m3" in out:
+        q = out["pls_m3"]
+        print(f"  gemelo: PLS fuera de las ventanas, verdad {q['fuera_verdad']:.0f} m³, estimado {q['fuera_estimado']:.0f} m³;"
+              f" dentro, verdad {q['dentro_verdad']:.0f} m³, estimado {q['dentro_estimado']:.0f} m³")
+    return out
 
 
 def figura(ruta, fuente, el, conocidas, ens, t0):
