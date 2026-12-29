@@ -269,9 +269,15 @@ function verResumenCanal(r){
  realceCanal.selectAll('*').remove();
  for(const [color,w] of [['white',7],[tonoToma(r),4.8]])node(realceCanal,'path',{d:trazo,stroke:color,'stroke-dasharray':color==='white'?null:'6 4',class:color==='white'?'fondo':'canal-referencia',fill:'none','stroke-width':w,'vector-effect':'non-scaling-stroke','pointer-events':'none','stroke-linejoin':'round'}).datum(r);
 }
-$('#rc-cerrar').onclick=ocultarCanal;
+function cerrarFichaCanal(ev){
+ if(!canalAbierto)return;
+ ev.preventDefault();ev.stopPropagation();
+ ocultarCanal();$('#cuenca').focus({preventScroll:true});
+}
+$('#rc-cerrar').onclick=cerrarFichaCanal;
+sobreCanal.addEventListener('keydown',ev=>{if(ev.key==='Escape')cerrarFichaCanal(ev)});
 $('#cuenca').addEventListener('keydown',ev=>{
- if(ev.key==='Escape'){ocultarCanal();return}
+ if(ev.key==='Escape'){cerrarFichaCanal(ev);return}
  if(ev.altKey||ev.ctrlKey||ev.metaKey||vista==='red')return;
  const b=ev.key==='ArrowLeft'?anteriorP:ev.key==='ArrowRight'?siguienteP:null;
  if(!b)return;
@@ -675,8 +681,12 @@ function paint(){
  realceCanal.attr('transform',tr);tactil.attr('transform',tr);resaltado.attr('transform',tr).selectAll('*').remove();grupoRed.attr('transform',tr);cauce.attr('transform',tr);flow.attr('transform',tr);casing.attr('transform',tr);
  marks.selectAll('*').remove();labels.selectAll('*').remove();scale.selectAll('*').remove();
  const small=W<625, tiny=W<435;
- const avoid=[(innerWidth<=495?[W-84,H-95,W,H]:[(window.innerWidth<=690?W-86:W-60),4,W,(window.innerWidth<=690?86:196)]),[0,H-44,150,H],[W-Math.min(W,270),H-21,W,H]];
+ const avoid=[(innerWidth<=690?[W-89,H-106,W,H]:[(window.innerWidth<=690?W-86:W-60),4,W,(window.innerWidth<=690?86:196)]),[0,H-44,150,H],[W-Math.min(W,270),H-21,W,H]];
  if(legendBox)avoid.push(legendBox);
+ if(vista!=='mar'){
+   if(innerWidth<=690)avoid.push([0,0,117,45]);
+   else avoid.push([W-150,H-80,W,H]);
+ }
  // Los puntos con mediciones se dibujan antes que los rótulos, para que ningún nombre quede debajo.
  window.obs24({project:r=>project(base(r)),w:W,h:H,sea:vista==='mar'},data[step].t);
  avoid.push(...window.GW.cajas(svg.node(),'#obs-puntos>*',W));
@@ -807,7 +817,7 @@ function paint(){
   node(g,'path',{d:'M0-10L9 6H-9Z',stroke:'#fff','stroke-width':2.4,fill:'#ac1736','stroke-linejoin':'round'});
  }
  avoid.push([x0-10,y0-9,x0+10,y0+8]);
- label(x0,y0,'Los Bronces',[[ -15,-16,'right'],[0,-24],[-16,0,'right'],[0,-27],[-14,13,'right'],[-17,18,'right'],[-16,25,'right']],current==='DESC'?'chosen':'origin',tiny?11:13,700,()=>change('DESC'));
+ label(x0,y0,'Los Bronces',[[ -15,-16,'right'],[0,-24],[-16,0,'right'],[0,-27],[-14,13,'right'],[-17,18,'right'],[-16,25,'right'],[-32,-18,'right'],[-45,-14,'right']],current==='DESC'?'chosen':'origin',tiny?11:13,700,()=>change('DESC'));
  }
  const [x,y]=active;
  if(fluvial()&&current!=='DESC')label(x,y,(select.selectedOptions[0]?.dataset.original||select.selectedOptions[0]?.textContent)||site().name,[[18,24,'left'],[tiny?14:0,34,'right'],[-16,-29,'right'],[-14,-35,'right'],[2,33],[1,-34],[-19,25,'right'],[17,-27,'left'],[-19,1,'right'],[-5,47,'right'],[-10,66,'right']],'chosen',tiny?11:13,700,()=>select.focus());
@@ -883,7 +893,7 @@ function baseLayout(force=false){
   xy=canal.trazos.flat().map(q=>proj(q));
   const p=principal(canal);if(p.lon!=null)xy.push(base(p));if(canal!==p)xy.push(...p.trazos.flat().map(q=>proj(q)));
   }else {const [u,v]=near(217).xy;xy=[[u-175,v-62],[u+46,v+62]]}
- if(vista==='todo'||vista==='maipo'){const [u,v]=near(217).xy;xy=[...xy,[u-850,v]]}
+ if(vista==='todo'||vista==='maipo'){const [u,v]=near(217).xy;xy=[...xy,[u-(vista==='todo'?(W<450?680:545):850),v]]}
  const [x0,x1]=d3.extent(xy,q=>q[0]),[y0,y1]=d3.extent(xy,q=>q[1]);
  const todo=vista==='todo'&&mostrarRed;
  const left=phone?32:55,right=phone?(W<450?18:39):67,top=todo?(phone?15:21):phone?32:42,bot=todo?(phone?22:22):phone?38:42;
@@ -905,7 +915,10 @@ function zoomTo(k,x=W/2,y=H/2){
 $('#zoomin').onclick=()=>zoomTo(zoom*1.45);
 $('#zoomout').onclick=()=>{if(vista==='todo'&&mostrarRed&&zoom/1.45<=inicioVista)baseLayout(true);else zoomTo(zoom/1.45)};
 $('#zoombase').onclick=()=>{ocultarCanal();baseLayout(true)};
-$('#toda-cuenca').onclick=()=>{if(vista==='todo'){ocultarCanal();menu();baseLayout(true)}else cambiarVista('todo')};
+$('#toda-cuenca').onclick=()=>{
+ if(!window.GW.flags.r)$('#gw-main [data-gw=r]').click();
+ if(vista==='todo'){ocultarCanal();menu();baseLayout(true)}else cambiarVista('todo');
+};
 const fluid=d3.zoom().filter(e=>e.type==='wheel'?(e.ctrlKey||e.metaKey):!e.button&&!e.target.closest('.mark,.hit-label')).touchable(()=>true)
  .on('start',()=>{hideTip();c.classList.add('panning')})
  .on('zoom',e=>{
@@ -933,7 +946,9 @@ function expand(yes){
  baseLayout(true);
 }
 $('#expand').onclick=()=>expand(!$('#explore').classList.contains('expanded'));
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#explain').open&&$('#explore').classList.contains('expanded'))expand(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!document.querySelector('dialog[open]')&&$('#explore').classList.contains('expanded')){
+  e.preventDefault();expand(false);$('#expand').focus({preventScroll:true})
+ }});
 document.addEventListener('leave-map',()=>{pause();if($('#explore').classList.contains('expanded'))expand(false)});
 function tip(p,x,y){
  const t=$('#tipMap');t.hidden=false;t.innerHTML='<b>'+p.name+'</b><br>km '+nf(p.km-(elegido()?.de||0),2)+' · '+fmtMn(mnAt(data[step],p.km))+'<br>'+(p.obs?'Punto de muestreo':PAR==='ph'?'Sin medición de pH':'Solo simulación');
@@ -1052,10 +1067,13 @@ listaCanal.onchange=()=>{canal=canalPorId.get(listaCanal.value);cambiarVista('re
 filtroCanal.oninput=()=>cargarCanales(true);
 $('#detalle-red').onclick=()=>window.elegirCanal(canal.codigo);
 window.verCanalMapa=codigo=>{
- canal=canalPorId.get(codigo);
- if(!canal)return;
+ const elegido=canalPorId.get(codigo);
+ if(!elegido)return;
+ canal=elegido;
+ if(!window.GW.flags.c)$('#gw-main [data-gw=c]').click();
  if($('#mapa-rio').hidden)document.querySelector('[data-tab="mapa-rio"]').click();
  cambiarVista('red');
+ if($('#ux-more').getAttribute('aria-expanded')==='false')$('#ux-more').click();
  $('#explore').scrollIntoView({block:'start'});
 };
 window.mostrarZona=id=>{
@@ -1063,7 +1081,7 @@ window.mostrarZona=id=>{
  if($('#mapa-rio').hidden)document.querySelector('[data-tab="mapa-rio"]').click();
  cambiarVista(id==='MAR'?'maipo':'mar','MAR');$('#explore').scrollIntoView({block:'start'});
 };
-document.querySelectorAll('[data-vista]').forEach(b=>b.onclick=()=>cambiarVista(b.dataset.vista));
+document.querySelectorAll('.tramo-menu button[data-vista]').forEach(b=>b.onclick=()=>cambiarVista(b.dataset.vista));
 $('#volver-final').onclick=()=>go(last);
 // Con pH, el mapa solo se colorea cerca de una medición: este botón lleva a la última hora que tiene una.
 $('#ir-ph').onclick=()=>{const h=Math.max(...Object.values(lecturasPH).flat().map(r=>r.h).filter(h=>h<=last));if(Number.isFinite(h))go(Math.ceil(h))};

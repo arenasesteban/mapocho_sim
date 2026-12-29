@@ -1,4 +1,4 @@
-// Actualización editorial del 27 de diciembre. Las mediciones y los balances conservan sus fechas originales.
+// Actualización editorial del 29 de diciembre. Las mediciones y los balances conservan sus fechas originales.
 (()=>{
  const d=window.__DATOS;
  const anteriores=Object.fromEntries(d.cronologia.map(e=>[e.fecha,e.url]));
@@ -75,4 +75,17 @@ muestra:["ADN Radio", "https://www.adnradio.cl/2026/12/16/contaminacion-del-mapo
     const refs=claves.map(k=>({medio:fuentes[k][0],url:fuentes[k][1]}));
     return {fecha:'2026-'+fecha,texto,medio:refs[0].medio,url:refs[0].url,fuentes:refs};
  });
+ // Parte posterior al cierre del modelo. La observación histórica en «vigente» no cambia.
+ function publicarParte(r){
+   const [gob,mma]=r.fuentes;
+   const n=(x,dec)=>x.toFixed(dec).replace('.',',');
+   const mn=n(r.mn_mg_L,3),umbral=n(r.linea_captacion_mg_L,1);
+   const tomas=r.bocatomas_riego,plan=r.plan_mma;
+   const anio=plan.primera_evaluacion_prevista_fin_de_mes.slice(0,4);
+   const texto=`A las ${r.hora}, Aguas Andinas midió ${mn} mg/L de manganeso en el río, en la captación San Enrique. Para volver a captar agua, el nivel debe permanecer bajo ${umbral} mg/L. Sernageomin informó que persisten filtraciones desde los diques, sin nuevas descargas. Siguen abiertas ${tomas.abiertas} de ${tomas.total} bocatomas de riego. El Ministerio del Medio Ambiente anunció un plan de seguimiento desde el estero San Francisco hasta la desembocadura del Maipo. Ya monitorea ${plan.estaciones_activas} estaciones y prevé sumar ${plan.estaciones_previstas_adicionales}. La primera evaluación de impactos está prevista para fines de marzo de ${anio}.`;
+   const refs=r.fuentes.map(({fuente:medio,url})=>({medio,url}));
+   d.cronologia.push({fecha:r.fecha,texto,medio:gob.fuente,url:gob.url,fuentes:refs});
+   d.fuentes.unshift(gob,mma);
+ }
+ if(d.estado_oficial?.reporte)publicarParte(d.estado_oficial.reporte);
 })();

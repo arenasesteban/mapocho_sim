@@ -1,7 +1,7 @@
 <!doctype html><html lang="es-CL"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffffff">
-<meta name="version" content="2026.12.29.2"><title>Derrame de Los Bronces en el río Mapocho · DIINF USACH · v2026.12.29.2</title>
+<meta name="version" content="2026.12.29.3"><title>Derrame de Los Bronces en el río Mapocho · DIINF USACH · v2026.12.29.3</title>
 <meta name="author" content="Miguel Cárcamo Vásquez y Manuel Villalobos Cid">
 <meta name="description" content="Mapa, mediciones y simulación de la calidad del agua del río Mapocho tras el derrame de Los Bronces. Departamento de Ingeniería Informática, Universidad de Santiago de Chile.">
 <meta property="og:title" content="Derrame de Los Bronces en el río Mapocho">
@@ -12,7 +12,8 @@
 <link rel="stylesheet" href="estilo-base.css">
 <link rel="stylesheet" href="interfaz.css">
 <link rel="stylesheet" href="ecologia.css">
-<link rel="stylesheet" href="observaciones.css"><link rel="stylesheet" href="pozos.css"><link rel="stylesheet" href="chile.css"><link rel="stylesheet" href="portada.css"><link rel="stylesheet" href="otros.css"><link rel="stylesheet" href="lectura.css"><link rel="stylesheet" href="navegacion.css"></head><body><div id="dash-root"><svg class="lb-icons" aria-hidden="true"><defs>
+<link rel="stylesheet" href="observaciones.css"><link rel="stylesheet" href="pozos.css"><link rel="stylesheet" href="chile.css"><link rel="stylesheet" href="portada.css"><link rel="stylesheet" href="otros.css"><link rel="stylesheet" href="lectura.css"><link rel="stylesheet" href="navegacion.css"><link rel="stylesheet" href="atlas.css">
+</head><body><div id="dash-root"><svg class="lb-icons" aria-hidden="true"><defs>
 <symbol id="ic-gota" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4.2 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0C6.5 10 9 7.2 12 3z"/><path d="M9.5 13.5a2.5 2.5 0 0 0 2.5 2.5"/></symbol>
 <symbol id="ic-tanque" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 12.5c2 0 2 1.6 4 1.6s2-1.6 4-1.6 2 1.6 4 1.6 2-1.6 4-1.6"/></symbol>
 <symbol id="ic-reloj" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2l3.2 2"/></symbol>
@@ -31,7 +32,7 @@
 <a class="salto" href="#contenido">Saltar al contenido</a>
 <div class="lb" lang="es"><header class="mast" id="cabecera">
   <a class="brand" href="#mapa-rio"><img src="logo-diinf.png" alt="Departamento de Ingeniería Informática de la Universidad de Santiago de Chile"></a>
-  <nav class="lb-tabs" id="principal" aria-label="Secciones del informe"><button type="button" class="lb-tab lb-on" aria-controls="mapa-rio" data-tab="mapa-rio" aria-current="page"><svg class="ico" aria-hidden="true"><use href="#ic-mapa"/></svg><span>Mapa</span></button><button type="button" class="lb-tab" aria-controls="simulador" data-tab="simulador"><svg class="ico" aria-hidden="true"><use href="#ic-play"/></svg><span>Simulador</span></button><div class="mc-group"><button type="button" class="mc-trigger" aria-expanded="false" aria-controls="mc-datos"><svg class="ico" aria-hidden="true"><use href="#ic-barras"/></svg><span>Datos</span><svg class="ico" aria-hidden="true"><use href="#ic-chevron"/></svg></button><div class="mc-menu" id="mc-datos" hidden><button type="button" class="lb-tab" aria-controls="medido" data-tab="medido"><svg class="ico" aria-hidden="true"><use href="#ic-matraz"/></svg><span>Mediciones</span></button><button type="button" class="lb-tab" aria-controls="regantes" data-tab="regantes"><svg class="ico" aria-hidden="true"><use href="#ic-flow"/></svg><span>Canales de riego</span></button><button type="button" class="lb-tab" aria-controls="km-tiempo" data-tab="km-tiempo"><svg class="ico" aria-hidden="true"><use href="#ic-trend"/></svg><span>Diagrama km–tiempo</span></button></div></div><div class="mc-group"><button type="button" class="mc-trigger" aria-expanded="false" aria-controls="mc-informe"><svg class="ico" aria-hidden="true"><use href="#ic-prensa"/></svg><span>Informe</span><svg class="ico" aria-hidden="true"><use href="#ic-chevron"/></svg></button><div class="mc-menu" id="mc-informe" hidden><button type="button" class="lb-tab" aria-controls="origen" data-tab="origen"><svg class="ico" aria-hidden="true"><use href="#ic-reloj"/></svg><span>Cronología</span></button><button type="button" class="lb-tab" aria-controls="afecta" data-tab="afecta"><svg class="ico" aria-hidden="true"><use href="#ic-pez"/></svg><span>Impacto del derrame</span></button><button type="button" class="lb-tab" aria-controls="duracion" data-tab="duracion"><svg class="ico" aria-hidden="true"><use href="#ic-leaf"/></svg><span>Recuperación</span></button></div></div><div class="mc-group"><button type="button" class="mc-trigger" aria-expanded="false" aria-controls="mc-metodo"><svg class="ico" aria-hidden="true"><use href="#ic-libro"/></svg><span>Método y fuentes</span><svg class="ico" aria-hidden="true"><use href="#ic-chevron"/></svg></button><div class="mc-menu" id="mc-metodo" hidden><button type="button" class="lb-tab" aria-controls="metodologia" data-tab="metodologia"><svg class="ico" aria-hidden="true"><use href="#ic-barras"/></svg><span>Metodología</span></button><button type="button" class="lb-tab" data-go="fuentes-limites"><svg class="ico" aria-hidden="true"><use href="#ic-alerta"/></svg><span>Limitaciones</span></button><button type="button" class="lb-tab" aria-controls="fuentes" data-tab="fuentes"><svg class="ico" aria-hidden="true"><use href="#ic-libro"/></svg><span>Fuentes y créditos</span></button></div></div></nav>
+  <nav class="lb-tabs" id="principal" aria-label="Secciones del informe"><button type="button" class="lb-tab lb-on" aria-controls="mapa-rio" data-tab="mapa-rio" aria-current="page"><svg class="ico" aria-hidden="true"><use href="#ic-mapa"/></svg><span>Mapa</span></button><button type="button" class="lb-tab" aria-controls="simulador" data-tab="simulador"><svg class="ico" aria-hidden="true"><use href="#ic-play"/></svg><span>Simulador</span></button><div class="mc-group"><button type="button" class="mc-trigger" aria-expanded="false" aria-controls="mc-datos"><svg class="ico" aria-hidden="true"><use href="#ic-barras"/></svg><span>Datos</span><svg class="ico" aria-hidden="true"><use href="#ic-chevron"/></svg></button><div class="mc-menu" id="mc-datos" hidden><button type="button" class="lb-tab" aria-controls="medido" data-tab="medido"><svg class="ico" aria-hidden="true"><use href="#ic-matraz"/></svg><span>Mediciones</span></button><button type="button" class="lb-tab" aria-controls="regantes" data-tab="regantes"><svg class="ico" aria-hidden="true"><use href="#ic-flow"/></svg><span>Canales de riego</span></button><button type="button" class="lb-tab" aria-controls="km-tiempo" data-tab="km-tiempo"><svg class="ico" aria-hidden="true"><use href="#ic-trend"/></svg><span>Diagrama km–tiempo</span></button></div></div><div class="mc-group"><button type="button" class="mc-trigger" aria-expanded="false" aria-controls="mc-informe"><svg class="ico" aria-hidden="true"><use href="#ic-prensa"/></svg><span>Informe</span><svg class="ico" aria-hidden="true"><use href="#ic-chevron"/></svg></button><div class="mc-menu" id="mc-informe" hidden><button type="button" class="lb-tab" aria-controls="origen" data-tab="origen"><svg class="ico" aria-hidden="true"><use href="#ic-reloj"/></svg><span>Cronología</span></button><button type="button" class="lb-tab" aria-controls="afecta" data-tab="afecta"><svg class="ico" aria-hidden="true"><use href="#ic-pez"/></svg><span>Seres vivos y efectos</span></button><button type="button" class="lb-tab" aria-controls="duracion" data-tab="duracion"><svg class="ico" aria-hidden="true"><use href="#ic-leaf"/></svg><span>Recuperación</span></button></div></div><div class="mc-group"><button type="button" class="mc-trigger" aria-expanded="false" aria-controls="mc-metodo"><svg class="ico" aria-hidden="true"><use href="#ic-libro"/></svg><span>Método y fuentes</span><svg class="ico" aria-hidden="true"><use href="#ic-chevron"/></svg></button><div class="mc-menu" id="mc-metodo" hidden><button type="button" class="lb-tab" aria-controls="metodologia" data-tab="metodologia"><svg class="ico" aria-hidden="true"><use href="#ic-barras"/></svg><span>Metodología</span></button><button type="button" class="lb-tab" data-go="fuentes-limites"><svg class="ico" aria-hidden="true"><use href="#ic-alerta"/></svg><span>Limitaciones</span></button><button type="button" class="lb-tab" aria-controls="fuentes" data-tab="fuentes"><svg class="ico" aria-hidden="true"><use href="#ic-libro"/></svg><span>Fuentes y créditos</span></button></div></div></nav>
   <label class="idiomas" translate="no">
     <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M3 12h18"/></svg>
     <select id="idioma" aria-label="Idioma / Language"><option value="es" lang="es">Español</option><option value="en" lang="en">English</option><option value="pt" lang="pt">Português</option></select>
@@ -46,7 +47,7 @@
       <div class="menu-grupo" role="group" aria-label="Canales y riego"><em>Canales y riego</em><button data-csv="directorio_canales">Directorio de canales y ramales <span>CSV</span></button><button data-csv="red_riego">Bocatomas del recorrido <span>CSV</span></button><button data-csv="red_mn">Mn en el río por captación <span>CSV</span></button><button data-csv="escenario_canal">Simulación del canal <span>CSV</span></button><button data-csv="viajes_riego">Escenario de riego <span>CSV</span></button><button data-csv="canal_trazado">Canal de las Mercedes <span>CSV</span></button><button data-csv="agricultura">Superficie agrícola <span>CSV</span></button></div>
       <div class="menu-grupo" role="group" aria-label="Desembocadura y mar"><em>Desembocadura y mar</em><button data-csv="desembocadura">Desembocadura del Maipo <span>CSV</span></button><button data-csv="balance_litoral">Balance horario del océano <span>CSV</span></button><button data-csv="escenario_mar">Mezcla a velocidad constante <span>CSV</span></button><button data-csv="oceano">Escenarios de mezcla <span>CSV</span></button></div>
       <div class="menu-grupo" role="group" aria-label="Archivo completo"><em>Archivo completo</em><button data-csv="todo">Todos los datos <span>JSON</span></button></div>
-      <p class="menu-cita"><b>Cómo citar</b> <span translate="no">Cárcamo Vásquez, M. y Villalobos Cid, M. (2026). Derrame de Los Bronces en el río Mapocho, versión 2026.12.29.2. DIINF, Universidad de Santiago de Chile.</span> El código tiene licencia GPL 3.0. Cada dato conserva la licencia de su fuente.</p>
+      <p class="menu-cita"><b>Cómo citar</b> <span translate="no">Cárcamo Vásquez, M. y Villalobos Cid, M. (2026). Derrame de Los Bronces en el río Mapocho, versión 2026.12.29.3. DIINF, Universidad de Santiago de Chile.</span> El código tiene licencia GPL 3.0. Cada dato conserva la licencia de su fuente.</p>
     </div>
   </div>
   <button id="opennav" aria-controls="principal" aria-label="Abrir secciones" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#ic-menu"/></svg></button>
@@ -219,7 +220,7 @@
 </div></details>
 
 <div class="lb-blq" id="datos-crono">
-    <h3><svg aria-hidden="true"><use href="#ic-reloj"/></svg>Del primer derrame a las lecturas del 24 de diciembre</h3>
+    <h3><svg aria-hidden="true"><use href="#ic-reloj"/></svg>Cronología del derrame</h3>
     <p class="lb-p">Las barras indican el caudal medio diario de agua con metales que la empresa declaró haber vertido al estero San Francisco, en litros por segundo (L/s). El balance comienza el 27 de noviembre a las 14:00 y excluye el primer derrame. El gráfico siguiente compara lo declarado con la estimación del modelo.</p>
     <ul class="tl" data-draw="linea-tiempo" data-source="cronologia descarga"></ul><p id="monitoreo-22" class="lb-p" translate="no"></p>
     <p class="lb-pie">Desde el {{trampa_desde_dia}} de diciembre a las {{trampa_desde_hora}}, el balance informa {{trampa_q:0}} L/s de solución ácida en Trampa de Piedra como promedio diario. Una nota anterior lo situaba solo entre las 11:00 y las 18:18 del 23; se usa el balance, que es posterior. Después del cierre del balance se supone que la descarga sigue igual hasta el fin de la simulación. El modelo conserva por separado el aporte residual estimado.</p>
@@ -432,7 +433,8 @@
   <h2 id="titulo-afecta" translate="no">Vida del Mapocho y la costa</h2>
 <p class="lb-intro" translate="no" id="nota-afecta"></p>
 <div class="lb-subtabs" role="tablist" aria-label="A quién afecta">
-    <button class="lb-subtab lb-on" role="tab" aria-selected="true" data-sub="af-registros" translate="no">Registros documentados</button>
+    <button class="lb-subtab lb-on" role="tab" aria-selected="true" data-sub="af-guia">Guía de campo</button>
+    <button class="lb-subtab" role="tab" aria-selected="false" data-sub="af-registros"  translate="no">Registros documentados</button>
     <button class="lb-subtab" role="tab" aria-selected="false" data-sub="af-vida" translate="no">Agua dulce</button>
     <button class="lb-subtab" role="tab" aria-selected="false" data-sub="af-mar">Especies marinas</button>
     <button class="lb-subtab" role="tab" aria-selected="false" data-sub="af-plantas">Plantas acuáticas</button>
@@ -440,7 +442,8 @@
 
     <button class="lb-subtab" role="tab" aria-selected="false" data-sub="af-personas">Salud de las personas</button>
   </div>
-  <div class="lb-sub" id="af-registros">
+  <div class="lb-sub" id="af-guia"></div>
+  <div class="lb-sub" id="af-registros" hidden>
 <div class="lb-blq" id="registros-blq">
     <h3><svg class="ico" aria-hidden="true"><use href="#ic-lupa"/></svg><span id="registros-titulo" translate="no">¿Qué se ha documentado en animales, plantas y sectores?</span></h3>
     <div id="registros" class="rg" translate="no"></div>
@@ -919,7 +922,7 @@
 </main>
 <footer class="lb-foot"><button class="backhome" data-go="mapa-rio">↑ Volver al resumen</button>
 <div class="creditos-principales"><div class="firma-pie"><svg class="ico" aria-hidden="true"><use href="#ic-libro"/></svg><div><span>Autores</span><strong>Miguel Cárcamo Vásquez y Manuel Villalobos Cid</strong><p>Departamento de Ingeniería Informática, Universidad de Santiago de Chile</p><p class="correos-pie" translate="no"><a href="mailto:miguel.carcamo@usach.cl">miguel.carcamo@usach.cl</a> · <a href="mailto:manuel.villalobos@usach.cl">manuel.villalobos@usach.cl</a></p></div></div></div>
-<p id="nota-idioma" translate="no" hidden></p><div class="app-build" id="version-aplicacion"><strong><span>Versión</span> <span translate="no">2026.12.29.2</span></strong> <time translate="no" datetime="2026-12-29T14:00:00-03:00">29/12/2026 · 14:00 · Santiago (UTC−3)</time></div></footer>
+<p id="nota-idioma" translate="no" hidden></p><div class="app-build" id="version-aplicacion"><strong><span>Versión</span> <span translate="no">2026.12.29.3</span></strong> <time translate="no" datetime="2026-12-29T16:10:00-03:00">29/12/2026 · 16:10 · Santiago (UTC−3)</time></div></footer>
 </div>
 <script src="d3.min.js"></script>
 <script src="escala.js"></script>
@@ -956,5 +959,7 @@
 <script src="registros.js"></script><script src="ecologia.js"></script><script src="validacion.js"></script><script src="terceros.js"></script><script src="vecinos.js"></script><script src="chile-datos.js"></script><script src="salidas.js"></script><script src="desembocadura.js"></script><script src="chile.js"></script><script src="otros.js"></script><script src="portada.js"></script><script src="navegacion.js"></script>
 
 </div>
+<script src="atlas.js"></script>
+<script src="guia.js"></script>
 </body>
 </html>
