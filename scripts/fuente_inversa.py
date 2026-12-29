@@ -75,6 +75,10 @@ def argumentos():
     ap.add_argument("--reajuste", type=float, default=0.0, metavar="UMBRAL_M3S",
                     help="con --l1-pls: los bloques de PLS fuera de las ventanas que superan el umbral (m³/s) se"
                          " vuelven a ajustar sin la norma L1, que achica su magnitud (L1 elige dónde; el reajuste, cuánto)")
+    ap.add_argument("--previa", type=float, default=None, metavar="PESO_L1",
+                    help="regulariza la desviación respecto de la fuente paramétrica del miembro (balance del titular"
+                         " × factores), no la fuente: TV(x − x_par) + PESO_L1·|x − x_par|. El balance informado aporta"
+                         " lo que pasa en días sin muestra; los datos lo corrigen donde lo piden")
     ap.add_argument("--dias-fuera", type=int, default=0, metavar="K",
                     help="compara con la paramétrica en días que la reconstrucción no vio: K grupos intercalados de"
                          " días; por grupo se reconstruye con el resto (λ elegido) y se mide el error en lo dejado fuera")
@@ -221,6 +225,15 @@ class Inversion:
         salvo en los índices de x `sin_l1` (los que eligió el reajuste)."""
         from riosim.inversa import con_l1, por_tramos
         R = por_tramos(self.a.regularizador, m.fuente.tramos)
+        if self.a.previa is not None:
+            zref, peso, eps = m.parametrica / self.escala_comun, self.a.previa, 1e-3
+
+            def Rp(z):
+                d = z - zref
+                r, g = R(d)
+                a_ = np.sqrt(d * d + eps * eps)
+                return r + peso * float(np.sum(a_ - eps)), g + peso * d / a_
+            return Rp
         if self.a.agua and self.a.l1_pls > 0:
             i = len(m.fuente.componentes["neutralizada"])
             pls = m.fuente.componentes["pls"]
@@ -328,6 +341,7 @@ def main():
     p_inf = {k: v for k, v in p_mejor.items() if not k.startswith(ESTIMADAS)} | dict(factor=1.0, factor_pls=1.0)
     conocidas = dict(miembro=mejor.parametrica, informada=inv.conocida(mejor, p_inf))
     escala = inv.escala(mejor)
+    inv.escala_comun = escala
     x0 = mejor.parametrica / escala
     verdad = None
     if a.gemelo:
