@@ -114,6 +114,19 @@ def filas(db: dict, E: dict) -> list[dict]:
     fin = db["cortes"][0]["fin_mapa"]
     fila("fin_dia", _dia(fin), "día de la última hora simulada")
     fila("fin_hora", fin[11:16], "última hora simulada")
+
+    # --- Último balance de la empresa: documento, cierre y la descarga de Trampa de Piedra (#114, #122)
+    ult = E["descarga"]["ultima"]
+    fila("balance_doc", int(E["descarga"]["doc"]), "documento del SNIFA con el último balance de la empresa")
+    fila("balance_fin_dia", _dia(ult[-1]["fin"]), "día en que cierra el último balance")
+    fila("balance_fin_hora", ult[-1]["fin"][11:16], "hora en que cierra el último balance")
+    i = len(ult)
+    while i and ult[i - 1]["q_ls"] > 0:
+        i -= 1
+    tp = ult[i]  # primer día del tramo final con descarga, después del último día en cero
+    fila("trampa_desde_dia", _dia(tp["inicio"]), "día desde el que el balance informa la descarga de Trampa de Piedra")
+    fila("trampa_desde_hora", tp["inicio"][11:16], "hora desde la que el balance informa esa descarga")
+    fila("trampa_q", tp["q_ls"], "caudal informado en Trampa de Piedra", "L/s")
     sim = lambda pt, t: next(x for x in db["simulacion"] if x["punto"] == pt and x["param"] == "mn" and x["t"] == t)
     for pt, k in (("RM-LA", "jm"), ("MAI", "mai"), ("MAR", "mar")):
         s = sim(pt, fin)

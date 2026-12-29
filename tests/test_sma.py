@@ -88,7 +88,7 @@ def test_el_efluente_cambia_con_las_muestras_no_en_el_borde_del_balance(ev):
 
 
 def test_balance_del_20_sustituye_caudal_supuesto(ev):
-    """SNIFA 49 (hoy, el balance del documento 64), Destino PLS y Neutralizada, fila 50. Sin duplicar el resumen diario."""
+    """SNIFA 50 (hoy, el balance del documento 64), Destino PLS y Neutralizada, fila 50. Sin duplicar el resumen diario."""
     ini = horas(ev.t0, "2026-12-20", "14:00")
     assert ev.doc_descarga == 64 and not ev.cfg["descarga_supuesta"]
     for fn, fp, expected in [(1., 1., .175), (1., 0., .045), (0., 1., .130)]:

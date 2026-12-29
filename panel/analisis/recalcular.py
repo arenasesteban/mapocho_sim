@@ -15,9 +15,14 @@ G={p.stem:json.loads(p.read_text(encoding='utf-8'))['rows'] for p in Path('datos
 import datetime as dt
 def iso(t):return dt.datetime.fromisoformat(t)
 # Las fechas de corte (fin de la simulación, última lectura DGA) salen de los datos; el texto las lee de «resumen»
-# (cifras_texto.py). El balance de la empresa sí está transcrito más abajo (documento 49): si cambia, falla aquí.
+# (cifras_texto.py). Las horas de las descargas puntuales están transcritas más abajo de los balances; el volumen y el
+# fin de la descarga salen del último balance (evento.descarga.doc), no de números escritos a mano.
 assert E['ficha']['n_documentos']>=49 and E['horas']==len(E['calibracion']['t_h'])-1
-assert G['descarga'][-1]['fin']=='2026-12-23T18:18'
+import csv
+DOC_BAL=str(E['descarga']['doc'])
+balance=[r for r in csv.DictReader(open('data/sma/descargas.csv',encoding='utf-8')) if r['documento']==DOC_BAL and r['resumen']=='0']
+assert balance and balance[-1]['fin']==E['descarga']['ultima'][-1]['fin']
+v_total=round(sum(float(r['horas'])*float(r['descarga_sf'] or 0)*3.6 for r in balance))
 # Keep the source's timestamps and values alongside the 3-hour aggregates.
 G['dga_lecturas']=[dict(t=t,q_m3s=q,ce_uScm=ce,ph=ph) for t,q,ce,ph in E['dga_linea']['serie']]
 G['dga_mn']=[dict(t=t,mn_est=v,mn_lo=a,mn_hi=b) for t,v,a,b in E['dga_linea']['mn']]
@@ -37,8 +42,8 @@ for row in G['descarga']:
  rows=[r for r in G['balance_modelo'] if row['inicio']<=r['t']<row['fin']]
  row['q_no_informado_ls']=round(sum(r.get(k,0) for r in rows for k in ('rebalse','no_informada','residual'))*3600/(t2-t1).total_seconds(),5)
  row['q_supuesto_ls']=0
-G['intervalo_estimado']=[]  # El documento 49 cubre el intervalo.
-G['comparaciones'][2].update(cifra=340281/2500, titulo='Volumen reconstruido',texto='Cada piscina olímpica contiene 2.500 m³. Los 340.281 m³ combinan el balance del 22 y el intervalo de la nota del 23 de diciembre.', origen='Volumen reconstruido dividido por 2.500 m³.')
+G['intervalo_estimado']=[]  # El documento 50 cubre el intervalo.
+G['comparaciones'][2].update(cifra=v_total/2500, titulo='Volumen reconstruido',texto='Cada piscina olímpica contiene 2.500 m³. Los '+f'{v_total:,}'.replace(',','.')+' m³ salen del balance de la empresa del documento '+DOC_BAL+' del SNIFA.', origen='Volumen reconstruido dividido por 2.500 m³.')
 for r in G['resumen']:
  if r['id']=='vol_no_informado':r['origen']='Suma de las medianas de dos aportes estimados. Parte del aporte residual podría ser manganeso que vuelve al agua desde el lecho.'
  if r['id']=='mn_mar_t':r['origen']='Manganeso por encima del nivel natural acumulado en la desembocadura hasta el '+iso(G['pluma'][-1]['t']).strftime('%d-%m-%Y %H:%M')+'. Mediana y percentiles 5 y 95.'
@@ -110,29 +115,30 @@ db['horas_descarga']=[
 for r in db['descarga']:
     if '2026-11-27'<=r['inicio']<'2026-12-10' and r['q_informado_ls']>0:
         ini='2026-11-27T22:00' if r['inicio']=='2026-11-27T14:00' else r['inicio']
-        db['horas_descarga'].append(dict(inicio=ini,fin=r['fin'],caudal_ls=r['q_informado_ls'],volumen_m3=round(r['q_informado_ls']*86.4),tipo='promedio diario',descripcion='Agua neutralizada' if ini<'2026-12-08' else 'Descarga menor',fuente=bal+'43, promedio de 24 horas'+('. La descarga comenzó a las 22:00, según Malaespina Check' if ini.endswith('22:00') else '')))
+        db['horas_descarga'].append(dict(inicio=ini,fin=r['fin'],caudal_ls=r['q_informado_ls'],volumen_m3=round(r['q_informado_ls']*86.4),tipo='promedio diario',descripcion='Agua neutralizada' if ini<'2026-12-08' else 'Descarga menor',fuente=bal+'44, promedio de 24 horas'+('. La descarga comenzó a las 22:00, según Malaespina Check' if ini.endswith('22:00') else '')))
 db['horas_descarga']+=[
  h('12-11T11:00','12-11T15:30',28,454,'informada','Rebalse de una canaleta de relaves',bal+'26'),
  h('12-13T08:15','12-13T11:15',20,216,'informada','Rotura de una tubería',bal+'28'),
  h('12-14T00:15','12-14T01:00',36,98,'informada','Falla de bombas',bal+'29'),
  h('12-14T09:00','12-14T18:00',50,1620,'informada','Descarga desde los diques de contención',bal+'31'),
- h('12-16T18:55','12-16T19:22',4.8,8,'informada','Rotura de una línea del tranque de relaves Pérez Caldera',bal+'35'),
- h('12-17T08:00','12-17T17:00',20,648,'informada','Filtración de agua neutralizada',bal+'35 y 38'),
- h('12-17T17:00','12-18T03:00',10,360,'informada','Filtración de agua neutralizada',bal+'38'),
- h('12-19T00:15','12-19T14:00',608,30096,'informada','Solución ácida sin neutralizar',bal+'41'),
- h('12-19T14:00','12-19T18:00',594,8554,'informada','Solución ácida sin neutralizar',bal+'43'),
- h('12-19T18:00','12-20T14:00',451,32472,'informada','Solución ácida sin neutralizar (381 L/s, 27.432 m³) y agua neutralizada (70 L/s, 5.040 m³)',bal+'43')]
-db['horas_descarga'].append(h('12-20T14:00','12-21T00:00',175,6300,'informada','Promedio del balance. PLS 130 L/s y diferencia de 45 L/s atribuida a agua neutralizada',bal+'49'))
-db['horas_descarga'].append(h('12-23T11:00','12-23T18:18',1,26.28,'informada','Trampa de Piedra, según el comentario de la fila 53',bal+'53'))
+ h('12-16T18:55','12-16T19:22',4.8,8,'informada','Rotura de una línea del tranque de relaves Pérez Caldera',bal+'36'),
+ h('12-17T08:00','12-17T17:00',20,648,'informada','Filtración de agua neutralizada',bal+'36 y 39'),
+ h('12-17T17:00','12-18T03:00',10,360,'informada','Filtración de agua neutralizada',bal+'39'),
+ h('12-19T00:15','12-19T14:00',608,30096,'informada','Solución ácida sin neutralizar',bal+'42'),
+ h('12-19T14:00','12-19T18:00',594,8554,'informada','Solución ácida sin neutralizar',bal+'44'),
+ h('12-19T18:00','12-20T14:00',451,32472,'informada','Solución ácida sin neutralizar (381 L/s, 27.432 m³) y agua neutralizada (70 L/s, 5.040 m³)',bal+'44')]
+db['horas_descarga'].append(h('12-20T14:00','12-21T00:00',175,6300,'informada','Promedio del balance. PLS 130 L/s y diferencia de 45 L/s atribuida a agua neutralizada',bal+'50'))
+# Desde el 22 a las 14:00 el balance informa 1 L/s de PLS en Trampa de Piedra, día por día (#114). La nota del documento 53
+# lo situaba entre las 11:00 y las 18:18 del 23; el balance posterior lo informa como promedio diario y es el que se usa.
+trampa=[r for r in E['descarga']['ultima'] if r['inicio']>='2026-12-22T14:00' and r['q_ls']>0]
+for r in trampa:
+    db['horas_descarga'].append(dict(inicio=r['inicio'],fin=r['fin'],caudal_ls=r['q_ls'],volumen_m3=round(r['q_ls']*(iso(r['fin'])-iso(r['inicio'])).total_seconds()/1000,2),tipo='promedio diario',descripcion='Solución ácida (PLS) en Trampa de Piedra',fuente=bal+DOC_BAL))
+assert db['horas_descarga'][-1]['fin']==E['descarga']['ultima'][-1]['fin']
 assert all(a['fin']<=b['inicio'] for a,b in zip(db['horas_descarga'],db['horas_descarga'][1:]))
 fac=E['calibracion']['mejor']
-import csv
-balance=[r for r in csv.DictReader(open('data/sma/descargas.csv')) if r['documento']=='49' and r['resumen']=='0']
-v_total=round(26.28+sum(float(r['horas'])*float(r['descarga_sf'] or 0)*3.6 for r in balance))
-assert v_total==340281
 for r in db['resumen']:
  if r['id']=='vol_informado':r['valor']=v_total
-v_pls=26.28+608*14*3.6+594*4*3.6+381*20*3.6+130*10*3.6
+v_pls=sum(r['q_ls']*(iso(r['fin'])-iso(r['inicio'])).total_seconds()/1000 for r in trampa)+608*14*3.6+594*4*3.6+381*20*3.6+130*10*3.6
 db['volumen_modelo']=[dict(factor_neutralizada=fac['factor'],factor_solucion_acida=fac['factor_pls'],volumen_informado_m3=v_total,volumen_ajustado_m3=round((v_total-v_pls)*fac['factor']+v_pls*fac['factor_pls']))]
 # Contraste con la conductividad de la DGA en Los Almendros durante las horas sin balance.
 def contraste(a,z):
