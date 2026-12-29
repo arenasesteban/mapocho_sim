@@ -67,6 +67,10 @@ def argumentos():
     ap.add_argument("--miembros", type=int, default=0, help="miembros del posterior para el conjunto")
     ap.add_argument("--lambda-por-miembro", type=int, default=0, help="cuántos miembros del conjunto eligen su propio λ")
     ap.add_argument("--semilla", type=int, default=2026)
+    ap.add_argument("--pls-libre", action="store_true",
+                    help="el PLS puede aparecer en cualquier bloque, no solo en las ventanas informadas (#159)")
+    ap.add_argument("--l1-pls", type=float, default=0.0,
+                    help="peso de la norma L1 sobre el PLS, relativo a la variación total (con --pls-libre)")
     ap.add_argument("--sin-prensa", action="store_true", help="sin las mediciones de prensa aguas abajo")
     ap.add_argument("--salida", default=None)
     ap.add_argument("--figura", default=None, help="PNG con la fuente, la curva L y la validación cruzada")
@@ -164,7 +168,8 @@ class Inversion:
         from riosim.inversa import Agua, FuenteAguas, FuenteMasa
         if not self.a.agua:
             return FuenteMasa(self.base, self.a.especies[0])
-        pls = np.unique(np.concatenate([self.base.tocan(*w) for w in self.ventanas_pls]))
+        pls = np.arange(self.base.n) if self.a.pls_libre else \
+            np.unique(np.concatenate([self.base.tocan(*w) for w in self.ventanas_pls]))
         exceso = {t: {e: np.where(c > 0, c - tr.fondo_descarga[e], 0.0) for e, c in v.items()}
                   for t, v in self.composiciones.items()}
         return FuenteAguas(self.base, [Agua("neutralizada", exceso["neutralizada"], np.arange(self.base.n)),
@@ -201,6 +206,15 @@ class Inversion:
         m.parametrica = self.conocida(m, p)
         return m
 
+    def regularizador(self, m: Miembro):
+        """Variación total (o suavidad) por tramo; con --l1-pls, además la norma L1 del PLS."""
+        from riosim.inversa import con_l1, por_tramos
+        R = por_tramos(self.a.regularizador, m.fuente.tramos)
+        if self.a.agua and self.a.l1_pls > 0:
+            i = len(m.fuente.componentes["neutralizada"])
+            R = con_l1(R, slice(i, i + len(m.fuente.componentes["pls"])), self.a.l1_pls)
+        return R
+
     def escala(self, m: Miembro) -> np.ndarray:
         """Una escala por componente: la media de lo que supone el miembro donde no es cero."""
         x, f = m.parametrica, m.fuente
@@ -216,7 +230,7 @@ class Inversion:
 
     def elegir(self, m: Miembro, escala, x0, verbose=True) -> Eleccion:
         from riosim.inversa import curva_l, elegir_lambda, esquina, por_tramos, un_error_estandar, validacion_cruzada
-        a, R = self.a, por_tramos(self.a.regularizador, m.fuente.tramos)
+        a, R = self.a, self.regularizador(m)
         curva = curva_l(m.desajuste, self.lams, m.fuente.n, R, escala, x0)
         _, cv = validacion_cruzada(m.desajuste.series, self.sigma, self.lams, m.fuente.n, a.pliegues, R, escala, x0)
         k_auto, motivo = elegir_lambda(curva, cv)
@@ -244,7 +258,7 @@ class Inversion:
         t_ini = time.time()
         for i, p in enumerate(self.sortear(mejor.p)):
             m = self.preparar(p)
-            r = reconstruir(m.desajuste, lam, m.fuente.n, por_tramos(a.regularizador, m.fuente.tramos), escala, x0)
+            r = reconstruir(m.desajuste, lam, m.fuente.n, self.regularizador(m), escala, x0)
             x.append(r.x)
             param.append(m.parametrica)
             ajuste.append(dict(menos_log_l=r.desajuste, menos_log_l_parametrica=m.desajuste(m.parametrica)[0],
