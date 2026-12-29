@@ -1186,37 +1186,49 @@ function graficoPH(p){
  }).on('pointerleave',()=>tooltip.attr('hidden','')).on('click',e=>go(clip(Math.ceil(s[d3.bisector(q=>q.h).center(s,seek(e))].h),0,last)));
 }
 // Descargas al estero en cada momento, con la hora que informó la empresa. Nada se muestra antes de esa hora.
-const horasDescarga=D.horas_descarga,CESE=D.cortes[0].cese_informado,INFORMES='2026-11-27T14:00';
-const sinBalance=D.intervalo_estimado[0],aporteInicial=d3.max(D.balance_modelo.filter(b=>b.t<INFORMES),b=>b.no_informada||0);
+// Cese que informó la empresa (20-12 23:51). El último balance (cese_informado) ahora llega más tarde por la filtración de Trampa de Piedra.
+const horasDescarga=D.horas_descarga,CESE=D.cortes[0].cese_principal||D.cortes[0].cese_informado;
 // La altura representa caudal. El tipo de episodio usa la misma clave arriba y abajo.
 const txtQ=(es,en,pt)=>({es,en,pt})[document.documentElement.lang.slice(0,2)]||es;
 const colorQ={red:'#b51d43',amber:'#bb650b',extra:'#587187',none:'#768b99'};
-const claseQ=d=>d.tipo==='modelo'?'extra':/^(11-25|12-(11|13|16|17|19|20))/.test(d.inicio.slice(5))?'red':'amber';
-const qBlocks=[{inicio:horasDescarga[0].fin,fin:INFORMES,caudal_ls:aporteInicial,tipo:'modelo'},...horasDescarga].sort((a,b)=>a.inicio.localeCompare(b.inicio));
+const claseQ=d=>/^(11-25|12-(11|13|16|17|19|20))/.test(d.inicio.slice(5))?'red':'amber';
+// Aporte que el modelo estima y que no está en el balance de la empresa (simulación representativa, L/s), con la banda
+// p05–p95 del conjunto para el residual (#138). La filtración informada que sigue después del último balance (#114) es un supuesto.
+const estimado=D.balance_modelo.map(r=>{const e=(r.rebalse||0)+(r.no_informada||0)+(r.residual||0),otros=e-(r.residual||0);
+ return {t:r.t,q:e,lo:r.residual_p05!=null?otros+r.residual_p05:e,hi:r.residual_p95!=null?otros+r.residual_p95:e}}).filter(r=>r.q>0);
+const estimadoEn=t=>estimado.find(r=>r.t===t.slice(0,13)+':00');
+const ultimoBalance=horasDescarga.reduce((a,b)=>b.fin>a.fin?b:a),continuada=D.balance_modelo.some(r=>r.continuada&&r.t>=ultimoBalance.fin);
+const finVentana=d3.timeHour.offset(tm(data[last].t),1),iso16=f=>d3.timeFormat('%Y-%m-%dT%H:%M')(f);
+const qBlocks=[...horasDescarga,...(continuada?[{inicio:ultimoBalance.fin,fin:iso16(finVentana),caudal_ls:ultimoBalance.caudal_ls,tipo:'continuada'}]:[])].sort((a,b)=>a.inicio.localeCompare(b.inicio));
 const datoQ=t=>qBlocks.find(d=>t>=d.inicio&&t<d.fin);
 const qNum=q=>Number(q).toLocaleString(document.documentElement.lang,{maximumFractionDigits:1})+' L/s';
 const qDate=t=>t.slice(8,10)+'/'+t.slice(5,7)+' '+t.slice(11);
-const qName=d=>d.tipo==='modelo'?txtQ('Aporte estimado','Estimated input','Aporte estimado'):d.tipo==='supuesta'?txtQ('Sin balance (supuesto)','Assumed flow (no report)','Sem balanço (hipótese)'):d===horasDescarga[0]?txtQ('Caudal calculado a partir del volumen','Flow derived from volume','Vazão calculada a partir do volume'):d.tipo==='promedio diario'?txtQ('Promedio diario informado','Reported daily mean','Média diária informada'):txtQ('Caudal informado','Reported flow','Vazão informada');
+const qName=d=>d.tipo==='continuada'?txtQ('Filtración informada, continuada (supuesto)','Reported seepage, continued (assumption)','Infiltração informada, continuada (hipótese)'):d.tipo==='supuesta'?txtQ('Sin balance (supuesto)','Assumed flow (no report)','Sem balanço (hipótese)'):d===horasDescarga[0]?txtQ('Caudal calculado a partir del volumen','Flow derived from volume','Vazão calculada a partir do volume'):d.tipo==='promedio diario'?txtQ('Promedio diario informado','Reported daily mean','Média diária informada'):txtQ('Caudal informado','Reported flow','Vazão informada');
 const qLabel=d=>qDate(d.inicio)+' – '+qDate(d.fin)+' · '+qName(d)+' · '+qNum(d.caudal_ls);
+const estimadoLabel=r=>txtQ('Aporte estimado por el modelo','Input estimated by the model','Aporte estimado pelo modelo')+' · '+qNum(r.q)+(r.hi>r.lo?' ('+qNum(r.lo).replace(' L/s','')+'–'+qNum(r.hi)+')':'');
 const markerQ=t=>8.5+($('#franja-descargas').clientWidth-17)*(+tm(t)-+tm(data[0].t))/(+tm(data[last].t)-+tm(data[0].t));
 function pintarDescargas(){
  const el=$('#franja-descargas'),w=el.clientWidth;if(w<60)return;
  const legend=$('.clave-descargas');
- const label=txtQ('Caudal al estero San Francisco (L/s)','Discharge to San Francisco Creek (L/s)','Vazão para o riacho San Francisco (L/s)');
+ const label=txtQ('Caudal al estero San Francisco (L/s, escala logarítmica)','Discharge to San Francisco Creek (L/s, log scale)','Vazão para o riacho San Francisco (L/s, escala logarítmica)');
  legend.innerHTML='<strong>'+label+'</strong>'+[
  ['red',txtQ('Derrame o filtración','Spill or leak','Derramamento ou vazamento')],
  ['amber',txtQ('Otras descargas','Other discharges','Outros despejos')],
- ['extra',txtQ('Aporte estimado','Estimated input','Aporte estimado')],
+ ['extra',txtQ('Aporte estimado por el modelo','Input estimated by the model','Aporte estimado pelo modelo')],
 ].map(([k,s])=>'<span><i class="q-'+k+'"></i>'+s+'</span>').join('');
  el.replaceChildren();
- const h=el.clientHeight||40,y=d3.scaleLinear([0,1000],[h-1,3]),x=markerQ;
+ // Escala logarítmica (symlog): 1 L/s y el derrame del 19 se leen en el mismo eje.
+ const h=el.clientHeight||40,y=d3.scaleSymlog([0,1000],[h-1,3]).constant(1),x=markerQ;
  const g=d3.select(el).append('svg').attr('width',w).attr('height',h).attr('role','img').attr('aria-label',label);
  const pat=g.append('defs').append('pattern').attr('id','q-trama').attr('patternUnits','userSpaceOnUse').attr('width',5).attr('height',5).attr('patternTransform','rotate(38)');
  pat.append('rect').attr('width',5).attr('height',5).attr('fill','#f9dae3');
  pat.append('rect').attr('width',2.6).attr('height',5).attr('fill',colorQ.red);
- for(const tick of [0,500,1000]){
+ for(const tick of [0,1,10,100,1000]){
   g.append('line').attr('x1',8.5).attr('x2',w-8.5).attr('y1',y(tick)).attr('y2',y(tick)).attr('stroke',tick?'#dce6ea':'#c3d0d4').attr('stroke-dasharray',tick?'3 4':'');
  }
+ const paso=estimado.flatMap(r=>[[x(r.t),r],[x(iso16(d3.timeHour.offset(tm(r.t),1))),r]]);
+ g.append('path').attr('d',d3.area().x(p=>p[0]).y0(p=>y(p[1].lo)).y1(p=>y(p[1].hi))(paso)).attr('fill',colorQ.extra).attr('opacity',.25).attr('pointer-events','none');
+ g.append('path').attr('d',d3.area().x(p=>p[0]).y0(h-1).y1(p=>y(p[1].q))(paso)).attr('fill',colorQ.extra).attr('opacity',.65).attr('pointer-events','none');
  const bars=g.append('g');
  for(const d of qBlocks){
   const a=x(d.inicio),b=x(d.fin),v=Math.max(1.7,h-1-y(d.caudal_ls));
@@ -1231,9 +1243,10 @@ function pintarDescargas(){
   const d=qBlocks.find(r=>pos>=x(r.inicio)&&pos<x(r.fin))||qBlocks.find(r=>Math.abs(x(r.inicio)-pos)<2.5);
   return {pos,d}
  };
+ const horaEn=pos=>data[clip(Math.round((pos-8.5)/(w-17)*last),0,last)].t;
  el.onpointermove=e=>{
-  const {pos,d}=nearest(e);tip.hidden=!d;if(!d)return;
-  tip.textContent=qLabel(d);tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,pos-tip.offsetWidth/2))+'px'
+  const {pos,d}=nearest(e),r=estimadoEn(horaEn(pos));tip.hidden=!d&&!r;if(tip.hidden)return;
+  tip.textContent=[d&&qLabel(d),r&&estimadoLabel(r)].filter(Boolean).join(' · ');tip.style.left=Math.max(0,Math.min(w-tip.offsetWidth,pos-tip.offsetWidth/2))+'px'
  };
  el.onpointerleave=()=>tip.hidden=true;
  el.onclick=e=>{
@@ -1254,21 +1267,23 @@ function marcarDescarga(){
  let heading,body;
  if(d){
   heading=qName(d)+' · '+qNum(d.caudal_ls);
-  body=d.tipo==='modelo'?txtQ('El modelo infiere este aporte a partir de las muestras del río. La empresa no declaró otro vertido en ese intervalo.','The model infers this input from river samples. The company reported no further discharge in this interval.','O modelo estima esse aporte com base nas amostras do rio. A empresa não declarou outro despejo nesse intervalo.'):
+  body=d.tipo==='continuada'?txtQ('El último balance de la empresa cierra aquí. La simulación supone que la filtración sigue con el mismo caudal hasta el final.','The company\'s last report ends here. The simulation assumes the seepage continues at the same flow until the end.','O último balanço da empresa termina aqui. A simulação supõe que a infiltração continua com a mesma vazão até o fim.'):
 
   d===horasDescarga[0]?txtQ('La empresa estimó primero 5.600 m³ de solución ácida en 3 horas y 10 minutos, y después entre 6.500 y 8.500 m³.','The company first estimated 5,600 m³ of acidic solution over 3 hours and 10 minutes, and later 6,500 to 8,500 m³.','A empresa estimou primeiro 5.600 m³ de solução ácida em 3 horas e 10 minutos, e depois entre 6.500 e 8.500 m³.'):
   qDate(d.inicio)+' – '+qDate(d.fin)+(d.tipo==='promedio diario'?txtQ(' · El promedio del balance puede diferir del caudal a esta hora.',' · The reported mean may differ from the flow at this time.',' · A média do balanço pode diferir da vazão neste horário.'):'');
  }else if(t>=CESE){
-  heading=txtQ('Cese informado','Reported stop','Fim informado');body=txtQ('Anglo American informó que dejó de verter el 20 de diciembre a las 23:51. La SMA constató unos 10 L/s la mañana del 21 de diciembre. La simulación sigue el manganeso que ya estaba en el río.','Anglo American reported that discharges stopped on December 20 at 23:51. The SMA observed about 10 L/s on the morning of December 21. The model tracks the manganese already in the river.','A Anglo American informou que os despejos cessaram em 20 de dezembro às 23:51. A SMA constatou cerca de 10 L/s na manhã de 21 de dezembro. O modelo acompanha o manganês que já estava no rio.');
+  heading=txtQ('Cese informado','Reported stop','Fim informado');body=txtQ('Anglo American informó que dejó de verter el 20 de diciembre a las 23:51. La SMA constató unos 10 L/s la mañana del 21 de diciembre.','Anglo American reported that discharges stopped on December 20 at 23:51. The SMA observed about 10 L/s on the morning of December 21.','A Anglo American informou que os despejos cessaram em 20 de dezembro às 23:51. A SMA constatou cerca de 10 L/s na manhã de 21 de dezembro.');
  }else if(breve){
   heading=txtQ('Episodio entre dos pasos del mapa','Event between map steps','Episódio entre dois passos do mapa');body=qLabel(breve)
  }else if(t<horasDescarga[0].inicio){
   heading=txtQ('Antes del primer derrame','Before the first spill','Antes do primeiro derramamento');body=txtQ('El rebalse comenzó a las 03:40 del 25 de noviembre.','The overflow began at 03:40 on November 25.','O transbordamento começou às 03:40 de 25 de novembro.')
  }else{
   heading=txtQ('Sin descarga informada a esta hora','No reported discharge at this time','Sem despejo informado neste horário');
-  const residual=D.balance_modelo.find(r=>r.t===t)?.residual;
-  body=residual?txtQ('El modelo estima un aporte residual equivalente a ','The model estimates a residual input equivalent to ','O modelo estima um aporte residual equivalente a ')+qNum(residual)+'.':txtQ('Los espacios sin barras indican que no hay un caudal asignado en esta cronología.','Gaps mean that the timeline has no assigned flow.','Os espaços sem barras indicam que não há vazão atribuída nesta cronologia.');
+  body=estimadoEn(t)?'':txtQ('Los espacios sin barras indican que no hay un caudal asignado en esta cronología.','Gaps mean that the timeline has no assigned flow.','Os espaços sem barras indicam que não há vazão atribuída nesta cronologia.');
  }
+ // El aporte que estima el modelo se suma al texto en cualquier momento: no está en el balance de la empresa.
+ const est=estimadoEn(t);
+ if(est)body=(body?body+' ':'')+txtQ('El modelo estima además un aporte de ','The model also estimates an input of ','O modelo estima também um aporte de ')+qNum(est.q)+(est.hi>est.lo?txtQ(' (entre ',' (between ',' (entre ')+qNum(est.lo).replace(' L/s','')+txtQ(' y ',' and ',' e ')+qNum(est.hi)+')':'')+txtQ(', que no está en el balance de la empresa y se infiere de las muestras del río.',', which is not in the company\'s report and is inferred from the river samples.',', que não está no balanço da empresa e é inferido das amostras do rio.');
  el.style.setProperty('--tono-descarga',colorQ[k]);el.dataset.estado=d?d.tipo:'ninguna';
  el.querySelector('b').textContent=heading;el.querySelector('span').textContent=body;
  $('#mp-rango').setAttribute('aria-valuetext',day(step)+' '+hour(step)+' · '+heading);
