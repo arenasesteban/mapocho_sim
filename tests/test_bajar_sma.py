@@ -88,3 +88,15 @@ def test_las_mediciones_de_otras_fuentes_citan_el_numero_de_su_url():
     assert pares
     for n, url in pares:
         assert docs[n] == url, (n, url, docs[n])
+
+
+def test_un_sha_que_el_indice_da_a_dos_documentos_no_basta(tmp_path):
+    """En master, los documentos 55 y 56 tenían el mismo SHA-256 en el índice (el del 55) aunque sus archivos son
+    distintos: el 56 no se puede reconocer por SHA-256 y se baja; el 55 se reutiliza porque su nombre calza."""
+    a55 = _archivo(tmp_path, "55_carta complementa.pdf", b"cincuenta y cinco")
+    (tmp_path / "56_carta 24.pdf").write_bytes(b"cincuenta y seis")
+    previos = [dict(n=55, url=URL.format(55), **a55), dict(n=56, url=URL.format(56), archivo="56_carta 24.pdf", sha256=a55["sha256"])]
+    docs = [dict(n=55, id=55, url=URL.format(55), nombre="carta complementa"), dict(n=56, id=56, url=URL.format(56), nombre="carta 24")]
+    reusar, bajar, sobrantes, _ = B.asignar(docs, previos, tmp_path)
+    assert reusar == {55: tmp_path / "55_carta complementa.pdf"}
+    assert [d["id"] for d in bajar] == [56] and sobrantes == [tmp_path / "56_carta 24.pdf"]
