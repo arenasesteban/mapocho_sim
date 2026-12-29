@@ -370,13 +370,9 @@ function menu(){
  document.querySelectorAll('[data-vista]:not(#explore)').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vista===(window.coastMode?'mar':vista)));
  $('#explore').dataset.vista=vista;
  window.uxZone?.(window.coastMode?'mar':vista);
- const etiqueta=$('#explore .supuesto');
  $('#alcance-vista').textContent=mar?par().nombre+' en el mar':enRed?par().nombre+' en el canal':par().titulo;
  $('.medallon use').setAttribute('href',mar?'#ic-ola':enRed?'#ic-canal':'#ic-gota');
- // Última muestra del río que usa el modelo: manganeso en San Enrique, 24 dic 12:00 (SISS); cobre y sulfato, 23 dic.
- const ultima=PAR==='mn'?'2026-12-24T12:00':'2026-12-23T23:59',dia=ultima.slice(8,10),forecast=!mar&&!enRed&&PAR!=='ph'&&data[step].t>ultima;
- etiqueta.dataset.forecast=forecast?'yes':'no';
- etiqueta.textContent=forecast?({en:'Projection · samples through Dec '+dia,pt:'Projeção · amostras até '+dia+' dez'}[$('#idioma').value]||'Proyección · muestras hasta el '+dia+' dic'):PAR==='ph' &&!mar?'Mediciones de la SMA y la DGA, sin simulación.':mar?'Simulación de deriva con OpenDrift.':enRed?'Escenario con la toma abierta.':'Modelo basado en muestras del río.';
+ avisoDeSerie();
  $('#ocean-byline').hidden=!mar;window.Litoral.vista(vista,step);$('#clave-mar').hidden=!window.Litoral.tieneMar(PAR)||!['todo','maipo','mar'].includes(vista);
  $('#zoombase').title=vista==='todo'?'Encuadrar todo el recorrido':'Centrar este tramo';
  $('#zoombase').setAttribute('aria-label',$('#zoombase').title);
@@ -1129,7 +1125,7 @@ function drawChart(){
   }else if(PAR==='mn'&&(p.id==='C-ARR'||p.id==='PFA')){
    $('#siteNote').textContent='En las muestras del 4 de diciembre, el Gobierno de Santiago registró '+(p.id==='PFA'?'14,446 mg/L en el Parque de la Familia.':'18,772 mg/L en El Arrayán.')+' La muestra sirve de referencia para este sector.';
    $('#moreData').textContent='Comparar las muestras →';
-   $('#moreData').onclick=()=>$('[data-tab=medido]').click()||$('#datos-cruzados').scrollIntoView();
+   $('#moreData').onclick=()=>window.panelNavigate('datos-cruzados');
   }
  if(PAR==='ph'){
   if(p.id==='DESC')$('#siteNote').textContent='En el origen se muestra la medición de Túnel Ortiga, 800 m aguas abajo.';
@@ -1418,12 +1414,21 @@ function stageReadout(){
    `${stamp(data[last].t)} · Estimates are ${s} in Santiago and ${m} at the Maipo confluence. Samples from December 21–22 are concentrated upstream.`,
    `${stamp(data[last].t)} · O modelo estima ${s} em Santiago e ${m} na confluência com o Maipo. As amostras de 21 e 22 se concentram a montante.`);
  }else hint.open=false;
- const ver=$('#stage-ver'),hay=!line.hidden||!$('#sample-check').hidden||!hint.hidden;
+ const ver=$('#stage-ver'),hay=!!$('#stage-corto').textContent||!line.hidden||!$('#sample-check').hidden||!hint.hidden;
  ver.hidden=!hay;ver.setAttribute('aria-expanded',notaAbierta&&hay);ver.textContent=notaAbierta?tr('Ocultar detalle','Hide details','Ocultar detalhe'):tr('Ver detalle','Show details','Ver detalhe');
  $('#stage-mas').hidden=!(notaAbierta&&hay);
 }
 
+// El aviso depende de la hora elegida: se recalcula en cada paso, no sólo al cambiar de vista.
+function avisoDeSerie(){
+ const etiqueta=$('#explore .supuesto'),mar=vista==='mar',enRed=vista==='red';
+ // Última muestra del río que usa el modelo: manganeso en San Enrique, 24 dic 12:00 (SISS); cobre y sulfato, 23 dic.
+ const ultima=PAR==='mn'?'2026-12-24T12:00':'2026-12-23T23:59',dia=ultima.slice(8,10),forecast=!mar&&!enRed&&PAR!=='ph'&&data[step].t>ultima;
+ etiqueta.dataset.forecast=forecast?'yes':'no';
+ etiqueta.textContent=forecast?({en:'Projection · samples through Dec '+dia,pt:'Projeção · amostras até '+dia+' dez'}[$('#idioma').value]||'Proyección · muestras hasta el '+dia+' dic'):PAR==='ph' &&!mar?'Mediciones de la SMA y la DGA, sin simulación.':mar?'Simulación de deriva con OpenDrift.':enRed?'Escenario con la toma abierta.':'Modelo basado en muestras del río.';
+}
 function update(){
+ avisoDeSerie();
  window.GW.sync(false,data[step].h);window.pasoMapa=step;window.diagramaKmT?.hora(step);window.compararRio?.(site().km,data[step].h,PAR,vista);window.Litoral.hora(step);window.actualizarPlanos?.();window.obs24(null,data[step].t);
  marcarDescarga();
  R.actualizar?.(data[step].h,enCanal);
