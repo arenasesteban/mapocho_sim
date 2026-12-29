@@ -72,6 +72,9 @@ def argumentos():
     ap.add_argument("--l1-pls", type=float, default=0.0,
                     help="peso de la norma L1 sobre el PLS, relativo a la variación total (con --pls-libre)")
     ap.add_argument("--sin-prensa", action="store_true", help="sin las mediciones de prensa aguas abajo")
+    ap.add_argument("--reajuste", type=float, default=0.0, metavar="UMBRAL_M3S",
+                    help="con --l1-pls: los bloques de PLS fuera de las ventanas que superan el umbral (m³/s) se"
+                         " vuelven a ajustar sin la norma L1, que achica su magnitud (L1 elige dónde; el reajuste, cuánto)")
     ap.add_argument("--gemelo", default=None, metavar="nada|DESDE:HASTA:LPS",
                     help="experimento gemelo: mediciones sintéticas de la fuente del mejor miembro (más un pulso de PLS"
                          " no informado de LPS L/s en los bloques DESDE..HASTA), con el ruido de cada serie;"
@@ -210,8 +213,9 @@ class Inversion:
         m.parametrica = self.conocida(m, p)
         return m
 
-    def regularizador(self, m: Miembro):
-        """Variación total (o suavidad) por tramo; con --l1-pls, además la norma L1 del PLS."""
+    def regularizador(self, m: Miembro, sin_l1=()):
+        """Variación total (o suavidad) por tramo; con --l1-pls, además la norma L1 del PLS fuera de las ventanas,
+        salvo en los índices de x `sin_l1` (los que eligió el reajuste)."""
         from riosim.inversa import con_l1, por_tramos
         R = por_tramos(self.a.regularizador, m.fuente.tramos)
         if self.a.agua and self.a.l1_pls > 0:
@@ -220,6 +224,7 @@ class Inversion:
             informadas = np.unique(np.concatenate([self.base.tocan(*w) for w in self.ventanas_pls]))
             # la norma L1 solo fuera de las ventanas informadas: el PLS que el titular informó no se castiga
             fuera = i + np.flatnonzero(~np.isin(pls, informadas))
+            fuera = np.setdiff1d(fuera, np.asarray(sin_l1, int))
             R = con_l1(R, fuera, self.a.l1_pls)
         return R
 
@@ -325,6 +330,16 @@ def main():
     if a.gemelo:
         verdad, x0 = gemelo(a, inv, mejor, conocidas["informada"] / escala)
     el = inv.elegir(mejor, escala, x0)
+    if a.reajuste > 0 and a.l1_pls > 0:
+        from riosim.inversa import reconstruir
+        i = len(fuente.componentes["neutralizada"])
+        pls = fuente.componentes["pls"]
+        dentro = np.isin(pls, np.unique(np.concatenate([base.tocan(*w) for w in inv.ventanas_pls])))
+        sop = i + np.flatnonzero(~dentro & (el.elegida.x[i:i + len(pls)] > a.reajuste))
+        r = reconstruir(des, el.elegida.lam, fuente.n, inv.regularizador(mejor, sin_l1=sop), escala, el.elegida.x / escala)
+        print(f"  reajuste: {len(sop)} bloques de PLS fuera de las ventanas sobre {a.reajuste:g} m³/s, sin L1;"
+              f" −log L {el.elegida.desajuste:.2f} → {r.desajuste:.2f}")
+        el.curva[el.k] = r
 
     def resumen(x):
         return dict(partes={n: v.tolist() for n, v in fuente.partes(x).items()}, totales=fuente.totales(x, H),
