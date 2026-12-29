@@ -95,6 +95,7 @@ const points=[
  const peak=d3.maxIndex(data,d=>d[id]);
  return {id,km,name,xy,obs,peak,water};
 });
+const KM_MAIPO=points.find(p=>p.id==='MAI').km;   // desde la junta con el Maipo, el aviso del cobre (#144)
 const site=()=>libre||paradas.find(p=>p.id===current);
 const select=$('#station');
 const c=$('#cuenca'), svg=d3.select('#water'), img=$('.basemap'), input=$('#mp-rango');
@@ -1353,6 +1354,16 @@ function stageReadout(){
  $('#mn-rango').textContent=conRango()?tr('Rango probable, con el error del modelo','Likely range, including model error','Faixa provável, com o erro do modelo')+' · '+fmtLocal(mnAt(data[step],km,'p05'))+' – '+fmtV(mnAt(data[step],km,'p95')):'';
  if(conRango()&&fmtLocal(mnAt(data[step],km,'p05'))===fmtLocal(mnAt(data[step],km,'p95')))$('#mn-rango').textContent=tr('El rango probable se reduce a un solo valor con este redondeo.','The likely range rounds to one value.','A faixa provável resulta em um valor após o arredondamento.');
  if(early&&PAR!=='ph')$('#mn-rango').textContent=tr('Valor inicial del modelo, antes del primer derrame.','Initial model value, before the spill.','Valor inicial do modelo, antes do derramamento.');
+ // En el Maipo el cobre del modelo no calza con las mediciones que no se usaron en la calibración (#144); el
+ // manganeso sí. Cifras de data/contraste_terceros_abajo.json (scripts/contraste/terceros_abajo.py).
+ const cuMaipo=D.contraste_terceros?.vigente?.resumen?.maipo?.cu,mnMaipo=D.contraste_terceros?.vigente?.resumen?.maipo?.mn,aviso=$('#aviso-modelo');
+ aviso.hidden=!(cuMaipo&&mnMaipo&&PAR==='cu'&&km>=KM_MAIPO&&!early);
+ if(!aviso.hidden){
+  const v=fmtLocal(Math.round(cuMaipo.modelo_sobre_medido)),a=cuMaipo.dentro,n=cuMaipo.n,am=mnMaipo.dentro,nm=mnMaipo.n;
+  aviso.innerHTML=tr(`<b>El cobre del modelo no calza en el Maipo.</b> Frente a ${n} mediciones de la DGA, la PUCV y la UPLA que no entraron en la calibración, da en promedio unas ${v} veces más cobre, y solo ${a} quedan dentro del rango. Lo medido muestra un pulso más bajo y más largo. El manganeso sí calza: ${am} de ${nm} dentro.`,
+   `<b>The model copper does not match in the Maipo.</b> Against ${n} measurements by DGA, PUCV and UPLA that did not enter the calibration, it gives on average about ${v} times more copper, and only ${a} fall within the range. The measurements show a lower and longer pulse. Manganese does match: ${am} of ${nm} within.`,
+   `<b>O cobre do modelo não confere no Maipo.</b> Frente a ${n} medições da DGA, da PUCV e da UPLA que não entraram na calibração, dá em média cerca de ${v} vezes mais cobre, e só ${a} ficam dentro da faixa. O medido mostra um pulso mais baixo e mais longo. O manganês confere: ${am} de ${nm} dentro.`);
+ }
  const ev=datoQ(date), source=ev===horasDescarga[0];
  let msg,lectura='';
  if(early){
