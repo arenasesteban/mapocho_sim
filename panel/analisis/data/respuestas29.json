@@ -1,0 +1,19 @@
+{
+  "las_mercedes": {
+    "muestra": "2026-12-26T17:00",
+    "laboratorio": "ANAM",
+    "unidad": "mg/L",
+    "mn": 0.21,
+    "cu": 0.254,
+    "fuente": "ACHIPIA · Minuta técnica 15",
+    "url": "https://www.achipia.gob.cl/wp-content/uploads/2026/12/Minuta-Tecnica-N%C2%B015-actualizada-27-12.pdf#page=9"
+  },
+  "minsal": {
+    "fecha": "2026-12-26",
+    "url": "https://www.minsal.cl/ministerio-de-salud-restringe-venta-de-lechugas-solo-del-predio-donde-se-detecto-muestra-contaminada/"
+  },
+  "siss": {
+    "fecha": "2026-12-29",
+    "url": "https://www.siss.gob.cl/589/w3-article-24075.html"
+  }
+}

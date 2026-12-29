@@ -22,6 +22,16 @@ La SMA renumeró anexos. El generador asocia la lista de documentos y las refere
 - En «Método y fuentes», «Qué ha cambiado» compara sucesivamente 15 cortes publicados con cambios de masa hasta el corte E7 de esta versión. Las fechas son de integración en la rama principal. La magnitud acumulada también depende de la ventana de simulación y de los datos incorporados. Véanse `analisis/cifras_texto.py` y `analisis/archivar_historial.py`.
 - Las imágenes, fuentes y criterios de identificación se explican en [la guía de campo](biodiversidad/GUIA.md).
 
+## Luz del mapa y respuestas
+
+El fondo Automático sigue la hora de Santiago que indica la línea de tiempo. Combina los dos mapas locales con transiciones aproximadas entre las 05:30 y las 07:30 y entre las 19:45 y las 21:45. El efecto es visual y está pensado para el período de noviembre y diciembre de 2026. Los escenarios que solo tienen tiempo transcurrido mantienen el fondo claro. La preferencia de fondo manual se conserva por separado del tema de lectura.
+
+Las tarjetas de Recuperación y la tabla técnica complementan las observaciones del cálculo con las muestras posteriores de la grilla hasta el fin del mapa. El manganeso, el cobre y el sulfato se consultan en laboratorio y el pH en terreno. Se conservan las fechas de las muestras y la hora de cada estimación. Los resultados con signos de desigualdad se consultan en la grilla y quedan fuera de esta comparación puntual.
+
+La fecha central es el primer día en que la curva de manganeso ya disponible queda en o bajo el máximo medido localmente del 21 al 24 de noviembre. En el San Francisco se leen los primeros 90 días. Junta Molina usa el escenario intermedio de la proyección estacional. Cuando la proyección comienza dentro del rango se indica expresamente. El cruce depende del escenario y puede ser transitorio. No demuestra una recuperación ecológica, una tendencia sostenida ni el cumplimiento de un límite de uso del agua.
+
+Las fuentes de Cultivos y Salud son el [reporte del Gobierno](https://www.gob.cl/reportemapocho/), la [Minuta 15 de ACHIPIA](https://www.achipia.gob.cl/wp-content/uploads/2026/12/Minuta-Tecnica-N%C2%B015-actualizada-27-12.pdf), el [Minsal](https://www.minsal.cl/ministerio-de-salud-restringe-venta-de-lechugas-solo-del-predio-donde-se-detecto-muestra-contaminada/) y la [SISS](https://www.siss.gob.cl/589/w3-article-24075.html). El dato de Las Mercedes procede de la muestra ANAM del 26 de diciembre a las 17:00. La clasificación general de ACHIPIA y la comparación puntual con la NCh 1333 tienen alcances diferentes. Las URL y valores adicionales se guardan en `analisis/data/respuestas29.json`.
+
 ## Verificación
 
 Después de la compilación habitual se pueden ejecutar desde la raíz del repositorio las pruebas opcionales de Chromium con Playwright. Para un ejecutable local, definir la variable de entorno `CHROMIUM`.
@@ -29,4 +39,5 @@ Después de la compilación habitual se pueden ejecutar desde la raíz del repos
 ```bash
 python panel/verificar_interfaz.py panel/index.html
 python panel/verificar_recorrido.py panel/index.html
+python panel/verificar_respuestas.py panel/index.html
 ```

@@ -101,7 +101,7 @@ function contraste(){
  if(!inicio)return;
  for(const el of inicio.querySelectorAll('b,em,li,span,h1,h2,h3,h4,h5,strong,small,p,a,div,button,label,summary,td,th,dt,dd,time,output,figcaption,legend,code,i,select')){
   if(!el.firstChild||![...el.childNodes].some(n=>n.nodeType===3&&n.data.trim()))continue;
-  if(el.closest('[hidden],.scape,.vista-resumen,.gm-panel,#grilla-mediciones,#historial-cifras,dialog,.fc-abrir,svg,[aria-hidden=true],.lb-box,details:not([open])>div'))continue;
+  if(el.closest('[hidden],.resp,#duracion .chemrow,.scape,.vista-resumen,.gm-panel,#grilla-mediciones,#historial-cifras,dialog,.fc-abrir,svg,[aria-hidden=true],.lb-box,details:not([open])>div'))continue;
   if(!el.getClientRects().length)continue;
   const txt=rgb(getComputedStyle(el).color);if(!txt)continue;
   const base=brillo(fondo(el)),letra=brillo(txt);

@@ -1,7 +1,7 @@
 <!doctype html><html lang="es-CL"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffffff">
-<meta name="version" content="2026.12.29.4"><title>Derrame de Los Bronces en el río Mapocho · DIINF USACH · v2026.12.29.4</title>
+<meta name="version" content="2026.12.29.5"><title>Derrame de Los Bronces en el río Mapocho · DIINF USACH · v2026.12.29.5</title>
 <meta name="author" content="Miguel Cárcamo Vásquez y Manuel Villalobos Cid">
 <meta name="description" content="Mapa, mediciones y simulación de la calidad del agua del río Mapocho tras el derrame de Los Bronces. Departamento de Ingeniería Informática, Universidad de Santiago de Chile.">
 <meta property="og:title" content="Derrame de Los Bronces en el río Mapocho">
@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="grilla.css">
 <link rel="stylesheet" href="lectura-accesible.css">
 <link rel="stylesheet" href="accesos.css">
+<link rel="stylesheet" href="respuestas.css">
 </head><body><div id="dash-root"><svg class="lb-icons" aria-hidden="true"><defs>
 <symbol id="ic-gota" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4.2 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0C6.5 10 9 7.2 12 3z"/><path d="M9.5 13.5a2.5 2.5 0 0 0 2.5 2.5"/></symbol>
 <symbol id="ic-tanque" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 12.5c2 0 2 1.6 4 1.6s2-1.6 4-1.6 2 1.6 4 1.6 2-1.6 4-1.6"/></symbol>
@@ -53,7 +54,7 @@
       <div class="menu-grupo" role="group" aria-label="Canales y riego"><em>Canales y riego</em><button data-csv="directorio_canales">Directorio de canales y ramales <span>CSV</span></button><button data-csv="red_riego">Bocatomas del recorrido <span>CSV</span></button><button data-csv="red_mn">Mn en el río por captación <span>CSV</span></button><button data-csv="escenario_canal">Simulación del canal <span>CSV</span></button><button data-csv="viajes_riego">Escenario de riego <span>CSV</span></button><button data-csv="canal_trazado">Canal de las Mercedes <span>CSV</span></button><button data-csv="agricultura">Superficie agrícola <span>CSV</span></button></div>
       <div class="menu-grupo" role="group" aria-label="Desembocadura y mar"><em>Desembocadura y mar</em><button data-csv="desembocadura">Desembocadura del Maipo <span>CSV</span></button><button data-csv="balance_litoral">Balance horario del océano <span>CSV</span></button><button data-csv="escenario_mar">Mezcla a velocidad constante <span>CSV</span></button><button data-csv="oceano">Escenarios de mezcla <span>CSV</span></button></div>
       <div class="menu-grupo" role="group" aria-label="Archivo completo"><em>Archivo completo</em><button data-csv="todo">Todos los datos <span>JSON</span></button></div>
-      <p class="menu-cita"><b>Cómo citar</b> <span translate="no">Cárcamo Vásquez, M. y Villalobos Cid, M. (2026). Derrame de Los Bronces en el río Mapocho, versión 2026.12.29.4. DIINF, Universidad de Santiago de Chile.</span> El código tiene licencia GPL 3.0. Cada dato conserva la licencia de su fuente.</p>
+      <p class="menu-cita"><b>Cómo citar</b> <span translate="no">Cárcamo Vásquez, M. y Villalobos Cid, M. (2026). Derrame de Los Bronces en el río Mapocho, versión 2026.12.29.5. DIINF, Universidad de Santiago de Chile.</span> El código tiene licencia GPL 3.0. Cada dato conserva la licencia de su fuente.</p>
     </div>
   </div>
   <button id="opennav" aria-controls="principal" aria-label="Abrir secciones" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#ic-menu"/></svg></button>
@@ -526,6 +527,7 @@
     </div>
   </div>
   <div class="lb-sub" id="af-cultivos" hidden>
+  <div class="resp" id="resp-riego" translate="no"></div>
  <div class="lb-blq" id="ocho-comunas"><div class="eco" id="ec-agro" translate="no"></div><h3>¿Qué está en juego si se interrumpe el riego?</h3>
  <p class="lb-p">En <b>Curacaví y María Pinto</b> el canal de las Mercedes abastece cerca de 10.000 hectáreas. El cierre limita la entrada de metales desde el río y, al mismo tiempo, interrumpe el suministro de los agricultores que dependen del canal. Los predios con pozos u otras fuentes tienen más opciones para mantener el riego.</p>
  <div class="balance zona-agro"><article><span>Frutales en ocho comunas</span><b>10.524,16 ha</b><small>19,8 % de la superficie frutal de la RM</small></article><article><span>Hortalizas en ocho comunas</span><b>5.565,3 ha</b><small>Entre ellas, papa, choclo, cebolla, tomate y brócoli</small></article><article><span>Suelo agrícola con agua</span><b>$30 a $45 millones</b><small>Valor referencial por hectárea en pesos chilenos</small></article></div>
@@ -559,12 +561,13 @@
     </div>
   </div>
   <div class="lb-sub" id="af-personas" hidden>
-    <p class="flow-example"><b>¿Qué implicó la alerta sanitaria?</b> El 19 de diciembre, el Ministerio de Salud anunció que reforzaría el control del agua, los suelos y los alimentos. Aclaró que la alerta, por sí sola, no indicaba un riesgo elevado para quienes consumían agua potable o alimentos. <a href="https://www.minsal.cl/comunicado-de-prensa-como-ministerio-de-salud-hemos-decidido-decretar-alerta-sanitaria-en-la-region-metropolitana/" target="_blank" rel="noopener">Leer el comunicado del Ministerio de Salud</a></p>
+  <div class="resp" id="resp-salud" translate="no"></div>
 <div class="lb-blq" id="personas-vias" data-embeddable>
     <h3><svg aria-hidden="true"><use href="#ic-gota"/></svg><span><span class="lb-sello s-dato">Informe técnico</span>¿Cómo podrían entrar en contacto las personas con los metales?</span></h3>
     <div class="ex" data-draw="inf-expo" data-source="inf_exposicion"></div>
   </div>
 
+    <p class="flow-example"><b>¿Qué implicó la alerta sanitaria?</b> El 19 de diciembre, el Ministerio de Salud anunció que reforzaría el control del agua, los suelos y los alimentos. Aclaró que la alerta, por sí sola, no indicaba un riesgo elevado para quienes consumían agua potable o alimentos. <a href="https://www.minsal.cl/comunicado-de-prensa-como-ministerio-de-salud-hemos-decidido-decretar-alerta-sanitaria-en-la-region-metropolitana/" target="_blank" rel="noopener">Leer el comunicado del Ministerio de Salud</a></p>
 <div class="lb-blq" id="personas-tox">
     <h3><svg aria-hidden="true"><use href="#ic-matraz"/></svg><span><span class="lb-sello s-dato">Informe técnico</span>Efectos de la exposición a los metales</span></h3>
     <p class="lb-p">Los estudios sobre manganeso y desarrollo cognitivo o sobre arsénico y cáncer siguieron a personas que consumieron agua contaminada durante años. En el Mapocho se midieron metales en el río. Para evaluar el riesgo para la salud habría que conocer la cantidad que recibió cada persona y durante cuánto tiempo.</p>
@@ -573,8 +576,7 @@
 
 <div class="lb-blq" id="personas-pendiente">
     <h3><svg aria-hidden="true"><use href="#ic-lupa"/></svg>¿Qué falta por medir?</h3>
-    <p class="lb-p lb-oscuro">Los antecedentes revisados no incluyen análisis de metales en hortalizas, suelos, sedimentos, peces, invertebrados ni aves. Los inventarios anteriores permiten ubicar especies, pero para evaluar cambios hay que repetir el muestreo en los mismos sitios y en la misma época del año.</p>
-    <p class="lb-p lb-oscuro">También hay diferencias en las cifras del primer derrame. La empresa estimó primero que se vertieron 5.600 m³ y después, entre 6.500 y 8.500 m³. Los {{vol_informado}} m³ que figuran en el resumen corresponden a todo el período que cubre el balance de la empresa.</p>
+    <p class="lb-p lb-oscuro" translate="no" id="resp-pendiente"></p>
   </div>
   </div>
 
@@ -582,6 +584,7 @@
 
 <section class="lb-sec" id="duracion" hidden>
   <h2 id="titulo-duracion" translate="no">¿Cuándo podría bajar el manganeso a niveles cercanos a los previos al derrame?</h2>
+  <div class="resp" id="resp-plazo" translate="no"></div>
 <p class="lb-intro" translate="no" id="nota-duracion"></p>
 <div class="lb-subtabs" role="tablist" aria-label="Escala de tiempo">
     <button class="lb-subtab lb-on" role="tab" aria-selected="true" data-sub="du-meses" translate="no">Por fecha</button>
@@ -929,7 +932,7 @@
 </main>
 <footer class="lb-foot"><button class="backhome" data-go="mapa-rio">↑ Volver al resumen</button>
 <div class="creditos-principales"><div class="firma-pie"><svg class="ico" aria-hidden="true"><use href="#ic-libro"/></svg><div><span>Autores</span><strong>Miguel Cárcamo Vásquez y Manuel Villalobos Cid</strong><p>Departamento de Ingeniería Informática, Universidad de Santiago de Chile</p><p class="correos-pie" translate="no"><a href="mailto:miguel.carcamo@usach.cl">miguel.carcamo@usach.cl</a> · <a href="mailto:manuel.villalobos@usach.cl">manuel.villalobos@usach.cl</a></p></div></div></div>
-<p id="nota-idioma" translate="no" hidden></p><div class="app-build" id="version-aplicacion"><strong><span>Versión</span> <span translate="no">2026.12.29.4</span></strong> <time translate="no" datetime="2026-12-29T17:40:00-03:00">29/12/2026 · 17:40 · Santiago (UTC−3)</time></div></footer>
+<p id="nota-idioma" translate="no" hidden></p><div class="app-build" id="version-aplicacion"><strong><span>Versión</span> <span translate="no">2026.12.29.5</span></strong> <time translate="no" datetime="2026-12-29T18:05:00-03:00">29/12/2026 · 18:05 · Santiago (UTC−3)</time></div></footer>
 </div>
 <script src="d3.min.js"></script>
 <script src="escala.js"></script>
@@ -964,12 +967,11 @@
 <script src="imagenes.js"></script>
 <script src="actualizacion.js"></script>
 <script src="metodo.js"></script>
-<script src="registros.js"></script><script src="ecologia.js"></script><script src="validacion.js"></script><script src="terceros.js"></script><script src="vecinos.js"></script><script src="chile-datos.js"></script><script src="salidas.js"></script><script src="desembocadura.js"></script><script src="chile.js"></script><script src="otros.js"></script><script src="portada.js"></script><script src="navegacion.js"></script>
+<script src="registros.js"></script><script src="grilla.js"></script><script src="respuestas.js"></script><script src="ecologia.js"></script><script src="validacion.js"></script><script src="terceros.js"></script><script src="vecinos.js"></script><script src="chile-datos.js"></script><script src="salidas.js"></script><script src="desembocadura.js"></script><script src="chile.js"></script><script src="otros.js"></script><script src="portada.js"></script><script src="navegacion.js"></script>
 
 </div>
 <script src="atlas.js"></script>
 <script src="guia.js"></script>
-<script src="grilla.js"></script>
 <script src="cercania.js"></script>
 <script src="relato.js"></script>
 <script src="lectura-accesible.js"></script>

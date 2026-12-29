@@ -21,8 +21,8 @@ let projection=false, picked=null;
 // Fin de la simulación (partida de la proyección) y cese del 4.º episodio: salen de los datos (recalcular.py, cortes).
 const firstSpill='2026-11-25', simEnd=D.cortes[0].fin_mapa, stop=D.cortes[0].cese_principal, lastDate=simEnd.slice(0,10);
 const longDate=s=>new Date(s.slice(0,10)+'T00:00Z').toLocaleDateString(lc,{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
-function evidence(key){
- const rows=D.mediciones.filter(r=>r.punto===point&&r.param===key&&Number.isFinite(r.valor)).sort((a,b)=>a.t.localeCompare(b.t));
+function evidence(key,station=point){
+ const rows=window.Respuestas.muestras(key,station);
  const pre=rows.filter(r=>r.t<firstSpill),post=rows.filter(r=>r.t>=firstSpill);
  const [lo,hi]=d3.extent(pre,r=>r.valor),mid=d3.median(pre,r=>r.valor);
  const worst=(key==='ph'?d3.least:d3.greatest)(post,r=>r.valor);
@@ -36,7 +36,8 @@ function recovery(){
  const labels={pre:t('Antes del derrame','Before the spill','Antes do derramamento'),high:t('Sobre el rango previo','Above the previous range','Acima da faixa anterior'),low:t('Por debajo del rango previo','Below the previous range','Abaixo da faixa anterior'),in:ph?t('Dentro del rango previo','Within the previous range','Dentro da faixa anterior'):t('Dentro o por debajo del rango previo','Within or below the prior range','Dentro ou abaixo da faixa anterior'),na:t('Sin muestra','No sample','Sem amostra')};
  const first=dayOf(m.pre[0]), days=d3.range((parse(lastDate)-parse(first))/day+1).map(i=>new Date(parse(first)+i*day).toISOString().slice(0,10)),last=days.length-1;
  const groups=days.map(d=>m.rows.filter(r=>dayOf(r)===d));
- const all=t('¿Volvió el agua a los niveles previos al derrame?','Did the water return to pre-spill levels?','A água voltou aos níveis anteriores ao derramamento?');
+ const all=t('¿Cuándo se recuperará el río?','When will the river recover?','Quando o rio vai se recuperar?');
+ window.Respuestas.plazos({chem,point,evidence,proyectar,full,conc,namePt,labels,names,simEnd});
  const buttons=document.querySelectorAll('#duracion .chemrow button');
  for(const b of buttons){
  const p=b.dataset.chem,a=evidence(p),s=a.status(a.latest);
@@ -45,7 +46,7 @@ function recovery(){
  // La etiqueta sigue la última medición (evidencia directa); la estimación del modelo va aparte, con su rango.
  b.innerHTML=`<span>${names()[p]}</span><span class="rx-state">${s==='low'?t('Más ácido','More acidic','Mais ácido'):s==='high'?t('Por encima','Above','Acima'):t('En rango','In range','Na faixa')}</span><small>${t('Medido','Measured','Medido')}: ${conc(a.latest.valor,p)} · ${full(dayOf(a.latest))}</small>${e?`<small class="rx-est">${t('Estimado','Estimated','Estimado')} ${full(e.t.slice(0,10)).replace(/ \d{4}$/,"")} ${e.t.slice(11,16)}: <span class="rx-nw">${conc(e.mejor,p)} (${n(e.p05,p==='ph'?2:3)}–${n(e.p95,p==='ph'?2:3)})</span></small>`:''}`;
  }
- const headline=()=>{txt('#titulo-duracion',all);const np=m.pre.length,p0=m.pre[0].t,p1=m.pre.at(-1).t,d1=longDate(p1),d0=p0.slice(0,7)===p1.slice(0,7)?String(+p0.slice(8,10)):longDate(p0);txt('#nota-duracion',namePt(point)+' · '+t(`Última muestra de cada parámetro frente a las ${np} muestras previas al derrame, del ${d0} al ${d1}.`,`Last sample for each indicator compared with the ${np} pre-spill samples, from ${d0} to ${d1}.`,`Última amostra de cada parâmetro comparada às ${np} amostras anteriores ao derramamento, de ${d0} a ${d1}.`))};
+ const headline=()=>{txt('#titulo-duracion',all);const np=m.pre.length,p0=m.pre[0].t,p1=m.pre.at(-1).t,d1=longDate(p1),d0=p0.slice(0,7)===p1.slice(0,7)?String(+p0.slice(8,10)):longDate(p0);txt('#nota-duracion',namePt(point)+' · '+t(`Referencia de ${names()[chem]} · ${np} muestras previas al derrame, del ${d0} al ${d1}.`,`${names()[chem]} baseline · ${np} pre-spill samples, from ${d0} to ${d1}.`,`Referência de ${names()[chem]} · ${np} amostras anteriores ao derramamento, de ${d0} a ${d1}.`))};
  const mode=chem==='mn'?`<div class="rx-mode"><button data-mode="obs" aria-pressed="${!projection}">${t('Mediciones','Measurements','Medições')}</button><button data-mode="proj" aria-pressed="${projection}">${t('Proyección desde el ','Projection from ','Projeção a partir de ')+full(simEnd.slice(0,10))}</button></div>`:'';
  const switchMode=()=>document.querySelectorAll('.rx-mode button').forEach(b=>b.onclick=()=>{projection=b.dataset.mode==='proj';recovery()});
  if(projection){
@@ -124,9 +125,14 @@ function recovery(){
 }
 
 
+// La respuesta y la gráfica leen las mismas curvas, sin ajustar parámetros.
+function proyectar(r,cal){
+ const jm=r.punto==='RM-LA';
+ return [0,1,2].map(i=>cal.map((a,d)=>jm?a[['lento','medio','rapido'][i]]:r.fondo_previo+r.exceso_inicial*2**(-d/[r.vida_media_rapida_d,r.vida_media_d,r.vida_media_modelo_hi_d][i])));
+}
 function projectionView(){
  const r=D.recuperacion.find(x=>x.punto===point),jm=point==='RM-LA',sim=chem==='mn',limit=.2;
- const measured=D.mediciones.filter(x=>x.punto===point&&x.param===chem&&Number.isFinite(x.valor)).sort((a,b)=>a.t.localeCompare(b.t));
+ const measured=evidence(chem).rows;
  const daily=new Map(measured.map(x=>[x.t.slice(0,10),x]));
  const cal=sim?D.anual.slice(0,jm?366:91):Array.from(daily,([t,r])=>({t,...{v:r.valor,h:r.t.slice(11,16)}}));
  const max=cal.length-1;
@@ -136,7 +142,7 @@ function projectionView(){
  const dates=cal.map(a=>parse(a.t)),x=k=>100*(dates[k]-dates[0])/(dates[max]-dates[0]);
  const titles=jm?[t('Aporte bajo','Low release','Aporte baixo'),t('Aporte intermedio','Moderate release','Aporte intermediário'),t('Aporte alto','High release','Aporte alto')]:[t('Descenso rápido','Fast decline','Queda rápida'),t('Ritmo de diciembre','December trend','Ritmo de dezembro'),t('Descenso lento','Slow decline','Queda lenta')];
  const base=cal.map(a=>jm?a.base:r.fondo_previo);
- const series=sim?titles.map((key,i)=>cal.map((a,d)=>jm?a[['lento','medio','rapido'][i]]:r.fondo_previo+r.exceso_inicial*2**(-d/[r.vida_media_rapida_d,r.vida_media_d,r.vida_media_modelo_hi_d][i]))):[cal.map(a=>a.v)];
+ const series=sim?proyectar(r,cal):[cal.map(a=>a.v)];
  const bname=jm?t('Sin el derrame','Without the spill','Sem o derramamento'):t('Nivel previo','Previous level','Nível anterior');
  const title=t('¿Cómo cambia la calidad del agua?','How does water quality change?','Como muda a qualidade da água?');
  txt('#titulo-duracion',title);
@@ -582,13 +588,31 @@ const riverFilter=st.zone==='R'||st.zone==='X';at('site-wrap').hidden=!riverFilt
 }
 function agro(){
  const rows=D.viajes_22.filter(v=>v.mn_total_mg_L!=null).sort((a,b)=>a.canal.localeCompare(b.canal,'es'));
- const prev=$('#eco-channel')?.value||rows.find(v=>v.canal==='Las Mercedes').codigo;
- $('#ec-agro').innerHTML=`<h3>${t('¿Qué agua habría llegado al riego?','What water might have reached irrigation channels?','Que água poderia ter chegado à irrigação?')}</h3><div class="ec-filters"><label>${t('Canal o ramal','Canal or branch','Canal ou ramal')}<select id="eco-channel">${rows.map(v=>opt(v.codigo,v.canal,prev)).join('')}</select></label><span>${t('Simulación con la toma abierta','Open intake scenario','Cenário com captação aberta')} · ${stamp(end)}</span></div><div id="ec-field"></div>`;
+ const prev=$('#eco-channel')?.value||rows.find(v=>v.canal==='Las Mercedes')?.codigo;
+ const limite=D.excedencias.find(r=>r.param===chem&&r.umbral_id==='nch1333')?.limite;
+ const referencia=Number.isFinite(limite)?conc(limite):chem==='ph'&&typeof limite==='string'?limite.split('–').map(x=>n(x,1)).join('–'):null;
+ $('#ec-agro').innerHTML=`<h3>${t('¿Cómo se compara el agua del canal con la referencia de riego?','How does canal water compare with the irrigation reference?','Como a água do canal se compara à referência para irrigação?')}</h3><div class="ec-filters"><label>${t('Canal o ramal','Canal or branch','Canal ou ramal')}<select id="eco-channel">${rows.map(v=>opt(v.codigo,v.canal,prev)).join('')}</select></label><span>${t('Simulación con la toma abierta','Open intake scenario','Cenário com captação aberta')} · ${stamp(end)}</span></div><div id="ec-field" aria-live="polite"></div>`;
  const paint=()=>{
   const v=rows.find(o=>o.codigo===$('#eco-channel').value);
-  const m=D.canales.find(o=>o.nombre===v.toma),k=m?.km_rio;
-  const sim=chem==='mn'?v.mn_total_mg_L:k==null||chem==='ph'?null:window.aguaRio(chem,(end-start)/hr-v.tiempo_h,k);
-  $('#ec-field').innerHTML=`<div class="ec-sedgrid"><div><span>${t('Distancia desde la toma','Distance from intake','Distância da captação')} · ${v.toma}</span><strong>${n(v.km_desde_toma,2)} km</strong>${n(v.tiempo_h,1)} h · ${n(v.velocidad_m_s,2)} m/s</div><div><span>${labName(chem)}</span><strong>${conc(sim)}</strong>${t('Referencia de riego','Irrigation reference','Referência para irrigação')} · ${chem==='ph'?'5,5–9':chem==='so4'?'250 mg/L':'0,2 mg/L'}</div><div><span>${t('¿Llegó al cultivo?','Did it reach crops?','Chegou às culturas?')}</span><strong>${t('Sin confirmar','Unconfirmed','Sem confirmação')}</strong>${v.toma==='Las Mercedes'?t('Las Mercedes cerró el 19 de diciembre.','Las Mercedes closed on December 19.','Las Mercedes fechou em 19 de dezembro.'):t('Se necesitan registros de apertura y riego.','Intake and irrigation records are needed.','São necessários registros de captação e irrigação.')}</div></div><p>${t('El cálculo supone que el agua circuló sin diluirse. Para evaluar los efectos en cultivos se necesitan análisis del suelo y de los productos cosechados.','The estimate assumes no dilution. Assessing uptake requires soil and edible tissue samples.','O cálculo supõe circulação sem diluição. Para avaliar a absorção é preciso analisar o solo e as partes comestíveis.')}</p>`
+  if(!v){txt('#ec-field',t('Sin datos del canal.','No canal data available.','Sem dados do canal.'));return}
+  const k=D.canales.find(o=>o.nombre===v.toma)?.km_rio;
+  const sim=chem==='mn'?v.mn_total_mg_L:['cu','so4'].includes(chem)&&Number.isFinite(k)&&Number.isFinite(v.tiempo_h)?window.aguaRio(chem,(end-start)/hr-v.tiempo_h,k):null;
+  const disponible=Number.isFinite(sim);
+  let lectura=t('Sin datos para comparar.','No data for comparison.','Sem dados para comparar.');
+  if(disponible&&Number.isFinite(limite)){
+   lectura=sim>limite?t('Sobre la referencia','Above the reference','Acima da referência'):
+    sim<limite?t('Bajo la referencia','Below the reference','Abaixo da referência'):
+    t('Igual a la referencia','At the reference','Igual à referência');
+  }
+  const estado=v.toma==='Las Mercedes'?
+   t('Las Mercedes cerró el 19 de diciembre. El 26 se informó su reapertura.','Las Mercedes closed on December 19. Its reopening was reported on December 26.','Las Mercedes fechou em 19 de dezembro. A reabertura foi informada no dia 26.'):
+   t('Se necesitan registros de apertura y riego del predio.','Intake and farm irrigation records are needed.','São necessários registros da captação e da irrigação na propriedade.');
+  const sinDato=t('Sin estimación','No estimate','Sem estimativa');
+  $('#ec-field').innerHTML=`<div class="ec-sedgrid">
+   <div><span>${t('Distancia desde la toma','Distance from intake','Distância da captação')} · ${v.toma}</span><strong>${n(v.km_desde_toma,2)} km</strong>${n(v.tiempo_h,1)} h · ${n(v.velocidad_m_s,2)} m/s</div>
+   <div><span>${labName(chem)}</span><strong>${disponible?conc(sim):sinDato}</strong>${lectura}${referencia?`<br>NCh 1333 · ${referencia}`:''}</div>
+   <div><span>${t('¿Llegó al cultivo?','Did it reach crops?','Chegou às culturas?')}</span><strong>${t('Sin confirmar','Unconfirmed','Sem confirmação')}</strong>${estado}</div>
+  </div><p>${t('El escenario supone que el agua circuló sin diluirse. Con estos datos no se puede determinar si llegó al cultivo ni si produjo daños. Para evaluarlo hacen falta los turnos de riego y análisis del suelo y de la cosecha de ese predio.','This scenario assumes no dilution. The data cannot establish whether the water reached or damaged the crop. That requires the irrigation schedule and soil and crop tests for this farm.','O cenário pressupõe que a água circulou sem diluição. Os dados não permitem determinar se ela chegou à plantação ou causou danos. Para isso, são necessários os turnos de irrigação e análises do solo e da colheita dessa propriedade.')}</p>`
  };
  $('#eco-channel').onchange=paint;paint();
 }
@@ -727,7 +751,7 @@ document.body.dataset.water=chem;
 
 
 function render(){
- lc=t('es-CL','en-GB','pt-BR');cards();
+ lc=t('es-CL','en-GB','pt-BR');cards();window.Respuestas.uso(full);
  txt('#titulo-afecta',t('Seres vivos y efectos del derrame','Wildlife and spill impacts','Seres vivos e efeitos do derramamento'));
  txt('#nota-afecta',labName(chem)+' · '+(chem==='ph'?t('Las fichas usan el pH que midió la DGA en Los Almendros. Los demás sitios del Mapocho no tienen mediciones.','Cards use the pH measured by the DGA at Los Almendros. Other Mapocho sites have no measurements.','As fichas usam o pH medido pela DGA em Los Almendros. Os demais locais do Mapocho não têm medições.'):t('El modelo estima cómo cambió la calidad del agua. Cada ficha muestra dónde se registró el organismo y por qué vía pudo estar expuesto.','The model estimates changes in water quality. Each card shows where an organism was recorded and possible exposure pathways.','O modelo estima como variou a qualidade da água. Cada ficha mostra onde o organismo foi registrado e as possíveis vias de exposição.')));
  txt('[data-sub="af-vida"]',t('Agua dulce','Freshwater','Água doce'));

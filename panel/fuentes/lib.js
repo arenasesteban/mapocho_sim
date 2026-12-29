@@ -194,6 +194,12 @@
     if (sub) {
       section.querySelectorAll('.lb-sub').forEach(s=>s.hidden=s!==sub);
       section.querySelectorAll('[data-sub]').forEach(b=>toggle(b,b.dataset.sub===sub.id));
+      // Al abrir una pestaña desde el menú o un enlace, mostrar su nombre sin mover la página.
+      const actual=section.querySelector('.lb-subtabs [aria-selected=true]'),barra=actual?.parentElement;
+      if(barra&&barra.scrollWidth>barra.clientWidth){
+        const btn=actual.getBoundingClientRect(),rect=barra.getBoundingClientRect();
+        if(btn.left<rect.left || btn.right>rect.right)barra.scrollLeft+=btn.left-rect.left+(btn.width-rect.width)/2
+      }
     }
     for(let p=target;p&&p!==section;p=p.parentElement) if(p.tagName==='DETAILS')p.open=true;
     if(section.id!=='mapa-rio')document.dispatchEvent(new Event('leave-map'));

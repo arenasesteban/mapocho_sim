@@ -31,6 +31,8 @@ html=html.replace('/*POZOS_DGA*/null',(dest.parent/'data/pozos/pozos.json').read
 html=html.replace('/*POZOS_MEDIDOS*/[]',(dest.parent/'data/pozos/pozos_medidos.json').read_text(encoding='utf-8').replace('</script',r'<\/script'))
 html=html.replace('/*GUIA_CUENCA*/null',(dest/'biodiversidad/guia.json').read_text(encoding='utf-8').replace('</script',r'<\/script'))
 
+html=html.replace('/*RESPUESTAS_CUENCA*/null',json.dumps(json.loads((dest/'analisis/data/respuestas29.json').read_text(encoding='utf-8')),ensure_ascii=False).replace('<',r'\u003c'))
+
 def muestras_grilla():
     """Resultados originales, incluidos los <LD. No se modifica la serie del modelo."""
     import csv

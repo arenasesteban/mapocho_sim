@@ -63,7 +63,7 @@ window.actualizarMetodo=({chem:p,labName,n,t,full,offshore,cuRef,acute})=>{
  const broad=ph?n(5.5)+'–9':v(ref[p]);
  const series=D[mn?'pluma':ph?'ph_medido':'pluma_'+p],start=series[0],end=series.at(-1);
  const samples=D.mediciones.filter(r=>r.param===p&&Number.isFinite(r.valor));
- const station=samples.filter(r=>r.punto===JM).sort((a,b)=>a.t.localeCompare(b.t));
+ const station=window.Respuestas.muestras(p,JM);
  const before=station.filter(r=>r.t<'2026-11-25'),after=station.slice(before.length);
  const extreme=(arr,f)=>ph?d3.least(arr,f):d3.greatest(arr,f);
  const peak=extreme(after,r=>r.valor),last=station.at(-1),maxM=ph?null:extreme(series,r=>r[JM]);

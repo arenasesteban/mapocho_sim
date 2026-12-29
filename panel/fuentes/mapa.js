@@ -699,6 +699,7 @@ function paint(){
  c.style.setProperty('--borde-y',Math.max(0,Y)+'px');
  const tr='translate('+X+' '+Y+') scale('+S+')';
  img.style.transform='translate('+X+'px,'+Y+'px) scale('+S+')';
+ window.AtlasCuenca?.encuadre('cuenca',img.style.transform);
  realceCanal.attr('transform',tr);tactil.attr('transform',tr);resaltado.attr('transform',tr).selectAll('*').remove();grupoRed.attr('transform',tr);cauce.attr('transform',tr);flow.attr('transform',tr);casing.attr('transform',tr);
  marks.selectAll('*').remove();labels.selectAll('*').remove();scale.selectAll('*').remove();
  const small=W<625, tiny=W<435;
@@ -1493,6 +1494,7 @@ function avisoDeSerie(){
  etiqueta.textContent=forecast?({en:'Projection · samples through Dec '+dia,pt:'Projeção · amostras até '+dia+' dez'}[$('#idioma').value]||'Proyección · muestras hasta el '+dia+' dic'):PAR==='ph' &&!mar?'Mediciones de la SMA y la DGA, sin simulación.':mar?'Simulación de deriva con OpenDrift.':enRed?'Escenario con la toma abierta.':'Modelo basado en muestras del río.';
 }
 function update(){
+ window.AtlasCuenca?.reloj('cuenca',Number(data[step].t.slice(11,13)));
  avisoDeSerie();
  window.GW.sync(false,data[step].h);window.pasoMapa=step;window.diagramaKmT?.hora(step);window.compararRio?.(site().km,data[step].h,PAR,vista);window.Litoral.hora(step);window.actualizarPlanos?.();window.obs24(null,data[step].t);
  marcarDescarga();

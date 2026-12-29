@@ -24,9 +24,17 @@
 #explore .headrow h1{letter-spacing:-.035em}
 #explore .mapkey{border-radius:13px;box-shadow:0 4px 18px #0e304022}
 html:not([data-atlas=original]) .lb .basemap{filter:none!important}
-html[data-atlas=noche] .lb :is(#water,#sim-water) .map-label{stroke:#10263d;fill:#dcebf5;stroke-width:3.8px;paint-order:stroke fill}
-html[data-atlas=noche] .lb :is(#water,#sim-water) :is(.map-label.origin,.map-label.chosen){stroke:none;fill:white}
-html[data-atlas=noche] .lb :is(#water,#sim-water) .casing{stroke:#e4f2f9;stroke-opacity:.8}
+.lb :is(#cuenca,#sim-cuenca)[data-atlas=noche] :is(#water,#sim-water) .map-label{stroke:#10263d;fill:#dcebf5;stroke-width:3.8px;paint-order:stroke fill}
+.lb :is(#cuenca,#sim-cuenca)[data-atlas=noche] :is(#water,#sim-water) :is(.map-label.origin,.map-label.chosen){stroke:none;fill:white}
+.lb :is(#cuenca,#sim-cuenca)[data-atlas=noche] :is(#water,#sim-water) .casing{stroke:#e4f2f9;stroke-opacity:.8}
+#sim-cuenca[data-atlas=noche] .sim-hito{fill:#f3f9ff;stroke:#0c2339}
+#sim-cuenca[data-atlas=noche] .sim-contorno line{stroke:#e4f2f9;stroke-opacity:.75}
+:is(#cuenca,#sim-cuenca) .at-nocturna{position:absolute;inset:0;pointer-events:none;transform-origin:0 0;max-width:none;opacity:0}
+:is(#cuenca,#sim-cuenca) .at-nocturna[hidden]{display:none}
+:is(#cuenca,#sim-cuenca)[data-atlas=noche]{background:#10263d}
+@media(prefers-reduced-motion:no-preference){
+ :is(#cuenca,#sim-cuenca) .at-nocturna{transition:opacity .2s ease-in-out}
+}
 #water .casing{stroke:#fffeff;stroke-width:11px;filter:drop-shadow(0 1px 1px #173c5488)}
 #water .label-chosen rect{fill:#006760}
 #contenido .scape .credits{display:block;position:absolute;inset:auto 0 0 auto;background:#fffE;line-height:1.18;font-size:10px;border-radius:6px 0 0;color:#254559;text-align:right;max-width:100%;padding:3px 6px;z-index:2}
@@ -41,7 +49,13 @@ html[data-atlas=noche] .lb :is(#water,#sim-water) .casing{stroke:#e4f2f9;stroke-
 #contenido .at-picker .at-opciones{position:absolute;right:0;bottom:calc(100% + 7px);border-radius:14px;box-shadow:0 6px 30px #08283b4a;padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:5px;width:229px;max-width:74vw;background:white}
 #contenido .at-opciones button{flex-direction:column;gap:4px;padding:5px 5px 7px;border:2px solid transparent;line-height:1.1}
 #contenido .at-opciones button[aria-pressed=true]{background:#effbf9;color:#05615a;border-color:#02877c}
-#contenido .at-opciones button img{width:100%;height:49px;object-fit:cover;display:block;border-radius:5px}
+#contenido .at-opciones button img{width:100%;height:35px;object-fit:cover;display:block;border-radius:5px}
+#contenido .at-opciones [data-fondo=auto]{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;text-align:start;gap:2px 10px;padding:5px 9px}
+#contenido .at-opciones [data-fondo=auto] small{font-size:11.5px;font-weight:550}
+#contenido .at-opciones [data-fondo=auto]::before{content:"";grid-row:1/3;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 28% 33%,#fff5b0 12%,transparent 15%),radial-gradient(circle at 68% 68%,#c7ecff 8%,transparent 10%),linear-gradient(135deg,#49b6c6,#9ee3e2 49%,#245270 50%,#10263d)}
+#contenido .at-fondo[data-luz]:not([data-luz=""]) .ico:first-child{display:none}
+#contenido .at-fondo[data-luz=claro]::before,#contenido .at-fondo[data-luz=noche]::before{content:"";display:block;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle,#ffef85,#ffb124 64%,#bb7200 65%)}
+#contenido .at-fondo[data-luz=noche]::before{background:radial-gradient(circle at 70% 29%,transparent 46%,#103c5e 50%)}
 .lb .at-boletin{padding:0;width:min(500px,94vw);max-height:90dvh;border:0;background:white;border-radius:22px;color:#12384a;font-size:15px;line-height:1.55;box-shadow:0 12px 100px #10334a50}
 .at-boletin::backdrop{background:#02233191;backdrop-filter:blur(4px)}
 .at-boletin article{padding:clamp(17px,4vw,30px)}
@@ -63,6 +77,11 @@ html[data-atlas=noche] .lb :is(#water,#sim-water) .casing{stroke:#e4f2f9;stroke-
  #explore .mc-actions{flex:1 1 100%;align-items:stretch;flex-wrap:wrap;gap:7px}
  #explore .mc-actions #od-modos{max-width:none}
  #explore .mc-actions :is(.at-guia,.at-parte,#od-modos button){min-height:36px;font-size:.82rem;padding:7px 10px}
+}
+@media(max-width:1000px){
+ #contenido .at-picker .at-opciones{width:265px;max-width:83vw;gap:4px}
+ #contenido .at-opciones button:not([data-fondo=auto]){flex-direction:row;justify-content:flex-start;gap:6px;padding:5px}
+ #contenido .at-opciones button img{width:29%;height:29px}
 }
 @media(max-width:690px){
  #explore .mc-actions :is(.at-guia,.at-parte,#od-modos button){font-size:.77rem;padding:6px 8px;gap:4px}

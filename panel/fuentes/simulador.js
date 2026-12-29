@@ -25,8 +25,10 @@
 
   // ---------------------------------------------------------------- datos base
   const T0 = new Date(D.evento.t0);
+  const fechaLocal = (h) => new Date(T0.getTime() + h * 3600e3);
+  const horaLocal = (h) => preset === 'evento' ? fechaLocal(h).getHours() : null;
   const fechaHora = (h) => {
-    const t = new Date(T0.getTime() + h * 3600e3);
+    const t = fechaLocal(h);
     return `${t.getDate()} ${MES[t.getMonth()]} ${String(t.getHours()).padStart(2, '0')}:00`;
   };
   const CAMPOS = [
@@ -317,6 +319,8 @@
     const img = caja.querySelector('.basemap');
     img.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
 
+    window.AtlasCuenca?.encuadre('sim-cuenca', img.style.transform);
+    window.AtlasCuenca?.reloj('sim-cuenca', horaLocal(S.t_h[ti]));
     const pares = porKm();
     const vAt = (km) => valorKm(pares, km, ti);
     const svg = d3.select('#sim-water').attr('viewBox', `0 0 ${W} ${H}`);
@@ -528,6 +532,7 @@
     g.fillStyle = '#e7f2f2'; g.fillRect(0, 0, W, H);
     g.save(); g.translate(enc.tx, enc.ty); g.scale(enc.s, enc.s);
     try { g.drawImage(img, 0, 0, 4096, 2560); } catch (_) { /* el relieve aún no carga */ }
+    window.AtlasCuenca?.video(g, horaLocal(S.t_h[k]));
     g.restore();
     // cauce
     // Primero el borde oscuro de todo el cauce, en un solo trazo, y después el color de cada tramo. Los tramos
