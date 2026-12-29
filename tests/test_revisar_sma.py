@@ -49,3 +49,14 @@ def test_informa_los_dias_nuevos_de_muestras(capsys):
                                                     muestra("2026-12-28", "SF-VTO", "2.2")], DOCS, DOCS, CFG) == 2
     salida = capsys.readouterr().out
     assert "2026-12-28: SF-VTO 2.2, RM-LA 1.31" in salida and "llega al 2026-12-27" in salida
+
+
+def test_un_documento_renumerado_no_es_nuevo_pero_se_avisa(capsys):
+    """#122: el SNIFA movió un documento y corrió los demás. Por URL no hay nada nuevo, pero los números cambiaron."""
+    u = "https://snifa.sma.gob.cl/General/Descargar/{}".format
+    antes = {32: dict(fecha="16-12-2026", nombre="carta", url=u(1)), 50: dict(fecha="16-12-2026", nombre="solicitud", url=u(2))}
+    ahora = {32: dict(fecha="16-12-2026", nombre="solicitud", url=u(2)), 33: dict(fecha="16-12-2026", nombre="carta", url=u(1))}
+    b = balance(64, [1] * 5)
+    assert R.resumen(b, b, [], [], antes, ahora, CFG) == 2
+    out = capsys.readouterr().out
+    assert "Sin documentos nuevos" in out and "renumeró 2 documentos" in out and "32 →  33" in out

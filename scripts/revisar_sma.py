@@ -50,7 +50,10 @@ def ultimo_balance(descargas: list[dict]) -> tuple[int, list[dict]]:
 
 def resumen(antes_desc, ahora_desc, antes_med, ahora_med, docs_antes, docs_ahora, cfg) -> int:
     codigo = 0
-    nuevos = sorted(set(docs_ahora) - set(docs_antes))
+    # un documento se reconoce por su URL (id del SNIFA), no por su número: el SNIFA renumera la ficha (#122)
+    clave = lambda n, d: d.get("url", n)
+    antes = {clave(n, d): n for n, d in docs_antes.items()}
+    nuevos = sorted(n for n, d in docs_ahora.items() if clave(n, d) not in antes)
     if nuevos:
         codigo = 2
         print(f"Documentos nuevos en el expediente: {len(nuevos)}")
@@ -58,6 +61,12 @@ def resumen(antes_desc, ahora_desc, antes_med, ahora_med, docs_antes, docs_ahora
             print(f"  {n:3d} {docs_ahora[n]['fecha']}  {docs_ahora[n]['nombre']}")
     else:
         print("Sin documentos nuevos en el expediente.")
+    renumerados = sorted((antes[clave(n, d)], n) for n, d in docs_ahora.items() if antes.get(clave(n, d), n) != n)
+    if renumerados:
+        codigo = max(codigo, 2)
+        print(f"El SNIFA renumeró {len(renumerados)} documentos: revisar las citas por número (#122).")
+        for a, n in renumerados:
+            print(f"  {a:3d} → {n:3d}  {docs_ahora[n]['nombre']}")
 
     d0, b0 = ultimo_balance(antes_desc)
     d1, b1 = ultimo_balance(ahora_desc)
