@@ -127,8 +127,9 @@ class Evento:
         ult = max(int(r["documento"]) for r in filas)
         self.doc_descarga = ult
         self.descargas = [r for r in filas if int(r["documento"]) == ult and r["resumen"] == "0"]
-        # El balance del documento 53 dejó en blanco descargas históricas y necesitaba un parche; desde el 54 cada
-        # balance trae la historia completa (el 64 coincide con el 49), así que se usa siempre el último (#114).
+        # El balance del 23-12 dejó en blanco descargas históricas y necesitaba un parche; desde el del 24-12 cada
+        # balance trae la historia completa (el del 27-12 coincide con el del 22-12), así que se usa siempre el último
+        # (#114). Se citan por fecha: el SNIFA renumera el expediente cuando inserta documentos (#122).
 
     @_memo
     def _muestras_efluente(self, pu):
