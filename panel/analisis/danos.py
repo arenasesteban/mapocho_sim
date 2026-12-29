@@ -20,8 +20,10 @@ INICIO = "2026-11-25"                       # primer derrame; antes de esta fech
 PUNTOS = {"jm": "RM-LA", "ayl": "SF-AYL", "pms": "SF-PMS", "vto": "SF-VTO", "yl": "YL-ASF"}
 # (clave, parámetro, límite, sentido): «>» supera el máximo; «<» queda bajo el mínimo (pH)
 LIMITES = {
-    "riego": [("mn", .20, ">"), ("cu", .20, ">"), ("so4", 250., ">"), ("ph", 5.5, "<")],   # NCh 1333
-    "potable": [("as", .01, ">"), ("cu", 2.0, ">"), ("so4", 500., ">")],                     # NCh 409/1
+    "riego": [("mn", .20, ">"), ("cu", .20, ">"), ("so4", 250., ">"), ("ph", 5.5, "<"),     # NCh 1333, Tabla 1
+              ("zn", 2.0, ">"), ("ni", .20, ">"), ("mo", .010, ">"), ("cd", .010, ">"), ("as", .10, ">")],
+    "potable": [("as", .01, ">"), ("cu", 2.0, ">"), ("so4", 500., ">"),                      # NCh 409/1, Tablas 1, 2 y 7
+                ("cd", .01, ">"), ("pb", .05, ">")],
     "ccme": [("mn", 7.98, ">"), ("cu", .0028, ">")],        # CCME: Mn exposición corta (dureza 123), Cu largo plazo
     "cl50": [("cu", .104, ">")],                            # Aronzon et al. 2011: 168 h, larvas desde S.28
 }
@@ -31,14 +33,20 @@ PERIODOS = {"7489": (1974, 1989), "2025": (2020, 2025)}
 
 
 def _sma(raiz: Path) -> list[dict]:
-    """Resultados cuantificados de laboratorio (se dejan fuera los «<» bajo el límite de detección)."""
+    """Resultados de laboratorio. `bajo_ld`: el laboratorio informó «< v», bajo su límite de detección v."""
     with open(raiz / "data/sma/mediciones.csv", encoding="utf-8") as f:
-        return [dict(punto=r["punto"], fecha=r["fecha"], par=r["parametro"], v=float(r["valor"]))
-                for r in csv.DictReader(f) if r["grupo"] == "laboratorio" and r["indicador"] in ("=", "") and r["valor"]]
+        return [dict(punto=r["punto"], fecha=r["fecha"], par=r["parametro"], v=float(r["valor"]), bajo_ld=r["indicador"] == "<")
+                for r in csv.DictReader(f) if r["grupo"] == "laboratorio" and r["indicador"] in ("=", "", "<") and r["valor"]]
 
 
 def _supera(v: float, lim: float, sentido: str) -> bool:
     return v > lim if sentido == ">" else v < lim
+
+
+def _evaluables(serie: list[dict], lim: float, sentido: str) -> list[float]:
+    """Valores que se pueden comparar con el límite. Un «< LD» cumple un máximo si LD ≤ límite (se cuenta como LD,
+    que no lo supera); si LD > límite no se sabe y queda fuera. Para un mínimo (pH) no hay «<»."""
+    return [x["v"] for x in serie if not x["bajo_ld"] or (sentido == ">" and x["v"] <= lim)]
 
 
 def filas(raiz: Path) -> list[tuple]:
@@ -54,18 +62,20 @@ def filas(raiz: Path) -> list[tuple]:
                 serie = [x for x in M if x["punto"] == pt and x["par"] == par]
                 if not serie:
                     continue
-                for per, sel in (("a", [x["v"] for x in serie if x["fecha"] < INICIO]), ("d", [x["v"] for x in serie if x["fecha"] >= INICIO])):
+                antes = [x for x in serie if x["fecha"] < INICIO]
+                desde_ = [x for x in serie if x["fecha"] >= INICIO]
+                for per, sel in (("a", _evaluables(antes, lim, sentido)), ("d", _evaluables(desde_, lim, sentido))):
                     cuando = "antes del 25-11" if per == "a" else "desde el 25-11"
                     fila(f"dn_{uso}_{par}_{k}_{per}", sum(_supera(v, lim, sentido) for v in sel),
                          f"muestras de {par} en {pt} {cuando} que no cumplen el límite {uso} ({sentido} {lim})", "muestras")
                     fila(f"dn_{uso}_{par}_{k}_{per}n", len(sel), f"muestras de {par} en {pt} {cuando}", "muestras")
-                desde = [x["v"] for x in serie if x["fecha"] >= INICIO]
+                desde = [x["v"] for x in desde_ if not x["bajo_ld"]]
                 if sentido == ">" and desde:
                     fila(f"dn_{uso}_{par}_{k}_veces", max(desde) / lim, f"máximo de {par} en {pt} desde el 25-11 sobre el límite {uso}", "veces")
-    ph = [x["v"] for x in M if x["punto"] == "SF-AYL" and x["par"] == "ph" and x["fecha"] >= INICIO]
+    ph = [x["v"] for x in M if x["punto"] == "SF-AYL" and x["par"] == "ph" and x["fecha"] >= INICIO and not x["bajo_ld"]]
     fila("dn_ph_ayl_min", min(ph), "pH mínimo en San Francisco antes de Yerba Loca desde el 25-11", "")
     # Cobre contra la referencia canadiense en todos los puntos con muestras
-    cu = [x["v"] for x in M if x["par"] == "cu" and x["punto"] in PUNTOS.values()]
+    cu = _evaluables([x for x in M if x["par"] == "cu" and x["punto"] in PUNTOS.values()], .0028, ">")
     fila("dn_ccme_cu_todas", sum(v > .0028 for v in cu), "muestras de Cu de los cinco puntos sobre 0,0028 mg/L (CCME)", "muestras")
     fila("dn_ccme_cu_todasn", len(cu), "muestras de Cu de los cinco puntos", "muestras")
 
