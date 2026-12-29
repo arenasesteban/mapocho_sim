@@ -75,6 +75,9 @@ def argumentos():
     ap.add_argument("--reajuste", type=float, default=0.0, metavar="UMBRAL_M3S",
                     help="con --l1-pls: los bloques de PLS fuera de las ventanas que superan el umbral (m³/s) se"
                          " vuelven a ajustar sin la norma L1, que achica su magnitud (L1 elige dónde; el reajuste, cuánto)")
+    ap.add_argument("--dias-fuera", type=int, default=0, metavar="K",
+                    help="compara con la paramétrica en días que la reconstrucción no vio: K grupos intercalados de"
+                         " días; por grupo se reconstruye con el resto (λ elegido) y se mide el error en lo dejado fuera")
     ap.add_argument("--gemelo", default=None, metavar="nada|DESDE:HASTA:LPS",
                     help="experimento gemelo: mediciones sintéticas de la fuente del mejor miembro (más un pulso de PLS"
                          " no informado de LPS L/s en los bloques DESDE..HASTA), con el ruido de cada serie;"
@@ -378,6 +381,9 @@ def main():
                 d = np.array([(x["totales"][k] - x["totales_lam_comun"][k]) / x["totales_lam_comun"][k] for x in ens["propio"]])
                 print(f"    {k}: con su λ cambia {np.median(d):+.1%} (mediana), {np.min(d):+.1%} a {np.max(d):+.1%}")
 
+    if a.dias_fuera:
+        out["dias_fuera"] = dias_fuera(a, inv, mejor, el.elegida.lam, escala, el.elegida.x / escala)
+
     if verdad is not None:
         out["gemelo"] = comparar_gemelo(inv, fuente, verdad, el.elegida.x, H)
 
@@ -388,6 +394,52 @@ def main():
     print(f"listo en {out['segundos']} s -> {salida}")
     if a.figura:
         figura(a.figura, fuente, el, conocidas, ens, ev.t0)
+
+
+PERIODOS = (("rebalse", None, "2026-11-28"), ("28-11 a 6-12", "2026-11-28", "2026-12-07"),
+            ("7 a 18-12", "2026-12-07", "2026-12-19"), ("19 a 21-12", "2026-12-19", "2026-12-22"),
+            ("desde 22-12", "2026-12-22", None))
+
+
+def dias_fuera(a, inv, m, lam, escala, x0) -> dict:
+    """Error de predicción en días no vistos, reconstruida contra paramétrica. La paramétrica no se recalibra
+    sin esos días (sería una corrida de nautilus por grupo), así que la comparación la favorece."""
+    from riosim.inversa import Desajuste, reconstruir
+    series = m.desajuste.series
+    dias = np.unique(np.concatenate([s.dia for s in series]))
+    grupo = dict(zip(dias, np.arange(len(dias)) % a.dias_fuera))
+    e_rec = [np.full(len(s.dia), np.nan) for s in series]
+    for g in range(a.dias_fuera):
+        fuera = [np.array([grupo[d] == g for d in s.dia]) for s in series]
+        entreno = Desajuste([s.tomar(~f) for s, f in zip(series, fuera) if (~f).any()])
+        r = reconstruir(entreno, lam, m.fuente.n, inv.regularizador(m), escala, x0)
+        for j, (s, f) in enumerate(zip(series, fuera)):
+            if f.any():
+                e_rec[j][f] = Desajuste.residuos(s.tomar(f), r.x)[1]
+        print(f"  días fuera: grupo {g + 1}/{a.dias_fuera}", flush=True)
+    e_par = [Desajuste.residuos(s, m.parametrica)[1] for s in series]
+    t0 = inv.ev.t0.date()
+
+    def periodo(d):
+        f = (t0 + dt.timedelta(days=int(d))).isoformat()
+        return next(n for n, i, j in PERIODOS if (i is None or f >= i) and (j is None or f < j))
+
+    def factor(e):
+        return float(10 ** math.sqrt(np.mean(e ** 2))) if len(e) else None
+    out = {"nota": "factor = 10^rms(log10 modelo/medido) en días no vistos; la paramétrica vio todos los días",
+           "series": {}, "periodos": {}}
+    por_periodo = {}
+    for s, er, ep in zip(series, e_rec, e_par):
+        out["series"][s.nombre] = dict(n=len(er), reconstruida=factor(er), parametrica=factor(ep))
+        for d, x, y in zip(s.dia, er, ep):
+            por_periodo.setdefault(periodo(d), ([], []))
+            por_periodo[periodo(d)][0].append(x); por_periodo[periodo(d)][1].append(y)
+    for n, (x, y) in por_periodo.items():
+        out["periodos"][n] = dict(n=len(x), reconstruida=factor(np.array(x)), parametrica=factor(np.array(y)))
+    print("  días fuera, factor de error típico (reconstruida / paramétrica):")
+    for n, v in {**out["series"], **out["periodos"]}.items():
+        print(f"    {n:22} n={v['n']:3d}  {v['reconstruida']:.2f} / {v['parametrica']:.2f}")
+    return out
 
 
 def gemelo(a, inv, m, x0_informada):
