@@ -84,7 +84,7 @@ body .lb :focus-visible{outline:3px solid #319fb0;outline-offset:3px}
 #explore .mapkey{background:#fffffff5;color:var(--mc-deep);border:1px solid #16384612;box-shadow:0 3px 12px #173f4821;border-radius:11px;top:15px;left:15px;width:202px;padding:10px 13px}
 #explore .mapkey #ley-titulo{font-size:.81rem;font-weight:660;color:#163949}
 #explore .mapkey #ley-ref{font-size:.76rem;line-height:1.4;font-weight:600}
-#explore .scape .tools{top:15px;right:15px}
+#explore .scape .tools{top:15px;right:15px;bottom:auto;align-content:start}
 #explore .scape .tools :is(div,button){border-radius:10px;box-shadow:0 2px 8px #0c304115}
 #explore .scape .tools div button{border-radius:0;box-shadow:none}
 #explore .scape .tools button{height:39px;width:39px}
@@ -329,7 +329,7 @@ body .lb :focus-visible{outline:3px solid #319fb0;outline-offset:3px}
  #explore:not(.expanded),#explore:not(.expanded):is([data-vista=todo],[data-vista=mapocho]){--hmap:clamp(258px,72vw,370px)}
  #explore:not(.expanded) .mapcard>.mapkey{border-radius:0;margin:0;border:0;box-shadow:none;left:0;top:0;width:100%;padding:5px 12px;height:auto}
  #explore .mapkey #ley-titulo{font-size:.76rem}
- #explore .scape .tools{top:9px;right:9px}
+ #explore .scape .tools{top:9px;right:9px;bottom:auto;align-content:start}   /* interfaz.css y lectura.css fijan bottom en pantallas chicas (#140) */
  #explore .scape .tools button{width:34px;height:34px}
  #explore:not(.expanded) #river-stage{padding:8px 10px 1px;gap:2px 7px}
  #explore #river-stage #volver-final{grid-column:auto;padding:6px}
