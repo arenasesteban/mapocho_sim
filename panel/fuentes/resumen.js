@@ -10,7 +10,8 @@
    const [cr,desc]=conjuntos;
    const qmax=d3.max(desc,r=>r.q_informado_ls);
    el.replaceChildren();
-   for(const c of cr){
+   // Lo más reciente primero.
+   for(const c of [...cr].reverse()){
      const f=tm(c.fecha),end=d3.timeDay.offset(f,1);
      let qty=0,ms=0;
      for(const r of desc){

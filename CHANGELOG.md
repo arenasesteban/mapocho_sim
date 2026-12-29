@@ -1,5 +1,13 @@
 # Cambios
 
+## 2026.12.29.2 · 29-12-2026, 14:00 de Santiago
+
+Base: `master` de `miguelcarcamov/mapocho_sim` en `574dfec` (E7). El modelo, la calibración y los datos no cambian.
+
+### Página
+- Interfaz del PR #127 (Manuel Villalobos Cid), llevada a `panel/fuentes/` (#130, #135): menú de cinco entradas con submenús, banda de título oscura, controles del mapa en una barra con menú de capas, fecha y hora en la barra de tiempo, flechas de estación en la ficha del punto, aviso de que el mapa no determina si el agua es apta, pliegues en los bloques largos y buscadores en la cronología, las fuentes y los documentos de la SMA. La cronología y los documentos muestran primero lo más reciente.
+- Textos en `idiomas.js` (es/en/pt). La franja de cifras queda sobre el mapa.
+
 ## 2026.12.29.1 · 29-12-2026, 13:30 de Santiago
 
 Base: `master` de `miguelcarcamov/mapocho_sim` en `e012e45`. Calibración nueva (E7). Incluye el trabajo del PR #108 (Manuel Villalobos Cid), cuyos datos ya habían entrado en la 2026.12.28.1.

@@ -235,7 +235,7 @@
   });
   dash.draw('f-docs', (tb) => {
     const D = L.need(tb, 'documentos_sma'); if (!D) return;
-    L.tabla(tb, D[0], [{ f: (r) => String(r.n), num: true }, { f: (r) => r.nombre, url: (r) => r.url }, { f: (r) => r.tipo }, { f: (r) => r.fecha }], (r) => r.n);
+    L.tabla(tb, [...D[0]].reverse(), [{ f: (r) => String(r.n), num: true }, { f: (r) => r.nombre, url: (r) => r.url }, { f: (r) => r.tipo }, { f: (r) => r.fecha }], (r) => r.n);
   });
   dash.draw('f-umb', (tb) => {
     const D = L.need(tb, 'umbrales'); if (!D) return;

@@ -195,8 +195,10 @@
     }
     for(let p=target;p&&p!==section;p=p.parentElement) if(p.tagName==='DETAILS')p.open=true;
     if(section.id!=='mapa-rio')document.dispatchEvent(new Event('leave-map'));
+    else if(id==='mapa-rio'&&document.querySelector('#explore.od-on'))document.querySelector('#od-modos [data-m="0"]')?.click();
     closeMenus();
     if(save && location.hash!=='#'+id)history.pushState({},'','#'+id);
+    document.dispatchEvent(new Event('panel-route'));
     if(scroll) window.scrollTo(0,0);
     window.__redibujar();
     // Un enlace que abre una sub-pestaña del alcance interactivo (canal, mar) debe dejarla a la vista.
@@ -229,6 +231,7 @@
     const a=document.createElement('a');a.href=url;a.download='Mapocho_'+k+(all?'.json':'.csv');a.click();
     setTimeout(()=>URL.revokeObjectURL(url),3000);closeMenus();
   });
+  window.panelNavigate=openPage;
   const hash=()=>decodeURIComponent(location.hash.slice(1));
   if(location.hash) openPage(hash(),false);
   addEventListener('popstate',()=>openPage(hash(),false));
