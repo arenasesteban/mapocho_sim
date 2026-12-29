@@ -115,6 +115,7 @@ def filas(db: dict, E: dict) -> list[dict]:
 
     # --- Simulación al cierre
     fin = db["cortes"][0]["fin_mapa"]
+    fila("ini_dia", _dia(E["t0"]), "día de la primera hora simulada")
     fila("fin_dia", _dia(fin), "día de la última hora simulada")
     fila("fin_hora", fin[11:16], "última hora simulada")
 

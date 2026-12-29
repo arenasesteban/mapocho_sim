@@ -61,6 +61,8 @@ Con conda, los mismos comandos sin `uv run`.
 uv run python scripts/extraer_dga.py ~/Downloads/calidad_agua_historico.zip   # solo si cambia la base DGA
 uv run python scripts/bajar_sma.py && uv run python scripts/extraer_sma.py   # documentos SNIFA -> data/sma/
 uv run python scripts/revisar_sma.py   # lo mismo y además: ¿hay documentos o muestras nuevas? ¿sigue la descarga informada?
+                                       #   y lista los informes nuevos del Laboratorio DGA (#142)
+uv run python scripts/importar_dga_laboratorio.py   # informes del Laboratorio DGA -> data/dga_laboratorio/; verificar con verificar_dga_laboratorio.py
 uv run python scripts/geometria_osm.py                        # trazado OSM -> data/osm/ (--local: no baja)
 uv run python scripts/importar_dga_linea.py datos_dga_mapocho.xlsx   # DGA en línea, Los Almendros -> data/dga_linea/
 uv run python scripts/importar_dga_linea.py --san-francisco <descarga DGA>.xls   # DGA en línea, San Francisco
