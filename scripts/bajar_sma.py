@@ -82,10 +82,24 @@ def asignar(docs: list[dict], previos: list[dict], dest: Path) -> tuple[dict, li
     por_sha = {}
     for f in sorted(dest.glob("[0-9][0-9]_*")):
         por_sha.setdefault(sha(f), f)
+    # un SHA-256 que el índice anterior da a dos URL distintas es ambiguo (el bug de #122 copiaba el SHA de otro
+    # documento): para esos se exige además el mismo nombre de archivo
+    urls_por_sha = {}
+    for p in previos:
+        if p.get("sha256"):
+            urls_por_sha.setdefault(p["sha256"], set()).add(p["url"])
     confiable = {}
     for p in previos:
-        if p.get("sha256") and p["sha256"] in por_sha:
-            confiable.setdefault(id_doc(p["url"]), por_sha[p["sha256"]])
+        h = p.get("sha256")
+        if not h or h not in por_sha:
+            continue
+        if len(urls_por_sha[h]) > 1:
+            f = dest / p.get("archivo", "")
+            if not (p.get("archivo") and f.is_file() and sha(f) == h):
+                continue
+        else:
+            f = por_sha[h]
+        confiable.setdefault(id_doc(p["url"]), f)
     reusar, bajar, avisos = {}, [], []
     previo_n = {id_doc(p["url"]): p["n"] for p in previos}
     for d in docs:
@@ -96,6 +110,11 @@ def asignar(docs: list[dict], previos: list[dict], dest: Path) -> tuple[dict, li
         reusar[d["n"]] = f
         if previo_n.get(d["id"]) != d["n"]:
             avisos.append(f"documento {d['id']} «{d['nombre'][:50]}»: era el {previo_n.get(d['id'])}, ahora es el {d['n']}")
+    # dos documentos de la ficha no pueden quedarse con el mismo archivo: si pasa, ninguno se reutiliza
+    repetidos = {f for f in reusar.values() if list(reusar.values()).count(f) > 1}
+    for k in [k for k, f in reusar.items() if f in repetidos]:
+        del reusar[k]
+        bajar.append(next(d for d in docs if d["n"] == k))
     usados = set(reusar.values())
     sobrantes = [f for f in sorted(dest.glob("[0-9][0-9]_*")) if f not in usados]
     return reusar, bajar, sobrantes, avisos
