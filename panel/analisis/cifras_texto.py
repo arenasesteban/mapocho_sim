@@ -153,6 +153,9 @@ def filas(db: dict, E: dict) -> list[dict]:
     fila("cnr_conc", sum(1 for x in can if x.get("km_rio") is not None), "captaciones a 500 m o menos del río, con concentración del modelo")
     for k, rio in (("mapocho", "Mapocho"), ("sf", "San Francisco"), ("maipo", "Maipo")):
         fila(f"cnr_rio_{k}", sum(1 for x in can if x["rio"] == rio), f"trazados vinculados que salen del {rio}")
+    riego = [x for x in db["muestras_dga"] if x["ambito"] == "canal"]
+    fila("dga_riego_n", len({x["lugar"] for x in riego}), "puntos de riego muestreados por la DGA")
+    fila("dga_riego_ph_n", len({x["lugar"] for x in riego if x["ph"] is not None}), "de ellos, con pH medido")
     fila("destinos_n", len(db["destinos_riego"]), "destinos con ruta continua desde la toma (viaje con la toma abierta)")
     fila("metales_canales", len({x["codigo"] for x in db["resultados_metales"]}), "canales del cálculo de metales disueltos")
     fila("metales_n", len(db["resultados_metales"]), "combinaciones de canal y metal simuladas")
