@@ -44,6 +44,9 @@ def filas(db: dict, E: dict) -> list[dict]:
 
     # --- Mediciones de la SMA en Junta Molina
     fila("sma_ult_dia", _dia(max(x["t"] for x in M if x["punto"] in RIO)), "día de la última muestra de la SMA en el cauce")
+    for p in ("mn", "cu", "so4"):      # el mapa marca «Proyección» después de la última muestra de cada parámetro
+        fila(f"ult_muestra_{p}", max(x["t"] for x in M if x["punto"] in RIO and x["param"] == p)[:16],
+             f"fecha y hora de la última muestra de la SMA en el cauce con {p}")
     dias = sorted({x["t"][:10] for x in jm})[-3:]
     for i, d in enumerate(dias, 1):
         fila(f"jm_ult{i}_dia", _dm(d), "día con muestra en Junta Molina (de los tres últimos)")

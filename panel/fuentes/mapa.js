@@ -373,8 +373,8 @@ function menu(){
  const etiqueta=$('#explore .supuesto');
  $('#alcance-vista').textContent=mar?par().nombre+' en el mar':enRed?par().nombre+' en el canal':par().titulo;
  $('.medallon use').setAttribute('href',mar?'#ic-ola':enRed?'#ic-canal':'#ic-gota');
- // Última muestra del río que usa el modelo: manganeso en San Enrique, 24 dic 12:00 (SISS); cobre y sulfato, 23 dic.
- const ultima=PAR==='mn'?'2026-12-24T12:00':'2026-12-23T23:59',dia=ultima.slice(8,10),forecast=!mar&&!enRed&&PAR!=='ph'&&data[step].t>ultima;
+ // Última muestra del río que usa el modelo para el parámetro elegido (SMA, puntos del cauce), desde los datos.
+ const ultima=['mn','cu','so4'].includes(PAR)?window.LBcifras.cifra('ult_muestra_'+PAR):'',dia=String(+ultima.slice(8,10)),forecast=!mar&&!enRed&&PAR!=='ph'&&data[step].t>ultima;
  etiqueta.dataset.forecast=forecast?'yes':'no';
  etiqueta.textContent=forecast?({en:'Projection · samples through Dec '+dia,pt:'Projeção · amostras até '+dia+' dez'}[$('#idioma').value]||'Proyección · muestras hasta el '+dia+' dic'):PAR==='ph' &&!mar?'Mediciones de la SMA y la DGA, sin simulación.':mar?'Simulación de deriva con OpenDrift.':enRed?'Escenario con la toma abierta.':'Modelo basado en muestras del río.';
  $('#ocean-byline').hidden=!mar;window.Litoral.vista(vista,step);$('#clave-mar').hidden=!window.Litoral.tieneMar(PAR)||!['todo','maipo','mar'].includes(vista);
