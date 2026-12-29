@@ -1,5 +1,6 @@
 """Corte del 26 de diciembre: ventana, estado oficial y lecturas agregadas de la DGA."""
 import csv
+import datetime as dt
 import json
 import re
 import shutil
@@ -45,12 +46,13 @@ def test_agregar_lecturas_de_la_dga(tmp_path, monkeypatch):
     antes = (tmp_path / "los_almendros.csv").read_text(encoding="utf-8")
     ult = list(csv.DictReader(antes.splitlines()))[-1]
     fila = lambda t, q: f"{t},{q},{ult['ce_uScm']},{ult['ph']}\n"
+    nueva = (dt.datetime.fromisoformat(ult["fecha_hora"]) + dt.timedelta(hours=1)).isoformat(timespec="minutes")   # después de la última guardada
     cab = "fecha_hora,q_m3s,ce_us_cm,ph\n"
-    (tmp_path / "mala.csv").write_text(cab + fila(ult["fecha_hora"], float(ult["q_m3s"]) + 1) + fila("2026-12-27T09:14", 7.6))
+    (tmp_path / "mala.csv").write_text(cab + fila(ult["fecha_hora"], float(ult["q_m3s"]) + 1) + fila(nueva, 7.6))
     with pytest.raises(SystemExit):
         I.agregar(tmp_path / "mala.csv")
     assert (tmp_path / "los_almendros.csv").read_text(encoding="utf-8") == antes
-    (tmp_path / "buena.csv").write_text(cab + fila(ult["fecha_hora"], ult["q_m3s"]) + fila("2026-12-27T09:14", 7.6))
+    (tmp_path / "buena.csv").write_text(cab + fila(ult["fecha_hora"], ult["q_m3s"]) + fila(nueva, 7.6))
     I.agregar(tmp_path / "buena.csv")
     despues = (tmp_path / "los_almendros.csv").read_text(encoding="utf-8")
     assert despues.replace("\r\n", "\n").startswith(antes.replace("\r\n", "\n"))
