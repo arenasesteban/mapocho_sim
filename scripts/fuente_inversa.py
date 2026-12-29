@@ -212,7 +212,11 @@ class Inversion:
         R = por_tramos(self.a.regularizador, m.fuente.tramos)
         if self.a.agua and self.a.l1_pls > 0:
             i = len(m.fuente.componentes["neutralizada"])
-            R = con_l1(R, slice(i, i + len(m.fuente.componentes["pls"])), self.a.l1_pls)
+            pls = m.fuente.componentes["pls"]
+            informadas = np.unique(np.concatenate([self.base.tocan(*w) for w in self.ventanas_pls]))
+            # la norma L1 solo fuera de las ventanas informadas: el PLS que el titular informó no se castiga
+            fuera = i + np.flatnonzero(~np.isin(pls, informadas))
+            R = con_l1(R, fuera, self.a.l1_pls)
         return R
 
     def escala(self, m: Miembro) -> np.ndarray:

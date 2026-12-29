@@ -472,14 +472,14 @@ def por_tramos(R: Regularizador | str, tramos: list[slice]) -> Regularizador:
     return Rt
 
 
-def con_l1(R: Regularizador, sl: slice, peso: float) -> Regularizador:
-    """R más peso·Σ x[sl] (x ≥ 0, así que es la norma L1): empuja a cero un componente que solo debe aparecer
-    donde los datos lo piden, como el PLS fuera de las ventanas informadas (#159)."""
+def con_l1(R: Regularizador, idx, peso: float) -> Regularizador:
+    """R más peso·Σ x[idx] (x ≥ 0, así que es la norma L1): empuja a cero los elementos que solo deben aparecer
+    donde los datos lo piden, como el PLS fuera de las ventanas informadas (#159). idx: slice o índices."""
     def Rl(x):
         r, g = R(x)
         g = g.copy()
-        g[sl] += peso
-        return r + peso * float(np.sum(x[sl])), g
+        g[idx] += peso
+        return r + peso * float(np.sum(x[idx])), g
     return Rl
 
 
