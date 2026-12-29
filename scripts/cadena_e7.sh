@@ -34,17 +34,19 @@ case "${1:-}" in
     ;;
   resto)
     [ -e "$E7.json" ] || { echo "Falta $E7.json: primero bash scripts/cadena_e7.sh p2"; exit 1; }
-    # cierre_m y cierre_tau_h salen de P2 (RIOSIM_CIERRE=1, #114): P4a solo compara, no ajusta
-    paso "P4a ajuste_cierre --evaluar";  py scripts/ajuste_cierre.py --evaluar
+    # P2 también muestrea cierre_m y cierre_tau_h (RIOSIM_CIERRE=1), pero con ellos el modelo se pasa en el estero el
+    # 21-12 y baja más rápido que la SISS. P4a los vuelve a ajustar con el conjunto fijo y agrega el aporte sostenido.
+    paso "P4a ajuste_cierre --sostenido --aplicar";  py scripts/ajuste_cierre.py --sostenido --aplicar
     paso "P4b ajuste_abajo --aplicar";   py scripts/ajuste_abajo.py --aplicar
     paso "P5 fuente inversa (cerca de una hora)"
     py --group inversa --group graficos scripts/fuente_inversa.py --agua --miembros 200 --lambda-por-miembro 20 \
       --referencia "$E7.json" \
       --salida data/experimentos/inversa_mn_cu_so4_agua.json --figura data/experimentos/graficos/inversa_mn_cu_so4_agua.png
-    py panel/analisis/descarga_reconstruida.py
+    py panel/analisis/descarga_reconstruida.py data/experimentos/inversa_mn_cu_so4_agua.json
     paso "P6 bandas y masa al mar";      py scripts/calibrar.py --rehacer-bandas
     paso "P8 contrastes"
-    for c in verificacion_numerica terceros_abajo canales_dga caudal_rinconada; do py "scripts/contraste/$c.py"; done
+    py scripts/contraste/verificacion_numerica.py
+    for c in aguas_abajo canales_dga caudal_rinconada terceros_abajo; do py "scripts/contraste/$c.py" --guardar; done   # terceros_abajo: --antes <calibración sin ajuste_abajo> para la columna sin ajuste
     paso "P8 página"
     py scripts/build.py
     py scripts/panel_datos.py

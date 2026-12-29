@@ -30,8 +30,11 @@ def test_nada_cambia_antes_del_cese():
     assert np.array_equal(sin[antes], con[antes])
     cola = con[~antes]
     assert np.all(np.diff(cola) < 0)                                  # después del cese el aporte solo baja
-    tau, tau_dic = CAL["mejor"]["cierre_tau_h"], CAL["mejor"]["residual_tau_h"]
-    assert np.allclose(cola[1:] / cola[:-1], np.exp(-1 / tau - 1 / tau_dic))
+    mej = CAL["mejor"]
+    tau, tau_dic = mej["cierre_tau_h"], mej["residual_tau_h"]
+    c = np.arange(len(sin))[~antes] + 0.5
+    f = mej["cierre_m"] * np.exp(-(c - tc) / tau) + mej.get("cierre_s", 0.0)   # parte que decae + aporte sostenido
+    assert np.allclose(cola[1:] / cola[:-1], f[1:] / f[:-1] * np.exp(-1 / tau_dic))
 
 
 def test_las_lecturas_de_prueba_no_entran_al_ajuste():
@@ -54,17 +57,17 @@ def test_la_comparacion_con_las_lecturas_corresponde_a_la_simulacion_vigente():
     assert AJ["caudales_hasta"] == ev.dga_linea[-1]["fecha_hora"]
     mn = CAL["bandas"]["C-ARR"]["mn"]
     filas = [f for f in AJ["observaciones"] if f["grupo"] == "prueba"]
-    assert len(filas) == 7      # seis hasta el 26 y la lectura del 27 a las 07:00
+    assert len(filas) == 8      # seis hasta el 26 y las lecturas del 27 y el 28 a las 07:00
     for f in filas:
         i = int(f["h"]); w = f["h"] - i
         for k, q in enumerate(("p05", "p50", "p95")):
             assert f["despues"][k] == pytest.approx(mn[q][i] * (1 - w) + mn[q][min(i + 1, len(mn[q]) - 1)] * w, rel=.03)
     c = AJ["comprobacion"]
-    assert c["n"] == 7 and 1 < c["razon"][0] < c["razon"][1] < 2      # el modelo queda sobre la SISS, menos del doble
+    assert c["n"] == 8 and 1 < c["razon"][0] < c["razon"][1] < 2      # el modelo queda sobre la SISS, menos del doble
     assert c["laboratorio"][0]["razon"] == pytest.approx(1.40, abs=.02)   # y el laboratorio también, ese mismo día
-    assert abs(c["mitad_modelo_d"] / c["mitad_medida_d"] - 1) < .30   # la rapidez con que baja, dentro de un 30 %
-    # (17 % con seis lecturas; 25 % al sumar la del 27, que el modelo sobrestima en 7 %):
-    # con una sola exponencial después del cese, el modelo baja algo más rápido que la SISS (validacion.js lo dice)
+    assert abs(c["mitad_modelo_d"] / c["mitad_medida_d"] - 1) < .15   # la rapidez con que baja coincide
+    # Con una sola exponencial después del cese el modelo bajaba más rápido que la SISS (17 a 34 %, #104). Con el
+    # aporte sostenido (`cierre_s`, la filtración que sigue, #114) la diferencia es de un 4 %.
 
 
 def test_el_conjunto_trae_los_parametros_del_ajuste():

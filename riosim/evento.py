@@ -518,12 +518,17 @@ class Evento:
 
             # Después del cese informado (evento.json → cierre) lo medido cae en días y no en semanas. `cierre_m` es el
             # nivel del aporte al cese frente a la exponencial de diciembre, y `cierre_tau_h`, su decaimiento desde ahí
-            # (scripts/ajuste_cierre.py). Sin estos parámetros el residual sigue como antes.
+            # (scripts/ajuste_cierre.py). `cierre_s`, opcional, es un aporte sostenido que no decae después del cese
+            # (la filtración sigue activa, #114), en la misma escala que `cierre_m`. Sin estos parámetros el residual
+            # sigue como antes.
             tc = horas(self.t0, *cfg["cierre"]["desde"].split("T")) if "cierre_tau_h" in p else math.inf
 
             def cierre(h0):
                 c = h0 + 0.5
-                return 1.0 if c <= tc else np.asarray(p["cierre_m"], float) * np.exp(-(c - tc) / np.asarray(p["cierre_tau_h"], float))
+                if c <= tc:
+                    return 1.0
+                return (np.asarray(p["cierre_m"], float) * np.exp(-(c - tc) / np.asarray(p["cierre_tau_h"], float))
+                        + np.asarray(p.get("cierre_s", 0.0), float))
             out.append(dict(nombre="residual", tipo="neutralizada", fuente=cr.pop("fuente"), crudo=cr, estimado=True,
                             comp=self.comp_agua(cr),
                             q=lambda h0: (1.0 - abajo) * q0 * por_dia(h0) * cierre(h0) * np.exp(-np.maximum(0.0, h0 + 0.5 - tr) / tau) * solape(h0, h0 + 1, tr, H)))

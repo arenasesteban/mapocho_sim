@@ -181,6 +181,8 @@ def filas(db: dict, E: dict) -> list[dict]:
     pc = E["calibracion"]["parametros"]                          # medianas del conjunto (scripts/ajuste_cierre.py)
     fila("cierre_m", pc["cierre_m"]["p50"], "nivel del aporte residual al cese del 20-12, frente a la exponencial de diciembre", "veces", pc["cierre_m"]["p05"], pc["cierre_m"]["p95"])
     fila("cierre_tau_h", pc["cierre_tau_h"]["p50"], "horas en que ese aporte cae a un 37 % después del cese", "h", pc["cierre_tau_h"]["p05"], pc["cierre_tau_h"]["p95"])
+    if "cierre_s" in pc:                                          # aporte sostenido después del cese (#114)
+        fila("cierre_s", pc["cierre_s"]["p50"], "aporte sostenido después del cese, que no decae, frente a la exponencial de diciembre", "veces", pc["cierre_s"]["p05"], pc["cierre_s"]["p95"])
     # --- Contraste con la conductividad en Los Almendros (horas sin balance)
     for i, c in enumerate(db["contraste_almendros"], 1):
         fila(f"contraste{i}_n", c["lecturas"], f"lecturas de conductividad {c['desde']}–{c['hasta']}")
