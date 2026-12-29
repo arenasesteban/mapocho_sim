@@ -1,6 +1,6 @@
-**Versión 2026.12.28.1 · 28 de diciembre de 2026 a las 11:30 de Chile.**
+**Versión 2026.12.29.1 · 29 de diciembre de 2026 a las 13:30 de Chile.**
 
-Muestras del río hasta el 24-12 a las 12:00, caudales de la DGA hasta el 26-12 a las 10:44 y simulación hasta el 26-12 a las 23:00. Ver [los cambios](CHANGELOG.md) y [la validación](INFORME_VALIDACION.md), que indica de qué archivo sale cada cifra. Las notas de las versiones anteriores están en `docs/versiones/`.
+Muestras del río hasta el 27-12 a las 10:57, caudales de la DGA hasta el 28-12 a las 09:44 y simulación hasta el 28-12 a las 23:00, con la calibración E7. Ver [los cambios](CHANGELOG.md) y [la validación](INFORME_VALIDACION.md), que indica de qué archivo sale cada cifra. Las notas de las versiones anteriores están en `docs/versiones/`.
 
 ---
 
