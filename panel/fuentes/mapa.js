@@ -95,6 +95,7 @@ const points=[
  const peak=d3.maxIndex(data,d=>d[id]);
  return {id,km,name,xy,obs,peak,water};
 });
+const KM_MAIPO=points.find(p=>p.id==='MAI').km;   // desde la junta con el Maipo, el aviso del cobre (#144)
 const site=()=>libre||paradas.find(p=>p.id===current);
 const select=$('#station');
 const c=$('#cuenca'), svg=d3.select('#water'), img=$('.basemap'), input=$('#mp-rango');
@@ -142,7 +143,7 @@ let frameMap, legendBox;
 const centers={'Santiago':[2578.88,1034.88],'Colina':[2544.25,625],'Curacaví':[1882.38,973],'Casablanca':[1473.5,830.62],'Melipilla':[1758.25,1468],'Talagante':[2172.25,1431.12],'San Antonio':[1177.62,1285],'San José de Maipo':[3013.38,1389.12],'Buin':[2446.5,1549.38],'Lampa':[2255.75,771.12],'Peñaflor':[2247.62,1328.75],'Algarrobo':[1097.88,915.38],'María Pinto':[1896,1171.62],'Isla de Maipo':[2210.62,1587.5],'Valparaíso':[1168.25,352.62],'Paine':[2450.88,1686.25]};
 const fixed=points.map(p=>p.km);
 window.mnEnRio=(r,k,s)=>mnAt(r,k,s,'mn');
-window.aguaRio=(p,h,k)=>mnAt({h},k,'mejor',p);
+window.aguaRio=(p,h,k,s='mejor')=>mnAt({h},k,s,p);
 // Río sin la descarga, con los caudales de cada día. Contra esta serie se mide lo que aportó el derrame.
 const sinDerrame={};
 window.aguaFondo=(p,h,k)=>{
@@ -619,7 +620,27 @@ function pintarCanalesResumen(){
 }
 window.aguaEnMapa={valorCanal,kmCanal,cauceEnMapa,rotuloRio,tono:tone,tonoMn:v=>window.ESCALA.color('mn',v,.2),proyeccion,valorToma};
 // para el diagrama km–tiempo (hovmoller.js; window.hovmoller es el elemento #hovmoller)
-window.mapaRio={par:()=>PAR,paso:()=>step,datos:()=>data,puntos:points,tono:v=>tone(v),valor:(h,km)=>mnAt({h},km),ir:i=>go(i),estado:()=>({vista,punto:current,paso:step}),restaura:e=>{cambiarVista(e.vista,e.punto,false);go(e.paso)},unidad:()=>par().unidad,mediciones:()=>D.mediciones};
+window.mapaRio={
+ elegirKm:k=>{cambiarVista('todo');seleccionarKm(k)},
+ compartir:()=>({zona:vista,punto:vista==='red'?canal.codigo:current,
+   km:libre?+libre.km.toFixed(5):vista==='mar'?R.sol.mar:vista==='red'&&las(canal)?R.sol.km:null,
+   fecha:data[step].t,agua:PAR}),
+ abrir:({zona,punto,km,fecha})=>{
+   const c=canalPorId.get(punto);
+   if(zona==='red'&&c){canal=c;cambiarVista('red')}
+   else if(zona==='mar')cambiarVista('mar','MAR');
+   else if(Object.hasOwn(vistas,zona)){
+     const elegido=paradas.find(p=>p.id===punto&&contiene(p,vistas[zona]));
+     cambiarVista(zona,elegido?.id);
+     if(punto==='libre'&&Number.isFinite(km))seleccionarKm(km)
+   }
+   if((vista==='mar'||(vista==='red'&&las(canal)))&&Number.isFinite(km)){
+     const campo=vista==='mar'?'mar':'km',el=$('[data-ruta='+campo+']');
+     if(Array.from(el?.options||[]).some(o=>o.value===String(km)))controlRuta(campo,km)
+   }
+   const i=data.findIndex(r=>r.t===fecha);if(i>=0)go(i)
+ },
+ par:()=>PAR,paso:()=>step,datos:()=>data,puntos:points,tono:v=>tone(v),valor:(h,km)=>mnAt({h},km),ir:i=>go(i),estado:()=>({vista,punto:current,paso:step}),restaura:e=>{cambiarVista(e.vista,e.punto,false);go(e.paso)},unidad:()=>par().unidad,mediciones:()=>D.mediciones};
 
 // Cambiar de parámetro rehace lo que depende de los valores: la serie, los máximos de cada punto
 // (en pH, el mínimo medido), los trazos del mapa y la leyenda. La geometría,
@@ -873,6 +894,7 @@ function paint(){
  node(compass,'text',{x:22+len/2,y:1,class:'map-label compass','text-anchor':'middle'}).text(nf(km,km<1?1:0)+' km');
  drawWater();
  window.GW.map(svg,r=>project(base(r)),W,H,vista==='mar',PAR,avoid);
+ window.Cercania?.marcar(svg,p=>project(base(p)),vista,vista==='red'?canal.codigo:null);
  if(!origenVista)origenVista=[X,Y];
  const enInicio=Math.abs(zoom-inicioVista)<.001&&Math.hypot(X-origenVista[0],Y-origenVista[1])<2;
  $('#toda-cuenca').hidden=vista==='todo'&&enInicio;
@@ -1371,6 +1393,16 @@ function stageReadout(){
  $('#mn-rango').textContent=conRango()?tr('Rango probable, con el error del modelo','Likely range, including model error','Faixa provável, com o erro do modelo')+' · '+fmtLocal(mnAt(data[step],km,'p05'))+' – '+fmtV(mnAt(data[step],km,'p95')):'';
  if(conRango()&&fmtLocal(mnAt(data[step],km,'p05'))===fmtLocal(mnAt(data[step],km,'p95')))$('#mn-rango').textContent=tr('El rango probable se reduce a un solo valor con este redondeo.','The likely range rounds to one value.','A faixa provável resulta em um valor após o arredondamento.');
  if(early&&PAR!=='ph')$('#mn-rango').textContent=tr('Valor inicial del modelo, antes del primer derrame.','Initial model value, before the spill.','Valor inicial do modelo, antes do derramamento.');
+ // En el Maipo el cobre del modelo no calza con las mediciones que no se usaron en la calibración (#144); el
+ // manganeso sí. Cifras de data/contraste_terceros_abajo.json (scripts/contraste/terceros_abajo.py).
+ const cuMaipo=D.contraste_terceros?.vigente?.resumen?.maipo?.cu,mnMaipo=D.contraste_terceros?.vigente?.resumen?.maipo?.mn,aviso=$('#aviso-modelo');
+ aviso.hidden=!(cuMaipo&&mnMaipo&&PAR==='cu'&&km>=KM_MAIPO&&!early);
+ if(!aviso.hidden){
+  const v=fmtLocal(Math.round(cuMaipo.modelo_sobre_medido)),a=cuMaipo.dentro,n=cuMaipo.n,am=mnMaipo.dentro,nm=mnMaipo.n;
+  aviso.innerHTML=tr(`<b>El cobre del modelo no calza en el Maipo.</b> Frente a ${n} mediciones de la DGA, la PUCV y la UPLA que no entraron en la calibración, da en promedio unas ${v} veces más cobre, y solo ${a} quedan dentro del rango. Lo medido muestra un pulso más bajo y más largo. El manganeso sí calza: ${am} de ${nm} dentro.`,
+   `<b>The model copper does not match in the Maipo.</b> Against ${n} measurements by DGA, PUCV and UPLA that did not enter the calibration, it gives on average about ${v} times more copper, and only ${a} fall within the range. The measurements show a lower and longer pulse. Manganese does match: ${am} of ${nm} within.`,
+   `<b>O cobre do modelo não confere no Maipo.</b> Frente a ${n} medições da DGA, da PUCV e da UPLA que não entraram na calibração, dá em média cerca de ${v} vezes mais cobre, e só ${a} ficam dentro da faixa. O medido mostra um pulso mais baixo e mais longo. O manganês confere: ${am} de ${nm} dentro.`);
+ }
  const ev=datoQ(date), source=ev===horasDescarga[0];
  let msg,lectura='';
  if(early){

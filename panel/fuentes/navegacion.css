@@ -4,7 +4,16 @@ html,body,body .lb{background:var(--mc-bg);--papel:var(--mc-bg);--linea:var(--mc
 body .lb{font-size:1rem}
 body .lb :where(button,a,summary,select){touch-action:manipulation}
 body .lb :focus-visible{outline:3px solid #319fb0;outline-offset:3px}
-#cabecera{padding-inline:var(--edge);gap:16px;height:68px;border-bottom:1px solid var(--mc-hair);z-index:20;background:white}
+/* La barra permanece en el flujo. El navegador reserva su altura para anclas, foco y scrollIntoView. */
+html{--mc-alto-barra:68px;scroll-padding-top:calc(var(--mc-alto-barra) + 8px)}
+#cabecera{position:sticky;top:0;padding-inline:var(--edge);gap:16px;height:var(--mc-alto-barra);border-bottom:1px solid var(--mc-hair);z-index:20;background:white;box-shadow:0 3px 10px #092e4010}
+html.no-scroll{scroll-padding-top:0}
+html.no-scroll #cabecera{visibility:hidden}
+/* El margen antiguo de algunos destinos ya se incluye en la reserva global. */
+#contenido :is(#explore,.met-part,.met-results,.met-results .lb-sub,#registros .rg-caso,.red-cuerpo,#cl-results,#cl-national .cl-map,#cl-player,#mapocho-fauna .fa-tools,#mapocho-fauna .fa-detail){scroll-margin-top:0}
+@media(min-width:876px){
+ #cabecera #principal .mc-menu{max-height:calc(100svh - var(--mc-alto-barra) - 16px);overflow-y:auto;overscroll-behavior:contain}
+}
 #cabecera .brand img{width:auto;height:45px;max-height:none;max-width:159px;object-fit:contain}
 #cabecera #principal{align-items:center;height:100%;gap:5px;overflow:visible;margin:0 auto;flex:0 1 auto}
 #principal .mc-group{position:relative}
@@ -25,7 +34,7 @@ body .lb :focus-visible{outline:3px solid #319fb0;outline-offset:3px}
 #cabecera #csv{color:white;background:var(--mc-primary);padding:9px 15px;width:auto;gap:8px;font-weight:660}
 #cabecera #csv span{display:block}
 #cabecera #csv:hover,#cabecera #csv[aria-expanded=true]{background:#054e51}
-#cabecera #exports{width:min(390px,calc(100vw - 24px));max-height:min(78svh,760px);border-radius:15px;padding:12px 15px;overflow:auto;overscroll-behavior:contain;box-shadow:0 8px 40px #092c3d29;display:block}
+#cabecera #exports{width:min(390px,calc(100vw - 24px));max-height:min(78svh,760px,calc(100svh - var(--mc-alto-barra) - 16px));border-radius:15px;padding:12px 15px;overflow:auto;overscroll-behavior:contain;box-shadow:0 8px 40px #092c3d29;display:block}
 #cabecera #exports>strong{font-size:1.06rem;color:var(--mc-deep);padding:5px 7px 12px}
 #exports .mc-download{border-top:1px solid var(--mc-hair);padding:0;margin:0;background:white;border-radius:0}
 #exports .mc-download summary{display:flex;align-items:center;justify-content:space-between;list-style:none;cursor:pointer;padding:12px 7px;gap:12px}
@@ -218,7 +227,7 @@ body .lb :focus-visible{outline:3px solid #319fb0;outline-offset:3px}
  #explore .mc-actions :is(.mc-when,#od-modos button){padding:9px 11px}
 }
 @media(min-width:1001px) and (max-height:825px){
- #cabecera{height:58px}
+ html{--mc-alto-barra:58px}
  #cabecera .brand img{height:40px}
  #explore:not(.expanded)>.vista-resumen{min-height:0;margin-bottom:14px;padding-block:16px 17px}
  #contenido #mapa-rio .headrow h1{font-size:1.6rem}
@@ -264,10 +273,11 @@ body .lb :focus-visible{outline:3px solid #319fb0;outline-offset:3px}
  #explore .cinta-mapa #santiago-mn:not([hidden]){flex:1 0 23%;max-width:28%}
 }
 @media(max-width:875px){
- #cabecera{height:60px;gap:14px}
+ html{--mc-alto-barra:60px}
+ #cabecera{gap:14px}
  #cabecera .idiomas{margin-left:auto}
  #cabecera #principal{display:none}
- #cabecera #principal.visible{display:flex;flex-direction:column;gap:4px;align-items:stretch;position:absolute;inset:100% 0 auto;background:#fff;padding:10px var(--edge) 14px;max-height:calc(100svh - 70px);height:auto;overflow:auto;border-bottom:1px solid #c9dde0}
+ #cabecera #principal.visible{display:flex;flex-direction:column;gap:4px;align-items:stretch;position:absolute;inset:100% 0 auto;background:#fff;padding:10px var(--edge) 14px;max-height:calc(100svh - var(--mc-alto-barra) - 8px);height:auto;overflow:auto;overscroll-behavior:contain;border-bottom:1px solid #c9dde0}
  #cabecera #principal :is(.mc-trigger,.lb-tab){justify-content:flex-start;gap:12px;width:100%;padding:10px 12px;font-size:.95rem;min-height:44px}
  #cabecera #principal>.mc-group>.mc-trigger>.ico:first-child{display:block}
  #cabecera #principal>.mc-group>.mc-trigger>.ico:last-child{margin-left:auto}
@@ -311,7 +321,8 @@ body .lb :focus-visible{outline:3px solid #319fb0;outline-offset:3px}
 }
 @media(max-width:690px){
  :root{--edge:12px;--gutter:12px}
- #cabecera{gap:10px;height:56px}
+ html{--mc-alto-barra:56px}
+ #cabecera{gap:10px}
  #cabecera .brand img{height:37px;width:109px}
  #cabecera .idiomas{margin-right:2px}
  #cabecera #exports{right:-50px}

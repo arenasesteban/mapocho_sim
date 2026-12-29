@@ -10,6 +10,7 @@ with sync_playwright() as pw:
     p.on('pageerror',lambda e:errores.append(str(e)[:220]))
     p.set_default_timeout(8000)
     p.goto(archivo.as_uri(),wait_until='load',timeout=90000)
+    p.context.set_offline(True)
     p.wait_for_timeout(520)
     def snap(n):
         if os.environ.get('CAPTURAS'):
@@ -30,6 +31,10 @@ with sync_playwright() as pw:
         p.set_viewport_size(dict(width=w,height=h))
         p.wait_for_timeout(230)
         prueba_ancho()
+        # Al llegar al pie, la navegación sigue visible y puede recibir clics.
+        p.evaluate('window.scrollTo(0,document.body.scrollHeight)')
+        assert p.evaluate("scrollY > 0 && document.querySelector('#cabecera').getBoundingClientRect().top === 0 && !!document.elementFromPoint(24,20).closest('#cabecera')"),w
+        p.evaluate('window.scrollTo(0,0)')
         for q in ('#ux-area','#par-vista'):
             p.locator(q).focus()
             ok=p.eval_on_selector(q,"""q=>{const r=q.getBoundingClientRect(),l=q.parentElement.getBoundingClientRect();
@@ -52,11 +57,17 @@ with sync_playwright() as pw:
         click('#explore .at-fondo')
         p.keyboard.press("Escape")
         assert p.locator('#explore .at-opciones').is_hidden()
+        click('#expand')
+        assert p.locator('#cabecera').is_hidden()
+        p.keyboard.press('Escape')
+        assert p.locator('#cabecera').is_visible()
+        assert p.evaluate("document.activeElement.id==='expand'")
         click('.at-parte')
         assert '0,582' in p.locator('.at-medida').inner_text().replace('.',',')
         click('.at-crono')
         assert p.locator('#datos-crono').is_visible()
         p.wait_for_timeout(170)
+        assert p.locator('#datos-crono').bounding_box()['y'] >= p.locator('#cabecera').bounding_box()['height']
         txt=p.locator('#datos-crono').inner_text()
         print('crono',txt[-240:].replace('\n',' '),flush=True)
         assert '0,582' in txt.replace('.',',') or '0.582' in txt
@@ -69,6 +80,13 @@ with sync_playwright() as pw:
         assert p.locator('.fa-grid button').count()==9
         assert p.locator('.fa-list button').count() == 8
         assert p.locator('.fa-detail h3').inner_text()=='Trucha café'
+        assert p.locator('.fa-list .fc-mini').count()==8
+        click('.fa-detail .fc-abrir')
+        p.locator('.fc-visor img').evaluate('(img)=>img.decode()')
+        assert p.locator('.fc-visor img').evaluate('img=>img.naturalWidth>0')
+        p.keyboard.press('Escape')
+        assert not p.locator('.fc-visor').is_visible()
+        assert p.evaluate("document.activeElement.matches('.fa-detail .fc-abrir')")
         click('[data-fgroup=fish]')
         p.locator('.fa-tools input').fill('arcoiris')
         assert 'Oncorhynchus mykiss' in p.locator('.fa-detail').inner_text()
@@ -91,6 +109,33 @@ with sync_playwright() as pw:
             assert all(row['url'].startswith(('https://','http://')) and row['sector'] for row in filas)
             print('CSV',len(filas),'referencias y',len({row['taxon'] for row in filas}),'taxones',flush=True)
             assert len({row['taxon'] for row in filas})==int(p.locator('.fa-total').inner_text().split()[-1])
+            cantidad=p.evaluate("""async () => {
+                const f=document.querySelector('#mapocho-fauna'),urls=new Set();
+                if(window.BIO.taxa.some(t=>!window.FotosCuenca.mini(t.n)))throw Error('Falta una miniatura en las pestañas de biodiversidad');
+                do {
+                    const ids=[...f.querySelectorAll('[data-find]')].map(b=>b.dataset.find);
+                    for(const id of ids){
+                        f.querySelector('[data-find="'+id+'"]').click();
+                        const img=f.querySelector('.fa-detail .fc-imagen');
+                        if(!img||f.querySelectorAll('.fa-detail .fc-autor a').length!==2||urls.has(img.src))throw Error('Revisar imagen '+id);
+                        urls.add(img.src);
+                    }
+                    if(f.querySelector('.fa-next').disabled)break;
+                    f.querySelector('.fa-next').click();
+                }while(urls.size<10000);
+                const srcs=Array.from(urls);
+                for(let i=0;i<srcs.length;i+=12)await Promise.all(srcs.slice(i,i+12).map(async url=>{
+                    const img=new Image();img.src=url;await img.decode();if(!img.naturalWidth)throw Error(url)
+                }));
+                f.querySelector('.fa-reset').click();
+                return urls.size;
+            }""")
+            assert cantidad==len({row['taxon'] for row in filas})
+            print(cantidad,'imágenes verificadas sin conexión',flush=True)
+            for tab in ['af-vida','af-mar','af-plantas']:
+                click('[data-sub='+tab+']')
+                p.locator('#'+tab+' .fc-figura img').first.evaluate('(img)=>img.decode()')
+            click('[data-sub=af-guia]')
         click('[data-go-cases]')
         assert p.locator('#registros-blq').is_visible()
         p.evaluate("window.panelNavigate('simulador')")

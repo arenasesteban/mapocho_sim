@@ -98,6 +98,7 @@
   // Capa de lectura: busca el punto más cercano en x y muestra el tooltip con una línea guía
   function hover(f, x, pts) {
     pts = pts.slice().sort((a, b) => a.x - b.x);
+    window.lecturaGrafico?.(f,pts);
     const hl = f.g.append('line').attr('class', 'lb-hair').attr('y1', 0).attr('y2', f.h).attr('hidden', '');
     const bis = d3.bisector((d) => d.x).center;
     f.g.append('rect').attr('width', f.w).attr('height', f.h).attr('fill', 'transparent')
@@ -253,7 +254,7 @@
     if(conTeclado)$('#csv').focus({preventScroll:true});
   });
   window.panelNavigate=openPage;
-  const hash=()=>decodeURIComponent(location.hash.slice(1));
+  const hash=()=>location.hash.slice(1).split('?')[0];
   if(location.hash) openPage(hash(),false);
   addEventListener('popstate',()=>openPage(hash(),false));
   let before=null,pliegues=[];

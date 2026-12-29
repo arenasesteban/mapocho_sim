@@ -1,7 +1,7 @@
 <!doctype html><html lang="es-CL"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffffff">
-<meta name="version" content="2026.12.29.3"><title>Derrame de Los Bronces en el río Mapocho · DIINF USACH · v2026.12.29.3</title>
+<meta name="version" content="2026.12.29.4"><title>Derrame de Los Bronces en el río Mapocho · DIINF USACH · v2026.12.29.4</title>
 <meta name="author" content="Miguel Cárcamo Vásquez y Manuel Villalobos Cid">
 <meta name="description" content="Mapa, mediciones y simulación de la calidad del agua del río Mapocho tras el derrame de Los Bronces. Departamento de Ingeniería Informática, Universidad de Santiago de Chile.">
 <meta property="og:title" content="Derrame de Los Bronces en el río Mapocho">
@@ -13,6 +13,12 @@
 <link rel="stylesheet" href="interfaz.css">
 <link rel="stylesheet" href="ecologia.css">
 <link rel="stylesheet" href="observaciones.css"><link rel="stylesheet" href="pozos.css"><link rel="stylesheet" href="chile.css"><link rel="stylesheet" href="portada.css"><link rel="stylesheet" href="otros.css"><link rel="stylesheet" href="lectura.css"><link rel="stylesheet" href="navegacion.css"><link rel="stylesheet" href="atlas.css">
+<link rel="stylesheet" href="imagenes.css">
+<link rel="stylesheet" href="cercania.css">
+<link rel="stylesheet" href="relato.css">
+<link rel="stylesheet" href="grilla.css">
+<link rel="stylesheet" href="lectura-accesible.css">
+<link rel="stylesheet" href="accesos.css">
 </head><body><div id="dash-root"><svg class="lb-icons" aria-hidden="true"><defs>
 <symbol id="ic-gota" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4.2 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0C6.5 10 9 7.2 12 3z"/><path d="M9.5 13.5a2.5 2.5 0 0 0 2.5 2.5"/></symbol>
 <symbol id="ic-tanque" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 12.5c2 0 2 1.6 4 1.6s2-1.6 4-1.6 2 1.6 4 1.6 2-1.6 4-1.6"/></symbol>
@@ -47,7 +53,7 @@
       <div class="menu-grupo" role="group" aria-label="Canales y riego"><em>Canales y riego</em><button data-csv="directorio_canales">Directorio de canales y ramales <span>CSV</span></button><button data-csv="red_riego">Bocatomas del recorrido <span>CSV</span></button><button data-csv="red_mn">Mn en el río por captación <span>CSV</span></button><button data-csv="escenario_canal">Simulación del canal <span>CSV</span></button><button data-csv="viajes_riego">Escenario de riego <span>CSV</span></button><button data-csv="canal_trazado">Canal de las Mercedes <span>CSV</span></button><button data-csv="agricultura">Superficie agrícola <span>CSV</span></button></div>
       <div class="menu-grupo" role="group" aria-label="Desembocadura y mar"><em>Desembocadura y mar</em><button data-csv="desembocadura">Desembocadura del Maipo <span>CSV</span></button><button data-csv="balance_litoral">Balance horario del océano <span>CSV</span></button><button data-csv="escenario_mar">Mezcla a velocidad constante <span>CSV</span></button><button data-csv="oceano">Escenarios de mezcla <span>CSV</span></button></div>
       <div class="menu-grupo" role="group" aria-label="Archivo completo"><em>Archivo completo</em><button data-csv="todo">Todos los datos <span>JSON</span></button></div>
-      <p class="menu-cita"><b>Cómo citar</b> <span translate="no">Cárcamo Vásquez, M. y Villalobos Cid, M. (2026). Derrame de Los Bronces en el río Mapocho, versión 2026.12.29.3. DIINF, Universidad de Santiago de Chile.</span> El código tiene licencia GPL 3.0. Cada dato conserva la licencia de su fuente.</p>
+      <p class="menu-cita"><b>Cómo citar</b> <span translate="no">Cárcamo Vásquez, M. y Villalobos Cid, M. (2026). Derrame de Los Bronces en el río Mapocho, versión 2026.12.29.4. DIINF, Universidad de Santiago de Chile.</span> El código tiene licencia GPL 3.0. Cada dato conserva la licencia de su fuente.</p>
     </div>
   </div>
   <button id="opennav" aria-controls="principal" aria-label="Abrir secciones" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#ic-menu"/></svg></button>
@@ -156,7 +162,7 @@
       <div class="pt-data" id="ficha-rio">
         <div class="metric-label"><span>Manganeso estimado</span><button aria-label="Acerca de la simulación" data-info="simulacion"><svg class="ico" aria-hidden="true"><use href="#ic-info"/></svg></button></div>
         <div class="metric"><strong id="mn">—</strong> <i id="mn-unidad">mg/L</i><span id="metric-when"></span></div>
-        <div id="point-change" translate="no"></div><p id="mn-rango" translate="no"></p>
+        <div id="point-change" translate="no"></div><p id="mn-rango" translate="no"></p><p id="aviso-modelo" translate="no" hidden></p>
         <div id="riesgo-mn"><b></b><small id="ficha-ref">Referencia para riego · 0,20 mg/L</small><small id="mn-previo" hidden></small></div><p class="evolucion">Concentración de manganeso a lo largo del tiempo</p><div id="mini" aria-label="Serie temporal de manganeso simulado"></div>
       </div>
       <div class="pt-bottom">
@@ -261,6 +267,7 @@
   <h2>Calidad del agua antes y durante el derrame</h2>
   <p class="lb-intro">Anglo American entregó a la Superintendencia del Medio Ambiente (SMA) los análisis de las muestras de agua que tomó en 2026. Las últimas son del {{sma_ult_dia}} de diciembre. La fecha de la última medición varía según la estación y la sustancia.</p><p class="aviso-uso"><b>Junta Molina · manganeso total</b> · {{jm_ult1_dia}} · {{jm_ult1_mn:2}} mg/L → {{jm_ult2_dia}} · {{jm_ult2_mn:2}} mg/L → {{jm_ult3_dia}} · {{jm_ult3_mn:2}} mg/L. <span>Son muestras puntuales. La última equivale a {{jm_ult_veces:1}} veces la mediana de las {{jm_prev_n}} muestras del 1 de enero al 24 de noviembre ({{jm_prev_med:2}} mg/L).</span></p>
 
+<div class="lb-blq" translate="no" id="grilla-mediciones"></div>
 <div class="gw-update" translate="no" id="gw-waternews"></div><div id="ph-revision" class="lab-nuevo" translate="no" hidden></div>
 <div id="lab-extra" translate="no" class="lab-nuevo"></div>
 <div class="lb-blq" id="datos-dga">
@@ -922,7 +929,7 @@
 </main>
 <footer class="lb-foot"><button class="backhome" data-go="mapa-rio">↑ Volver al resumen</button>
 <div class="creditos-principales"><div class="firma-pie"><svg class="ico" aria-hidden="true"><use href="#ic-libro"/></svg><div><span>Autores</span><strong>Miguel Cárcamo Vásquez y Manuel Villalobos Cid</strong><p>Departamento de Ingeniería Informática, Universidad de Santiago de Chile</p><p class="correos-pie" translate="no"><a href="mailto:miguel.carcamo@usach.cl">miguel.carcamo@usach.cl</a> · <a href="mailto:manuel.villalobos@usach.cl">manuel.villalobos@usach.cl</a></p></div></div></div>
-<p id="nota-idioma" translate="no" hidden></p><div class="app-build" id="version-aplicacion"><strong><span>Versión</span> <span translate="no">2026.12.29.3</span></strong> <time translate="no" datetime="2026-12-29T16:10:00-03:00">29/12/2026 · 16:10 · Santiago (UTC−3)</time></div></footer>
+<p id="nota-idioma" translate="no" hidden></p><div class="app-build" id="version-aplicacion"><strong><span>Versión</span> <span translate="no">2026.12.29.4</span></strong> <time translate="no" datetime="2026-12-29T17:40:00-03:00">29/12/2026 · 17:40 · Santiago (UTC−3)</time></div></footer>
 </div>
 <script src="d3.min.js"></script>
 <script src="escala.js"></script>
@@ -954,6 +961,7 @@
 <script src="simulador.js"></script>
 <script src="idiomas.js"></script>
 <script src="inventario.js"></script>
+<script src="imagenes.js"></script>
 <script src="actualizacion.js"></script>
 <script src="metodo.js"></script>
 <script src="registros.js"></script><script src="ecologia.js"></script><script src="validacion.js"></script><script src="terceros.js"></script><script src="vecinos.js"></script><script src="chile-datos.js"></script><script src="salidas.js"></script><script src="desembocadura.js"></script><script src="chile.js"></script><script src="otros.js"></script><script src="portada.js"></script><script src="navegacion.js"></script>
@@ -961,5 +969,10 @@
 </div>
 <script src="atlas.js"></script>
 <script src="guia.js"></script>
+<script src="grilla.js"></script>
+<script src="cercania.js"></script>
+<script src="relato.js"></script>
+<script src="lectura-accesible.js"></script>
+<script src="accesos.js"></script>
 </body>
 </html>

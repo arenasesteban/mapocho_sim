@@ -1,6 +1,6 @@
 # Guía de campo del Mapocho y el Maipo
 
-La guía reúne registros históricos y antecedentes bibliográficos. Las fichas pueden corresponder a especies, subespecies, familias, grupos o morfotipos. Los conteos se refieren a fichas y no permiten inferir la cantidad actual de especies, el tamaño de sus poblaciones ni el efecto del derrame. Las ilustraciones de grupos y de trucha café se generaron para esta guía y no son imágenes de los muestreos.
+La guía reúne registros históricos y antecedentes bibliográficos. Las fichas pueden corresponder a especies, subespecies, familias, grupos o morfotipos. Los conteos se refieren a fichas y no permiten inferir la cantidad actual de especies, el tamaño de sus poblaciones ni el efecto del derrame. Las nueve ilustraciones que identifican los grupos se generaron para esta guía. Las imágenes individuales proceden de las fuentes acreditadas en cada ficha. Solo los documentos enlazados permiten establecer qué se observó en cada sitio.
 
 ## Datos y criterios
 
@@ -15,6 +15,14 @@ El inventario original se mantiene en `inventario.csv` y `referencias.csv`. El a
 | C | Costa y mar |
 
 La aplicación combina las fuentes por nombre científico y los alias del inventario. Se conserva la localidad al deduplicar una página citada por ambas bases. La búsqueda por sector trabaja sobre la referencia individual y respeta el corte geográfico al exportar. Un registro regional o una cita bibliográfica tienen un alcance distinto de la captura de un ejemplar en una estación. La guía incluye referencias de la costa cercana al estuario y de sectores que quedan aguas arriba del recorrido simulado.
+
+## Imágenes de las fichas
+
+Las 672 fichas disponen de imágenes distintas. En 504 coincide el nombre científico y en 11 se enlaza la referencia de nomenclatura. Otras 157 llevan la marca «Ejemplo del grupo» con el nombre del organismo ilustrado. Algunos inventarios identificaron solo la familia, el género o un morfotipo. En otros casos se muestra un organismo emparentado por falta de una imagen específica con permiso de reutilización. No se debe atribuir esa especie a la estación de la ficha.
+
+En `creditos.json`, cada `nombre` corresponde a la ficha, `taxon` identifica la imagen y `fuente`, `autor`, `licencia`, `condiciones` y `origen` documentan la procedencia. Los archivos WebP están en `imagenes/lote-*.zip`. Se ajustaron la orientación, el tamaño y la compresión. Cada archivo conserva la licencia de la fuente, incluidas las condiciones de atribución y de compartir igual cuando corresponde. El generador valida que los archivos sean únicos e incorpora los recursos al HTML para usarlos sin conexión. Las 72 micrografías de diatomeas proceden de [DIATLAS](https://doi.org/10.5281/zenodo.16260887).
+
+La búsqueda conserva las referencias al combinar dos duplicados por grafía en Rhyephenes humeralis y Sarconesiopsis magellanica.
 
 ## Truchas
 

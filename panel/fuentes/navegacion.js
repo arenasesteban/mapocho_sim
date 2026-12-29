@@ -176,7 +176,7 @@ function fold(target,title){
  const n=$(target);if(!n)return;
  const d=mk('details','fila-mas mc-fold');n.before(d);
  mk('summary','',d,title);mk('div','detalle-interior',d).append(n);
- if(location.hash&&n.contains(document.getElementById(decodeURIComponent(location.hash.slice(1)))))d.open=true;
+ if(location.hash&&n.contains(document.getElementById(location.hash.slice(1).split('?')[0])))d.open=true;
 }
 fold('#gw-waternews','Aguas subterráneas');
 fold('#datos-terceros','Mediciones de otras instituciones');

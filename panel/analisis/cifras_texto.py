@@ -417,3 +417,46 @@ def _metodo(db: dict, E: dict, fila, hechas: list[dict]) -> None:
     fila("cuph_r2", float(1 - np.sum(res ** 2) / np.sum((y - y.mean()) ** 2)), "R² del borde")
     fila("cuph_bajo5", 100 * float(np.median(y[x < 5])), "mediana de Cu disuelto con pH bajo 5", "%")
     fila("cuph_5_65", 100 * float(np.median(y[(x >= 5) & (x < 6.5)])), "mediana de Cu disuelto con pH entre 5 y 6,5", "%")
+
+
+# Historial de la página, separado de la versión de la biblioteca (#80, #151).
+# Se guardan únicamente los cuantiles finales de cada publicación. Los experimentos
+# intermedios no incluyen necesariamente los ajustes posteriores al muestreo.
+def _masas_publicadas(calibracion: dict) -> dict:
+    mar = calibracion["mar"]
+    campos = (("mn_desc", "mn", "kg_descargado"), ("mn_mar", "mn", "kg_mar"), ("cu_mar", "cu", "kg_mar"))
+    masas = {}
+    for nombre, especie, campo in campos:
+        q = mar[especie][campo]
+        valores = [q[p] for p in ("p05", "p50", "p95")]
+        if not all(math.isfinite(x) and x >= 0 for x in valores) or valores != sorted(valores):
+            raise ValueError(f"Cuantiles inválidos para {nombre}")
+        masas[nombre] = valores
+    return masas
+
+
+def historial_publicado() -> list[dict]:
+    """Masas acumuladas en toneladas y cambio de la mediana respecto al corte anterior.
+
+    Funciona sin red ni historial Git en una descarga del código o en GitHub Pages.
+    Si el cálculo local difiere de la última publicación se identifica por separado.
+    """
+    import json
+    from pathlib import Path
+
+    carpeta = Path(__file__).resolve().parent
+    archivo = carpeta / "data/historial_publicado.json"
+    versiones = json.loads(archivo.read_text(encoding="utf-8"))
+    actual = json.loads((carpeta.parents[1] / "data/calibracion.json").read_text(encoding="utf-8"))
+    masas = _masas_publicadas(actual)
+    if versiones[-1]["kg"] != masas:
+        versiones.append(dict(fecha=None, commit=None, serie="local", kg=masas))
+    resultado = []
+    for version in versiones:
+        fila = {k: version[k] for k in ("fecha", "commit", "serie")}
+        for nombre, q in version["kg"].items():
+            lo, valor, hi = (x / 1000 for x in q)
+            cambio = valor - resultado[-1][nombre]["valor"] if resultado else None
+            fila[nombre] = dict(valor=valor, lo=lo, hi=hi, unidad="t", cambio=cambio)
+        resultado.append(fila)
+    return resultado

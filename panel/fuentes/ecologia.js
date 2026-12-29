@@ -490,13 +490,14 @@ function profile(q,st){
   return `<div class="ec-loc"><span>${place(o.idx)}</span><b><i style="background:${c}"></i>${reading(o,chem)}</b><small>${times(o,chem)}</small></div>`
  }).join('');
  const note=q.s.includes('bay')?t('Registro del sector de San Antonio, sin ubicación en una playa específica.','San Antonio area record, not tied to a specific beach.','Registro da região de San Antonio, sem uma praia específica.'):q.z.includes('R')&&!q.p.length?t('El registro del Mapocho no identifica una de las nueve estaciones.','The Mapocho record is not tied to one of the nine sites.','O registro no Mapocho não indica uma das nove estações.'):'';
- return `<div class="ec-profile" style="--accent:${colors[q.g]}"><div class="ec-info"><div class="ec-title">${icon(q)}<div><strong>${q.c||q.n}</strong><em>${q.c?q.n:groups()[q.g]}${q.order?' · '+q.order:''}</em></div></div>
+ return `<div class="ec-profile" style="--accent:${colors[q.g]}">${window.FotosCuenca.figura(q.n)}<div class="ec-info"><div class="ec-title"><div><strong>${q.c||q.n}</strong><em>${q.c?q.n:groups()[q.g]}${q.order?' · '+q.order:''}</em></div></div>
  ${verdict(q,cols)}<p>${pathway(q)}</p>${window.Registros?.ficha(q.n)||''}${documentados(q)}<div class="ec-refs">${q.s.map(s=>link(refs[s])).join(' ')+(q.n==='Perumytilus purpuratus'?link(pubs[4]):'')}</div></div>
  <div class="ec-water"><b>${chem==='ph'?t('pH mínimo y máximo medidos','Measured pH minimum and maximum','pH mínimo e máximo medidos'):(cols[0]?.idx===10&&chem==='mn'?t('Manganeso disuelto','Dissolved manganese','Manganês dissolvido'):labName(chem))+' · '+t('máximo horario simulado','modeled hourly peak','máximo horário simulado')}</b>
  ${lines||(chem==='ph'?'<div class="ec-loc"><b>—</b></div>':'')}<small>${note} ${cols.some(o=>o.idx===9)?t('La cifra corresponde al río antes de mezclarse con el mar.','The Maipo freshwater inflow is a reference for the wetland.','No estuário, usa-se como referência o fluxo de água doce do Maipo.'):''} ${q.locality?t('Sin estimación local para Las Cruces.','No site estimate for Las Cruces.','Sem estimativa local para Las Cruces.'):cols.some(o=>o.idx===10)&&chem==='mn'?t('Es el máximo de la zona marina, sin asignarlo a una playa.','This is the marine area peak, not a beach value.','É o máximo de toda a área marinha, sem atribuição a uma praia.'):''}</small></div></div>${allPeaks(chosenPeak(cols))}`
 }
 
-const menus={};
+const menus={},galerias={};
+window.FichasAgua={vista:id=>galerias[id]?.vista(),abrir:(id,p)=>galerias[id]?.abrir(p)};
 function gallery(id,mode){
  const root=$('#'+id), local=mode==='river', plant=mode==='plants';
  const st=menus[id]??={zone:local||plant?'R':'C',group:'',site:'',page:0,query:'',selected:plant?'Salix humboldtiana':local?'Trichomycterus areolatus':'Calidris alba'};
@@ -536,7 +537,7 @@ const riverFilter=st.zone==='R'||st.zone==='X';at('site-wrap').hidden=!riverFilt
    const assessment=waterEvidence(v,peak);const tag=v.z.split('').map(x=>opts[x]).join(' · ');
    const where=v.locality?'Las Cruces':peak?place(peak.idx):chem==='ph'?'pH':t('Sin punto preciso','No precise site','Sem local preciso');
    return `<button type="button" class="bi-c ec-card" style="--accent:${colors[v.g]}" data-spec="${taxa.indexOf(v)}" aria-pressed="${v===q}" title="${tag}">
-   ${icon(v)}<strong>${v.c||v.n}</strong><em>${v.c?v.n:v.order||gs[v.g]}</em>
+   ${window.FotosCuenca.mini(v.n)||icon(v)}<strong>${v.c||v.n}</strong><em>${v.c?v.n:v.order||gs[v.g]}</em>
    <div class="answer-bio"><span class="bio-chip ${assessment.key}">${assessment.label}</span><small>${assessment.short}</small></div>
    <div class="water-bio">${where}<b>${peak?(chem==='ph'?'pH ':'')+reading(peak,chem):chem==='ph'?'—':t('Sin valor local','No local value','Sem valor local')}</b>${peak&&chem!=='ph'?'<small>'+stamp(peak.maxAt)+'</small>':''}</div></button>`
   }).join('');
@@ -550,6 +551,20 @@ const riverFilter=st.zone==='R'||st.zone==='X';at('site-wrap').hidden=!riverFilt
    window.bajarCSV('especies_'+(plant?'plantas':local?'rio':'costa')+'_'+chem+'_'+st.zone+'_maximos',filas.map(r=>Object.fromEntries(r.map((x,i)=>[cols[i],x]))),cols)
   };
  }
+ galerias[id]={
+   vista:()=>({especie:st.selected,sector:st.zone,estacion:st.site,grupo:st.group}),
+   abrir:({especie,sector,estacion,grupo})=>{
+     const q=all.find(v=>v.n===especie);
+     if(!q)return;
+     const zone=[sector,...regions].find(k=>regions.includes(k)&&match(q,k));
+     if(!zone)return;
+     const site=['R','X'].includes(zone)&&q.p.includes(+estacion)?String(+estacion):'';
+     const group=grupo===q.g?grupo:'';
+     const items=all.filter(v=>match(v,zone)&&(!site||v.p.includes(+site))&&(!group||v.g===group));
+     Object.assign(st,{zone,site,group,query:'',page:Math.floor(items.indexOf(q)/take),selected:q.n});
+     gallery(id,mode)
+   }
+ };
  const update=(values)=>{Object.assign(st,{page:0},values);paint()};
  at('area').onchange=e=>{at('site').value='';update({zone:e.target.value,site:'',group:''})};
  at('site').onchange=e=>update({site:e.target.value});
