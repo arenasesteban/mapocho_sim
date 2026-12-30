@@ -136,6 +136,8 @@ def main():
     ap.add_argument("--quimica", action="store_true", help="barrer la química aguas abajo (CO₂ y Cu según el pH)")
     ap.add_argument("--k-co2", default="0.1,0.5,2,5", help="valores de k_co2 (1/h) a barrer con --quimica")
     ap.add_argument("--k-cu", default="0.1,0.5,2", help="valores de k_cu (1/h) con --quimica; 0: solo escape de CO₂")
+    ap.add_argument("--tol-h", type=float, default=0.0,
+                    help="tolerancia de hora (#167): el residuo es el menor dentro de ±tol_h de la muestra")
     ap.add_argument("--dias-fuera", help="barridos ya corridos (json separados por comas): validación dejando un día fuera")
     a = ap.parse_args()
     if a.dias_fuera:
@@ -159,11 +161,14 @@ def main():
         y = y[:, :, 0, :]
         out = []
         for o in obs:
-            k, j = int(np.argmin(np.abs(t - horas(ev.t0, o["fecha"], o["hora"])))), nombres.index(o["punto"])
-            if o["especie"] == "ph":
-                out.append(float(ev.ph(y[k:k + 1, j:j + 1, :])[0, 0]) - o["medido"])   # diferencia, no cociente
-            else:
-                out.append(float(y[k, j, ESPECIES.index(o["especie"])]) / o["medido"])
+            th, j = horas(ev.t0, o["fecha"], o["hora"]), nombres.index(o["punto"])
+            ks = np.flatnonzero(np.abs(t - th) <= a.tol_h + 1e-9) if a.tol_h > 0 else [int(np.argmin(np.abs(t - th)))]
+            if o["especie"] == "ph":   # diferencia, no cociente
+                e = [float(ev.ph(y[k:k + 1, j:j + 1, :])[0, 0]) - o["medido"] for k in ks]
+                out.append(min(e, key=abs))
+            else:                      # el cociente más cercano a 1 dentro de la ventana (#167)
+                e = [float(y[k, j, ESPECIES.index(o["especie"])]) / o["medido"] for k in ks]
+                out.append(min(e, key=lambda q: abs(np.log10(max(q, 1e-12)))))
         return np.array(out)
 
     alfas, razones = (0.02, 0.05, 0.1, 0.2, 0.5, 1.0), (0.25, 0.5, 1.0, 2.0, 4.0)
@@ -204,7 +209,7 @@ def main():
                    key=lambda x: np.log10(x["factor"]["mn"]) ** 2 + np.log10(x["factor"]["cu"]) ** 2 + x["factor"].get("ph", 0) ** 2)
         for x in f[:3] if f else []:
             print(f"  {x['nombre']:34} " + "  ".join(f"{e} {v:.2f}" for e, v in x["factor"].items()))
-    out = dict(observaciones=obs, casos=filas, segundos=round(time.time() - t_ini))
+    out = dict(observaciones=obs, casos=filas, tol_h=a.tol_h, segundos=round(time.time() - t_ini))
     Path(a.salida).write_text(json.dumps(out, ensure_ascii=False, indent=1))
     print(f"listo en {out['segundos']} s -> {a.salida}")
 
