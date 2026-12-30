@@ -698,6 +698,22 @@ class Evento:
             k = p["k_cu_bajo"]
             tramos = [dict(t, decaimiento=dict(t.get("decaimiento", {}), cu=k),
                            decaimiento_fondo={**t.get("decaimiento_fondo", {}), "cu": k}) if bajo(t) else t for t in tramos]
+        # Almacenamiento temporal (#162): zona de agua lenta que intercambia con el cauce y alarga los pulsos. Dos grupos:
+        # sobre Los Almendros (tramos_fU, donde están las muestras de la SMA) y desde ahí al mar. Sin estos parámetros,
+        # el modelo queda como antes.
+        for grupo, es in (("arriba", lambda t: t["id"] in cfg["tramos_fU"]), ("abajo", lambda t: t["id"] not in cfg["tramos_fU"])):
+            # As_A común (`alm_As_A_<grupo>`: retención del agua) o por metal (`alm_As_A_mn_<grupo>`, `alm_As_A_cu_<grupo>`:
+            # sorción reversible en el lecho; el SO₄ pasa sin retención)
+            if f"alm_alfa_{grupo}" in p:
+                por_metal = {e: p[f"alm_As_A_{e}_{grupo}"] for e in ("mn", "cu") if f"alm_As_A_{e}_{grupo}" in p}
+                z = dict(alfa=p[f"alm_alfa_{grupo}"], As_A=por_metal or p[f"alm_As_A_{grupo}"])
+                tramos = [dict(t, almacenamiento=z) if es(t) else t for t in tramos]
+        # Química aguas abajo de Los Almendros (#162): escape del CO₂ en exceso (`k_co2_abajo`, 1/h) y Cu removido según
+        # el pH (`k_cu_ph_abajo`, 1/h; `ph50_cu_abajo`; `n_cu_abajo`, por omisión 2). Sin ellos, el modelo queda como antes.
+        if "k_co2_abajo" in p or "k_cu_ph_abajo" in p:
+            qz = dict(k_co2=p.get("k_co2_abajo", 0.0), k_cu=p.get("k_cu_ph_abajo", 0.0),
+                      ph50_cu=p.get("ph50_cu_abajo", 7.0), n_cu=p.get("n_cu_abajo", 2.0))
+            tramos = [dict(t, reaccion=qz) if t["id"] not in cfg["tramos_fU"] else t for t in tramos]
         m = dict(nodos={k: v for k, v in nodos.items() if k in usados}, tramos=tramos, aportes=aportes,
                  descarga=dict(nodo=cfg["nodo_descarga"],
                                Q_hid=q_hid, **({"Q_hid_t": qhid_t} if "escala_Q_LA" in p else {}),
@@ -707,6 +723,9 @@ class Evento:
                  dx=cfg["dx"], horas=cfg["horas"], salida_min=cfg["salida_min"], temperatura_c=cfg["temperatura_c"])
         if "frac_residual_abajo" in p and "residual_Q" in p and any(t["id"] == "sf-c" for t in m["tramos"]):
             self._residual_abajo(m, p)
+        if self.mineral and any("reaccion" in t for t in m["tramos"]):
+            r = self.razones_metales()       # el pH de las reacciones es el de Evento.ph, con la acidez mineral (#31)
+            m["quimica"] = dict(al=float(r["al"]), fe=float(r["fe"]))
         if lote:
             m["lote"] = lote
         return m
