@@ -410,12 +410,14 @@ class Red:
         masa0 = self.masa(c0d) + (self.masa(c0d, zona=True) if hay_alm else 0.0)
         # especies a transportar (m["especies"], nombres); las demás salen como NaN para que nadie las use por error
         activas = np.array([ESPECIES.index(e) for e in m["especies"]] if m.get("especies") else range(ns), np.int64)
+        co2f = (_co2_fondo(fondo_flat, len(orden), nx, off, q_kco2, r_al, r_fe, K1, K2, Kw, mineral, _METALES_NB)
+                if hay_quim else np.zeros((1, 1, 1)))
         salida, c, cs, entra, sale, descarga, perdido = _nucleo(
             c0, fondo_flat, nx, dx, off, hid["Q"], hid["U"], hid["K"], hid["A"], up_ptr, up_idx,
             tiene_ap, ap_Q, ap_c, i_desc, nseg, seg_ini, seg_fin, q_serie, comp_serie, q_hid, terminal,
             np.array(self.reg_ini, float), decae, hay_decaimiento or hay_sumidero, sumidero, hay_sumidero, dt_b, n_out, n_sub_b, celdas,
             activas, alm_e, alm_r, hay_alm, q_kco2, q_kcu, q_ph50, q_n, hay_quim, K1, K2, Kw, dt_out,
-            mineral, r_al, r_fe, _METALES_NB)
+            mineral, r_al, r_fe, _METALES_NB, co2f)
         if len(activas) < ns:
             fuera = np.setdiff1d(np.arange(ns), activas)
             salida[:, :, fuera] = np.nan
@@ -467,56 +469,105 @@ def _gamma(z, I):
 
 
 @njit(cache=True)
-def _oh_unidos(h, total, k, I, MET):
-    """quimica.oh_unidos para una celda; k: fila de MET (0 al, 1 fe, 2 cu)."""
-    z = MET[k, 1]
-    gz = _gamma(z, I)
-    suma, oh = 1.0, 0.0
-    for j in range(4):
-        bj = 10.0 ** MET[k, 2 + j] * gz / (_gamma(z - j - 1, I) * h ** (j + 1))
-        suma += bj
-        oh += (j + 1) * bj
-    libre = min(total / suma, 10.0 ** MET[k, 6] * h ** z / gz)
-    return libre * oh + z * max(total - libre * suma, 0.0)
+def _coefs(so4, MET):
+    """Lo que depende solo de la fuerza iónica (del SO₄, mg/L), fuera de la búsqueda del pH: γ₁, γ₂, y por metal
+    los coeficientes de [M(OH)_j]/[M] = C[k, j]/h^(j+1) y el tope del ion libre [M] ≤ KS[k]·h^z."""
+    I = min(0.002 + 4.0 * so4 / 96.06 * 1e-3, 0.5)
+    C = np.empty((3, 4))
+    KS = np.empty(3)
+    for k in range(3):
+        z = MET[k, 1]
+        gz = _gamma(z, I)
+        for jj in range(4):
+            C[k, jj] = 10.0 ** MET[k, 2 + jj] * gz / _gamma(z - jj - 1, I)
+        KS[k] = 10.0 ** MET[k, 6] / gz
+    return _gamma(1.0, I), _gamma(2.0, I), C, KS
 
 
 @njit(cache=True)
-def _co2_alk(h, dic, cu, so4, al, fe, K1, K2, Kw, mineral, MET):
-    """(CO₂ disuelto, Alk*) en mol/L con actividad de H⁺ = h; DIC en mol/L, metales y SO₄ en mg/L.
-    Con mineral, quimica.alk_mineral; sin, solo carbonatos (quimica.alkalinity)."""
+def _alk_h(h, dic, tot, s, K1, K2, Kw, mineral, g1, g2, C, KS, MET):
+    """(CO₂ disuelto, Alk*) en mol/L con actividad de H⁺ = h; dic, s (SO₄) y tot (Al, Fe, Cu) en mol/L.
+    Con mineral, quimica.alk_mineral; sin, solo carbonatos (quimica.alkalinity). Los mismos números."""
     if not mineral:
         den = h * h + h * K1 + K1 * K2
         return dic * h * h / den, dic * (h * K1 + 2.0 * K1 * K2) / den + Kw / h - h
-    I = min(0.002 + 4.0 * so4 / 96.06 * 1e-3, 0.5)
-    g1, g2 = _gamma(1.0, I), _gamma(2.0, I)
     co2 = dic / (1.0 + K1 / (h * g1) + K1 * K2 / (h * h * g2))
     a = co2 * (K1 / (h * g1) + 2.0 * K1 * K2 / (h * h * g2)) + Kw / (h * g1) - h / g1
     r = 10.0 ** 1.988 * g2 * h / g1
-    a -= so4 / 96.06 * 1e-3 * r / (1.0 + r)
-    for k, c in ((0, al), (1, fe), (2, cu)):
-        if c > 0:
-            a += _oh_unidos(h, c / MET[k, 0] * 1e-3, k, I, MET)
+    a -= s * r / (1.0 + r)
+    for k in range(3):
+        if tot[k] > 0:
+            z = MET[k, 1]
+            suma, oh, hp = 1.0, 0.0, h
+            for jj in range(4):
+                bj = C[k, jj] / hp
+                suma += bj
+                oh += (jj + 1) * bj
+                hp *= h
+            libre = min(tot[k] / suma, KS[k] * h ** z)
+            a += libre * oh + z * max(tot[k] - libre * suma, 0.0)
     return co2, a
 
 
 @njit(cache=True)
-def _ph_celda(alk_meq, dic_mmol, cu, so4, al, fe, K1, K2, Kw, mineral, MET):
-    """pH de una celda: la misma bisección de quimica.ph_mineral (o ph_desde_alk_dic sin acidez mineral)."""
+def _ph_co2(alk_meq, dic_mmol, cu, so4, al, fe, K1, K2, Kw, mineral, MET):
+    """(pH, CO₂ disuelto en mmol/L) de una celda, como quimica.ph_mineral (o ph_desde_alk_dic sin acidez mineral):
+    Alk*(pH) crece con el pH; se busca la raíz en [0, 14] con regula falsi (Illinois), que converge en ~10 pasos
+    donde la bisección usa 60, hasta |ΔpH| < 1e-10."""
     alk, dic = alk_meq * 1e-3, dic_mmol * 1e-3
-    lo, hi = 0.0, 14.0
-    for _ in range(60):
-        mid = 0.5 * (lo + hi)
-        if _co2_alk(10.0 ** -mid, dic, cu, so4, al, fe, K1, K2, Kw, mineral, MET)[1] - alk < 0:
-            lo = mid
-        else:
-            hi = mid
-    return 0.5 * (lo + hi)
+    tot = (al / MET[0, 0] * 1e-3, fe / MET[1, 0] * 1e-3, cu / MET[2, 0] * 1e-3)
+    s = so4 / 96.06 * 1e-3
+    g1, g2, C, KS = _coefs(so4, MET)
+    a, b = 0.0, 14.0
+    fa = _alk_h(1.0, dic, tot, s, K1, K2, Kw, mineral, g1, g2, C, KS, MET)[1] - alk
+    fb = _alk_h(1e-14, dic, tot, s, K1, K2, Kw, mineral, g1, g2, C, KS, MET)[1] - alk
+    if fa >= 0:
+        x = 0.0
+    elif fb <= 0:
+        x = 14.0
+    else:
+        lado = 0
+        x = 0.5 * (a + b)
+        for _ in range(100):
+            x = (a * fb - b * fa) / (fb - fa)
+            fx = _alk_h(10.0 ** -x, dic, tot, s, K1, K2, Kw, mineral, g1, g2, C, KS, MET)[1] - alk
+            if fx < 0:
+                a, fa = x, fx
+                if lado == -1:
+                    fb *= 0.5
+                lado = -1
+            else:
+                b, fb = x, fx
+                if lado == 1:
+                    fa *= 0.5
+                lado = 1
+            if b - a < 1e-10 or fx == 0:
+                break
+    return x, _alk_h(10.0 ** -x, dic, tot, s, K1, K2, Kw, mineral, g1, g2, C, KS, MET)[0] * 1e3
 
 
 @njit(cache=True)
-def _quimica(st, cu, b, reg, fondo, nt, nx, off, dx, Ah, q_kco2, q_kcu, q_ph50, q_n, K1, K2, Kw, dt_q, activas, perdido,
-             mineral, r_al, r_fe, MET):
-    """Escape del CO₂ en exceso y remoción del Cu en exceso según el pH, en los tramos con reacción (ver el módulo)."""
+def _co2_fondo(fondo, nt, nx, off, q_kco2, r_al, r_fe, K1, K2, Kw, mineral, MET):
+    """CO₂ disuelto (mmol/L) del fondo de cada celda con reacción, por régimen y miembro: no cambia en la corrida."""
+    R, B = fondo.shape[0], fondo.shape[1]
+    out = np.zeros((R, B, fondo.shape[3]))
+    for r in range(R):
+        for b in range(B):
+            for i in range(nt):
+                if q_kco2[i, b] <= 0:
+                    continue
+                for o in range(off[i], off[i] + nx[i]):
+                    f = fondo[r, b]
+                    out[r, b, o] = _ph_co2(f[0, o], f[1, o], f[3, o], f[4, o], r_al * f[5, o], r_fe * f[5, o],
+                                           K1, K2, Kw, mineral, MET)[1]
+    return out
+
+
+@njit(cache=True)
+def _quimica(st, cu, b, reg, fondo, co2f, nt, nx, off, dx, Ah, q_kco2, q_kcu, q_ph50, q_n, K1, K2, Kw, dt_q, activas,
+             perdido, mineral, r_al, r_fe, MET):
+    """Escape del CO₂ en exceso y remoción del Cu en exceso según el pH, en los tramos con reacción (ver el módulo).
+    Una celda igual a su fondo no tiene exceso: se salta sin calcular su pH."""
     i_alk, i_dic, i_cu, i_so4, i_so4d = 0, 1, 3, 4, 5
     hay_dic = hay_cu = False
     for si in range(activas.shape[0]):
@@ -532,14 +583,13 @@ def _quimica(st, cu, b, reg, fondo, nt, nx, off, dx, Ah, q_kco2, q_kcu, q_ph50, 
         ec = 1.0 - np.exp(-kc * dt_q)
         for j in range(nx[i]):
             o = off[i] + j
-            dic, cuv, so4, so4d = st[cu, b, i_dic, o], st[cu, b, i_cu, o], st[cu, b, i_so4, o], st[cu, b, i_so4d, o]
-            ph = _ph_celda(st[cu, b, i_alk, o], dic, cuv, so4, r_al * so4d, r_fe * so4d, K1, K2, Kw, mineral, MET)
+            alk, dic, cuv, so4, so4d = st[cu, b, i_alk, o], st[cu, b, i_dic, o], st[cu, b, i_cu, o], st[cu, b, i_so4, o], st[cu, b, i_so4d, o]
+            if (alk == fondo[reg, b, i_alk, o] and dic == fondo[reg, b, i_dic, o] and cuv == fondo[reg, b, i_cu, o]
+                    and so4 == fondo[reg, b, i_so4, o] and so4d == fondo[reg, b, i_so4d, o]):
+                continue
+            ph, co2 = _ph_co2(alk, dic, cuv, so4, r_al * so4d, r_fe * so4d, K1, K2, Kw, mineral, MET)
             if hay_dic and kc > 0:
-                fd, fs, fsd, fc = fondo[reg, b, i_dic, o], fondo[reg, b, i_so4, o], fondo[reg, b, i_so4d, o], fondo[reg, b, i_cu, o]
-                phf = _ph_celda(fondo[reg, b, i_alk, o], fd, fc, fs, r_al * fsd, r_fe * fsd, K1, K2, Kw, mineral, MET)
-                co2 = _co2_alk(10.0 ** -ph, dic * 1e-3, cuv, so4, r_al * so4d, r_fe * so4d, K1, K2, Kw, mineral, MET)[0]
-                co2f = _co2_alk(10.0 ** -phf, fd * 1e-3, fc, fs, r_al * fsd, r_fe * fsd, K1, K2, Kw, mineral, MET)[0]
-                exceso = (co2 - co2f) * 1e3      # mmol/L
+                exceso = co2 - co2f[reg, b, o]      # mmol/L
                 if exceso > 0:
                     d = exceso * ec
                     st[cu, b, i_dic, o] = dic - d
@@ -557,7 +607,7 @@ def _quimica(st, cu, b, reg, fondo, nt, nx, off, dx, Ah, q_kco2, q_kcu, q_ph50, 
 def _nucleo(c, fondo, nx, dx, off, Qh, Uh, Kh, Ah, up_ptr, up_idx, tiene_ap, ap_Q, ap_c, i_desc, nseg,
             seg_ini, seg_fin, q_serie, comp_serie, q_hid, terminal, reg_ini, decae, hay_decaimiento,
             sumidero, hay_sumidero, dt, n_out, n_sub, celdas, activas, alm_e, alm_r, hay_alm,
-            q_kco2, q_kcu, q_ph50, q_n, hay_quim, K1, K2, Kw, dt_q, mineral, r_al, r_fe, MET):
+            q_kco2, q_kcu, q_ph50, q_n, hay_quim, K1, K2, Kw, dt_q, mineral, r_al, r_fe, MET, co2f):
     """El bucle de tiempo de Red.simular (numba; sin compilar con NUMBA_DISABLE_JIT=1). Estado c
     (B, especies, celdas de todos los tramos seguidas). Devuelve las
     celdas pedidas en cada salida, el estado final y el balance (entra, sale, descarga, perdido).
@@ -680,7 +730,7 @@ def _nucleo(c, fondo, nx, dx, off, Qh, Uh, Kh, Ah, up_ptr, up_idx, tiene_ap, ap_
                         sale[b, s] += dtb * Qh[reg, i, b] * st[cu, b, s, ult]
             cu = 1 - cu                              # el estado nuevo de este miembro pasa a ser el actual
             if hay_quim and (k + 1) % nsb == 0:      # química aguas abajo, una vez por salida (#162)
-                _quimica(st, cu, b, reg, fondo, nt, nx, off, dx, Ah, q_kco2, q_kcu, q_ph50, q_n, K1, K2, Kw, dt_q,
+                _quimica(st, cu, b, reg, fondo, co2f, nt, nx, off, dx, Ah, q_kco2, q_kcu, q_ph50, q_n, K1, K2, Kw, dt_q,
                          activas, perdido, mineral, r_al, r_fe, MET)
             if (k + 1) % nsb == 0:
                 t_out = (k + 1) // nsb

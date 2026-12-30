@@ -227,18 +227,24 @@
       const I = fuerzaIonica(so4), g1 = gamma(1, I), g2 = gamma(2, I);
       return d / (1 + K1 / (h * g1) + K1 * K2 / (h * h * g2));
     };
+    const co2F = {};
     const quimica = () => {
       const [iA, iD, iC, iS, iSd] = ["alk", "dic", "cu", "so4", "so4d"].map(e => ESPECIES.indexOf(e));
       for (const t of R.orden) {
         const q = quim[t.id]; if (!q) continue;
         const nx = R.h[t.id].nx, cc = c[t.id], f0 = fondo[t.id], ec = 1 - Math.exp(-q.kc * dtOut);
+        if (q.kc > 0 && (!co2F[t.id] || co2F[t.id].f !== f0))   // CO₂ del fondo: una vez por régimen, como _co2_fondo
+          co2F[t.id] = { f: f0, v: Float64Array.from({ length: nx }, (_, i) => {
+            const vf = e => f0[e * nx + i];
+            return co2De(phEstado(m, vf(iA), vf(iD), vf(iC), vf(iS), vf(iSd)), vf(iD), vf(iS));
+          }) };
         for (let i = 0; i < nx; i++) {
           const v = e => cc[e * nx + i], vf = e => f0[e * nx + i];
+          if ([iA, iD, iC, iS, iSd].every(e => v(e) === vf(e))) continue;   // igual al fondo: sin exceso
           const dic = v(iD), cuv = v(iC);
           const ph = phEstado(m, v(iA), dic, cuv, v(iS), v(iSd));
           if (q.kc > 0) {
-            const phf = phEstado(m, vf(iA), vf(iD), vf(iC), vf(iS), vf(iSd));
-            const ex = (co2De(ph, dic, v(iS)) - co2De(phf, vf(iD), vf(iS))) * 1e3;
+            const ex = (co2De(ph, dic, v(iS)) - co2F[t.id].v[i]) * 1e3;
             if (ex > 0) cc[iD * nx + i] = dic - ex * ec;
           }
           if (q.kq > 0) {

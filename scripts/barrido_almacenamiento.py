@@ -70,6 +70,7 @@ def main():
     ap.add_argument("--salida", default=str(RAIZ / "data/experimentos/barrido_almacenamiento.json"))
     ap.add_argument("--separados", action="store_true", help="en el modo metales, As/A distinto para Mn y Cu")
     ap.add_argument("--quimica", action="store_true", help="barrer la química aguas abajo (CO₂ y Cu según el pH)")
+    ap.add_argument("--k-co2", default="0.1,0.5,2,5", help="valores de k_co2 (1/h) a barrer con --quimica")
     a = ap.parse_args()
     t_ini = time.time()
     ev = Evento(RAIZ)
@@ -101,7 +102,7 @@ def main():
     casos = [("E7", "sin zona", {})]
     if a.quimica:
         zona = dict(alm_alfa_abajo=1.0, alm_As_A_mn_abajo=0.5, alm_As_A_cu_abajo=0.5)
-        for kc, kq, p50 in itertools.product((0.1, 0.5, 2.0, 5.0), (0.1, 0.5, 2.0), (6.0, 6.5, 7.0, 7.5)):
+        for kc, kq, p50 in itertools.product([float(v) for v in a.k_co2.split(",")], (0.1, 0.5, 2.0), (6.0, 6.5, 7.0, 7.5)):
             q = dict(k_co2_abajo=kc, k_cu_ph_abajo=kq, ph50_cu_abajo=p50)
             casos.append((f"quimica co2={kc:g} cu={kq:g} ph50={p50:g}", "quimica", q))
             casos.append((f"quimica+zona co2={kc:g} cu={kq:g} ph50={p50:g}", "quimica+zona", q | zona))
