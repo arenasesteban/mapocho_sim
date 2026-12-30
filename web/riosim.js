@@ -214,6 +214,37 @@
       alm[t.id] = ESPECIES.map(sp => { const w = typeof r === "object" ? (r[sp] || 0) : r; return a > 0 && w > 0 ? { w, e: Math.exp(-a * (1 + 1 / w) * dt) } : null; });
       if (alm[t.id].some(x => x)) zona[t.id] = Float64Array.from(fondo[t.id]);
     }
+    // química aguas abajo (#162), igual que riosim/red.py: escape del CO₂ en exceso y Cu removido según el pH, por salida
+    const [K1, K2, Kw] = constantes(m.temperatura_c != null ? m.temperatura_c : 15), quim = {};
+    for (const t of R.orden) {
+      const q = t.quimica || {}, kc = (q.k_co2 || 0) / 3600, kq = (q.k_cu || 0) / 3600;
+      quim[t.id] = kc > 0 || kq > 0 ? { kc, kq, ph50: q.ph50_cu != null ? q.ph50_cu : 7, n: q.n_cu != null ? q.n_cu : 2 } : null;
+    }
+    const phC = (alk, dic) => {
+      const a = alk * 1e-3, d = dic * 1e-3;
+      let lo = 0, hi = 14;
+      for (let i = 0; i < 60; i++) { const mid = 0.5 * (lo + hi); if (alcalinidad(10 ** -mid, d, K1, K2, Kw) - a < 0) lo = mid; else hi = mid; }
+      return 0.5 * (lo + hi);
+    };
+    const alfa0 = ph => { const h = 10 ** -ph; return h * h / (h * h + h * K1 + K1 * K2); };
+    const quimica = () => {
+      const iA = ESPECIES.indexOf("alk"), iD = ESPECIES.indexOf("dic"), iC = ESPECIES.indexOf("cu");
+      for (const t of R.orden) {
+        const q = quim[t.id]; if (!q) continue;
+        const nx = R.h[t.id].nx, cc = c[t.id], f0 = fondo[t.id], ec = 1 - Math.exp(-q.kc * dtOut);
+        for (let i = 0; i < nx; i++) {
+          const ph = phC(cc[iA * nx + i], cc[iD * nx + i]);
+          if (q.kc > 0) {
+            const ex = cc[iD * nx + i] * alfa0(ph) - f0[iD * nx + i] * alfa0(phC(f0[iA * nx + i], f0[iD * nx + i]));
+            if (ex > 0) cc[iD * nx + i] -= ex * ec;
+          }
+          if (q.kq > 0) {
+            const f = f0[iC * nx + i], v = cc[iC * nx + i];
+            if (v > f) cc[iC * nx + i] = f + (v - f) * Math.exp(-q.kq * dtOut / (1 + 10 ** (q.n * (q.ph50 - ph))));
+          }
+        }
+      }
+    };
     const segmento = th => { if (R.sd) for (let i = 0; i < R.sd.s.length; i++) if (R.sd.s[i].t0 <= th && th < R.sd.s[i].t1) return i; return -1; };
     const buf = {};
     for (const t of R.orden) {
@@ -254,6 +285,7 @@
       }
       for (const t of R.orden) { const tmp = c[t.id]; c[t.id] = buf[t.id].nuevo; buf[t.id].nuevo = tmp; }
       if ((k + 1) % nSub === 0) {
+        quimica();
         const ko = (k + 1) / nSub;
         for (const t of R.orden) salida[t.id].set(c[t.id], ko * NS * R.h[t.id].nx);
       }

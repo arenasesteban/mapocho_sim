@@ -244,3 +244,18 @@ def test_paridad_con_almacenamiento():
     for tramo, arr in c.items():
         a = np.array(js["c"][tramo]).reshape(arr.shape)
         assert np.allclose(a, arr, rtol=1e-9, atol=1e-12), tramo
+
+
+def test_paridad_con_quimica_aguas_abajo():
+    """Escape del CO₂ en exceso y Cu removido según el pH (#162): el navegador da lo mismo que Python."""
+    m = modelo(horas=10)
+    mitad = len(m["tramos"]) // 2
+    m["tramos"] = [dict(t, quimica=dict(k_co2=0.5, k_cu=0.8, ph50_cu=6.5, n_cu=1.5)) if i >= mitad else t
+                   for i, t in enumerate(m["tramos"])]
+    r = subprocess.run(["node", "-e", NODE, str(RAIZ / "web/riosim.js")], input=json.dumps(m),
+                       capture_output=True, text=True, check=True)
+    js = json.loads(r.stdout)
+    t, c, _ = Red(m).simular()
+    for tramo, arr in c.items():
+        a = np.array(js["c"][tramo]).reshape(arr.shape)
+        assert np.allclose(a, arr, rtol=1e-9, atol=1e-12), tramo
