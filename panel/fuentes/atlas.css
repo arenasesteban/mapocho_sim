@@ -33,7 +33,7 @@ html:not([data-atlas=original]) .lb .basemap{filter:none!important}
 :is(#cuenca,#sim-cuenca) .at-nocturna[hidden]{display:none}
 :is(#cuenca,#sim-cuenca)[data-atlas=noche]{background:#10263d}
 @media(prefers-reduced-motion:no-preference){
- :is(#cuenca,#sim-cuenca) .at-nocturna{transition:opacity .2s ease-in-out}
+ :is(#cuenca,#sim-cuenca) .at-nocturna{transition:opacity .09s linear}
 }
 #water .casing{stroke:#fffeff;stroke-width:11px;filter:drop-shadow(0 1px 1px #173c5488)}
 #water .label-chosen rect{fill:#006760}
@@ -173,4 +173,33 @@ html:not([data-atlas=original]) .lb .basemap{filter:none!important}
  #mapa-rio #explore .scape .tools{top:auto;bottom:26px;right:8px;align-content:end}
  #contenido #afecta>.lb-subtabs{display:flex;flex-wrap:nowrap;overflow-x:auto;align-items:stretch;gap:6px;padding:1px 2px 7px;scrollbar-width:thin}
  #contenido #afecta>.lb-subtabs button{width:auto;flex:none;white-space:nowrap;padding-inline:11px}
+}
+
+/* El usuario puede comprobar el día y la noche sin buscar el reloj bajo el mapa. */
+#contenido .at-picker{display:flex;align-items:stretch;gap:0;border-radius:12px;background:#fff;box-shadow:0 2px 12px #132e4038}
+#contenido .at-picker .at-fondo{box-shadow:none;border-radius:11px 0 0 11px;white-space:nowrap}
+#contenido .at-picker .at-fondo:has(+.at-salto[hidden]){border-radius:11px}
+#contenido .at-picker .at-salto{border-radius:0 11px 11px 0;padding:7px 11px;background:#123c54;color:#fff;font-weight:700;white-space:nowrap;min-height:38px;border-left:1px solid #ccdce0;font-variant-numeric:tabular-nums}
+#contenido .at-picker .at-salto[data-destino=dia]{background:#ffdf91;color:#382802;border-color:#deb654}
+#contenido .at-picker .at-salto[data-destino=auto]{background:#006458;color:#fff}
+#contenido .at-picker .at-salto:hover{box-shadow:inset 0 0 0 2px #068483;text-decoration:underline}
+#contenido .at-picker button:focus-visible{z-index:1;outline-offset:1px}
+#contenido .at-picker .at-fondo[data-luz=noche]{color:#edf8ff;background:#102e48}
+#contenido .at-picker .at-fondo[data-luz=noche]::before{background:radial-gradient(circle at 70% 29%,transparent 46%,#fff2d3 50%)}
+#contenido .at-picker .at-opciones{z-index:3}
+@media(max-width:690px){
+ #contenido .at-picker :is(.at-salto,.at-fondo){padding-inline:8px;font-size:12px;min-height:36px}
+}
+@media(max-width:365px){
+ #contenido .at-picker :is(.at-salto,.at-fondo){padding-inline:6px;font-size:11.5px;gap:4px}
+ #contenido .at-picker .at-fondo .ico:first-child{display:none}
+}
+/* El velo de la costa y el fondo de los planos secundarios dejan los datos encima. */
+.zone-base.zone-night{opacity:var(--atlas-noche,0);pointer-events:none}
+.ocn-svg.ocn-nocturna :is(.ocn-place,.ocn-dist){fill:#fff;stroke:#092940}
+.ocn-svg.ocn-nocturna .ocn-latitud{fill:#d1efff}
+.ocn-svg.ocn-nocturna .ocn-borde{stroke:#b4d9dc}
+.ocn-svg.ocn-nocturna .ocn-escala{stroke:#f4fbff}
+@media(prefers-reduced-motion:no-preference){
+ .zone-base.zone-night,.ocn-svg .ocn-velo{transition:opacity .09s linear}
 }

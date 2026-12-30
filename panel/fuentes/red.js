@@ -384,6 +384,9 @@ dash.draw('mapared',el=>{
  const z=Math.min((w-72)/(r-l||1),(h-(general?40:85))/(b-a||1),26);
  const dx=4096*z<w?(w-4096*z)/2:limite(w/2-(l+r)*z/2,w-4096*z,0),dy=2560*z<h?(h-2560*z)/2:limite(h/2-(a+b)*z/2,h-2560*z,0);
  const raster=$('.basemap').cloneNode(false);raster.removeAttribute('style');raster.className='zone-base';raster.alt='';raster.style.transform='translate('+dx+'px,'+dy+'px) scale('+z+')';el.append(raster);
+ // El reloj de la red mueve el del río. Ambas capas comparten su encuadre.
+ const noche=window.AtlasCuenca?.auxiliar(raster);
+ if(noche)raster.after(noche);
  const svg=d3.select(el).append('svg').attr('viewBox','0 0 '+w+' '+h);
  const tr=d3.line().x(q=>dx+q[0]*z).y(q=>dy+q[1]*z);
  function ruta(seg,col,gr,op=1){

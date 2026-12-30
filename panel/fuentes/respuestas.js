@@ -35,6 +35,82 @@ function via(id){
   que:t('El informe de la SISS del 29 de diciembre cubre la red de agua potable de las zonas fiscalizadas. Los pozos particulares requieren un análisis propio.','The December 29 SISS report covers public drinking water in the areas inspected. Private wells need separate testing.','O informe da SISS de 29 de dezembro cobre a rede de água potável nas áreas fiscalizadas. Poços particulares precisam de análise própria.')
  };
 }
+// El suelo de los predios y el lecho del río tienen fuentes y escalas propias.
+// Las semividas del aporte al agua pertenecen a los escenarios existentes de Mn.
+function ambiente(full){
+ const host=$('#resp-ambiente'),suelo=F.suelo;
+ const antes=host.querySelector('[aria-expanded=true]')?.dataset.ambito;
+ const fmt=x=>x.toLocaleString(t('es-CL','en-GB','pt-BR'),{maximumFractionDigits:2});
+ const cantidad=x=>fmt(x)+' '+suelo.unidad;
+ const dato=link(suelo.url,'ACHIPIA · '+full(suelo.publicacion));
+ const fuente=link(suelo.declaracion,t('Sociedad Chilena de la Ciencia del Suelo','Chilean Society of Soil Science','Sociedade Chilena de Ciência do Solo'));
+ const serie=D.anual_escenarios.map(r=>r.vida_media_anios).sort((a,b)=>a-b);
+ const anios=x=>fmt(x)+' '+t('años','years','anos');
+ const rango=fmt(serie[0])+'–'+anios(serie.at(-1));
+ const sueloNombre=t('Suelo agrícola','Agricultural soil','Solo agrícola');
+ const sedNombre=t('Sedimentos del río','River sediments','Sedimentos do rio');
+ const card=(id,ico,titulo,principal,nota,cta)=>`<button type="button" class="amb-tarjeta" data-ambito="${id}" aria-expanded="false" aria-controls="amb-${id}">
+   <span class="amb-nombre">${ic(ico)}${titulo}</span>
+   <strong>${principal}</strong><span>${nota}</span>
+   <span class="amb-ver">${cta} ${ic('chevron')}</span></button>`;
+ const metrica=(tit,v)=>`<div><span>${tit}</span><strong>${v}</strong></div>`;
+ const medir=t('Ver mediciones de suelo','View soil samples','Ver medições do solo');
+ host.innerHTML=`<div class="amb-par">
+ ${card('suelo','leaf',sueloNombre,
+ t('Los metales pueden permanecer años en el suelo.','Metals can remain in soil for years.','Os metais podem permanecer no solo por anos.'),
+ t('No hay una fecha de recuperación para los predios. Se necesitan análisis durante varias temporadas de cultivo.','There is no recovery date for individual farms. Testing over several growing seasons is needed.','Não há data de recuperação para as propriedades. São necessárias análises ao longo de várias safras.'),medir)}
+ ${card('sedimento','layers',sedNombre,
+ t('El lecho puede volver a liberar metales al agua.','The riverbed can release metals back into the water.','O leito pode voltar a liberar metais na água.'),
+ t(`En los escenarios del modelo, el aporte de manganeso desde el fondo tarda entre ${fmt(serie[0])} y ${anios(serie.at(-1))} en bajar a la mitad.`,`In the model scenarios, manganese release from sediment takes ${rango} to fall by half.`,`Nos cenários do modelo, a liberação de manganês pelo sedimento leva de ${fmt(serie[0])} a ${anios(serie.at(-1))} para cair pela metade.`),
+ t('Ver los escenarios','View scenarios','Ver cenários'))}
+ </div>
+ <div class="amb-exp" id="amb-suelo" hidden>
+ <div class="amb-fuente"><h3>${t('¿Qué se midió en los suelos?','What was measured in the soil?','O que se mediu no solo?')}</h3>
+ <p>${t(`ACHIPIA informó ${suelo.n} mediciones de cobre en suelo entre el ${full(suelo.inicio)} y el ${full(suelo.fin)}, antes de las descargas del 19 y 20 de diciembre. La agencia no atribuye al derrame la diferencia con la mediana regional.`,
+ `ACHIPIA reported ${suelo.n} soil copper measurements from ${full(suelo.inicio)} to ${full(suelo.fin)}, before the December 19–20 discharges. The agency does not attribute the difference from the regional median to the spill.`,
+ `A ACHIPIA relatou ${suelo.n} medições de cobre no solo entre ${full(suelo.inicio)} e ${full(suelo.fin)}, antes dos despejos de 19 e 20 de dezembro. A agência não atribui ao derramamento a diferença em relação à mediana regional.`)}</p>
+ <p>${t('La acidez y el encharcamiento pueden hacer que las plantas absorban más metales. Para seguir la evolución de cada predio hay que repetir los análisis del suelo y de los cultivos y comparar con terrenos similares que no recibieron esa agua.',
+ 'Acidity and waterlogging can increase metal uptake by plants. Follow each farm over time with repeated soil and crop tests and compare similar plots that did not receive this water.',
+ 'A acidez e o encharcamento podem aumentar a absorção de metais pelas plantas. É preciso repetir as análises do solo e dos cultivos e comparar com terrenos semelhantes que não receberam essa água.')}</p>
+ ${src(dato,fuente)}</div>
+ <div class="amb-resumen"><h4>${t('Cobre medido en el suelo','Copper measured in soil','Cobre medido no solo')}</h4>
+ ${metrica(t('Mínimo y máximo','Minimum and maximum','Mínimo e máximo'),fmt(suelo.min)+'–'+cantidad(suelo.max))}
+ ${metrica(t('Mediana de la campaña','Survey median','Mediana da campanha'),cantidad(suelo.mediana))}
+ ${metrica(t('Mediana regional · Mapocho Bajo','Regional median · Lower Mapocho','Mediana regional · Baixo Mapocho'),cantidad(suelo.regional))}
+ <p>${t('La mediana regional sirve para comparar. No es un límite de seguridad ni la medición previa de ese predio.','The regional median is a comparison value. It is neither a safety threshold nor a baseline for a particular farm.','A mediana regional permite comparar. Não é um limite de segurança nem o valor anterior de cada propriedade.')}</p></div></div>
+ <div class="amb-exp" id="amb-sedimento" hidden>
+ <div class="amb-fuente"><h3>${t('¿Cuándo se recupera el fondo del río?','When will the riverbed recover?','Quando o leito do rio vai se recuperar?')}</h3>
+ <p>${t('Aún no hay una fecha. El modelo de Junta Molina explora cuánto manganeso podría volver al agua desde el lecho. Los plazos indican cuánto tardaría ese aporte en reducirse a la mitad. Aún quedaría manganeso por liberar.',
+ 'No date is established. The Junta Molina model explores how much manganese the riverbed could release. The times indicate when that contribution would halve. More manganese could still be released.',
+ 'Ainda não há data. O modelo de Junta Molina explora quanto manganês o leito poderia devolver à água. Os prazos indicam o tempo para reduzir essa contribuição pela metade. Ainda poderia haver manganês a liberar.')}</p>
+ <p>${t('Para comprobar la recuperación hay que volver a medir los sedimentos y observar los organismos del fondo en los mismos sitios.','Recovery requires further sediment samples and surveys of bottom-dwelling organisms at the same sites.','Para confirmar a recuperação é preciso repetir as medições dos sedimentos e observar os organismos do fundo nos mesmos locais.')}</p>
+ ${src(fuente,link(R.fuentes[1].url,t('Monitoreo del MMA','MMA monitoring','Monitoramento do MMA')))}</div>
+ <div class="amb-resumen"><h4>${t('Tiempo para reducir el aporte a la mitad','Time for release to halve','Tempo para reduzir a contribuição pela metade')}</h4>
+ ${serie.map((n,i)=>metrica([t('Liberación rápida','Fast release','Liberação rápida'),t('Intermedia','Intermediate','Intermediária'),t('Lenta','Slow release','Lenta')][i],anios(n))).join('')}
+ <p>${t('Son supuestos del modelo para manganeso en el lecho. No indican cuánto tardará en recuperarse el suelo agrícola.','These are assumptions for manganese in the riverbed. They do not predict agricultural soil recovery.','São hipóteses sobre o manganês no leito. Não indicam o prazo de recuperação do solo agrícola.')}</p></div></div>`;
+ function activar(id){
+  for(const b of host.querySelectorAll('[data-ambito]')){
+    const activo=b.dataset.ambito===id;
+    b.setAttribute('aria-expanded',String(activo));
+    document.getElementById(b.getAttribute('aria-controls')).hidden=!activo;
+  }
+ }
+ // Mantener la respuesta junto a su botón al leer en una sola columna.
+ for(const b of host.querySelectorAll('[data-ambito]'))b.after(document.getElementById(b.getAttribute('aria-controls')));
+ activar(antes);
+ host.onclick=e=>{
+  const b=e.target.closest('[data-ambito]');
+  if(b)activar(b.getAttribute('aria-expanded')==='true'?null:b.dataset.ambito);
+ };
+ const acceso=$('#ir-suelo');
+ acceso.onclick=()=>{
+   window.panelNavigate('du-meses');
+   activar('suelo');
+   const b=host.querySelector('[data-ambito=suelo]');
+   b.focus({preventScroll:true});host.scrollIntoView({block:'start'});
+ };
+}
+
 function uso(full){
  const gov=link(R.fuentes[0].url,t('Gobierno de Chile','Government of Chile','Governo do Chile'));
  const a=F.las_mercedes,b=R.bocatomas_riego,fechaCorte=full(R.fecha);
@@ -48,11 +124,13 @@ function uso(full){
  <h3>${t('¿El riego dañó los cultivos?','Did irrigation harm crops?','A irrigação prejudicou as culturas?')}</h3>
  <p><strong>${t('ACHIPIA evaluó como muy bajo el riesgo agronómico del agua de riego en el escenario estudiado.','ACHIPIA rated the agronomic risk of irrigation water as very low for the scenario studied.','A ACHIPIA classificou como muito baixo o risco agronômico da água de irrigação no cenário avaliado.')}</strong> ${t(`El Gobierno reportó abiertas ${b.abiertas} de ${b.total} bocatomas. Para confirmar daño en un predio se necesitan las fechas de riego y análisis del suelo y la cosecha.`,`The government reported ${b.abiertas} of ${b.total} intakes open. Assessing a harvest requires irrigation dates and soil and produce tests.`,`O governo informou que ${b.abiertas} de ${b.total} captações estavam abertas. Para avaliar a colheita é preciso saber quando houve irrigação e analisar o solo e o produto.`)}</p>
  <p>${puesto}</p>
- ${src(gov,link(F.minsal.url,'Minsal · '+full(F.minsal.fecha)))}</div>
+ ${src(gov,link(F.minsal.url,'Minsal · '+full(F.minsal.fecha)))}
+ <button id="ir-suelo" type="button">${t('¿Cuánto puede tardar el suelo en recuperarse?','How long might soil recovery take?','Quanto tempo o solo pode levar para se recuperar?')} →</button></div>
  <div class="resp-panel"><strong>${sitio}</strong><div class="resp-fecha">${a.laboratorio} · ${full(a.muestra.slice(0,10))} · ${a.muestra.slice(11)}</div>
  ${barra('cu',t('Cobre','Copper','Cobre'))}${barra('mn',t('Manganeso','Manganese','Manganês'))}
  <p>${t('Ambos metales superaron la referencia de riego de la NCh 1333','Both metals exceeded the NCh 1333 irrigation guideline','Os dois metais superaram a referência de irrigação da NCh 1333')} (${num(limite('mn'),2)} mg/L).</p>
  ${src(link(a.url,'ACHIPIA · Nº 15'))}</div>`;
+ ambiente(full);
  $('#resp-salud').innerHTML=`<div>${intro('gota',t('Salud','Health','Saúde')+' · '+fechaCorte)}
  <h3>${t('¿Puedo tomar agua de la llave?','Can I drink tap water?','Posso beber água da torneira?')}</h3>
  <p><strong>${t('La SISS no detectó incumplimientos en el agua potable que fiscalizó.','SISS found no violations in the drinking water it inspected.','A SISS não detectou irregularidades na água potável que fiscalizou.')}</strong> ${t('Los controles abarcaron Las Condes, Vitacura, Lo Barnechea y el litoral sur de Valparaíso. Este resultado no se extiende al agua cruda del río ni a pozos particulares.','Inspections covered Las Condes, Vitacura, Lo Barnechea and the southern Valparaíso coast. The result does not cover untreated river water or private wells.','A fiscalização abrangeu Las Condes, Vitacura, Lo Barnechea e o litoral sul de Valparaíso. O resultado não se estende à água bruta do rio nem a poços particulares.')}</p>
@@ -84,7 +162,7 @@ function plazos({chem,point,evidence,proyectar,full,conc,namePt,labels,names,sim
    return new Intl.DateTimeFormat(t('es-CL','en-GB','pt-BR'),{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).formatRange(inicio,fin);
  };
  const resumen=mn&&f.length===3?t(
-  `En tres puntos del estero San Francisco, el modelo estima que el manganeso podría volver al rango previo entre el ${periodo().replace(/\s*[–-]\s*/,' y el ')}. Esto supone que no hay nuevas descargas desde el ${full(simEnd.slice(0,10))} a las ${simEnd.slice(11,16)}.`,
+  `En tres puntos del estero San Francisco, la concentración en el agua podría volver al rango previo entre el ${periodo().replace(/\s*[–-]\s*/,' y el ')}. Esto supone que no hay nuevas descargas desde el ${full(simEnd.slice(0,10))} a las ${simEnd.slice(11,16)}.`,
   `With no new discharges after ${full(simEnd.slice(0,10))}, the central scenario has manganese falling to the pre-spill maximum at three San Francisco sites between ${full(f[0])} and ${full(f.at(-1))}.`,
   `Sem novos despejos desde ${full(simEnd.slice(0,10))}, o cenário central prevê a queda do manganês até o máximo anterior em três pontos do San Francisco entre ${full(f[0])} e ${full(f.at(-1))}.`
  ):mn?t('Se necesitan mediciones repetidas para confirmar un descenso sostenido.','Further measurements are needed to confirm a sustained decline.','São necessárias novas medições para confirmar uma queda sustentada.'):
@@ -93,7 +171,7 @@ function plazos({chem,point,evidence,proyectar,full,conc,namePt,labels,names,sim
  `Si baja lentamente, ${lentas.length===2?'dos':lentas.length} de los tres puntos seguirían sobre el máximo previo a los ${lentas[0].dias} días.`,
  `With a slow decline, ${lentas.length} of the three are still above after ${lentas[0].dias} days.`,
  `Com queda lenta, ${lentas.length} dos três seguem acima após ${lentas[0].dias} dias.`):'';
- const titulo=mn?t('Aún no hay una fecha confirmada para todo el río.','There is no confirmed date for the whole river yet.','Ainda não há uma data para todo o rio.'):t('Sin fecha de recuperación para este parámetro.','No recovery date for this parameter.','Sem data de recuperação para este parâmetro.');
+ const titulo=mn?t('¿Cuándo bajaría el manganeso en el agua?','When might manganese in water fall?','Quando o manganês na água pode diminuir?'):t('Sin fecha de recuperación para este parámetro.','No recovery date for this parameter.','Sem data de recuperação para este parâmetro.');
  const revision=fecha(R.plan_mma.primera_evaluacion_prevista_fin_de_mes);
  const estado=labels[ev.status(last)];
  const rango=t('Rango previo','Prior range','Faixa anterior')+' · '+conc(ev.lo).replace(' mg/L','')+'–'+conc(ev.hi);
@@ -107,9 +185,9 @@ function plazos({chem,point,evidence,proyectar,full,conc,namePt,labels,names,sim
  const dias=new Set(filas.map(r=>r.ev.latest.t.slice(0,10)));
  const diaMedido=dias.size===1?' · '+full(last.t.slice(0,10)).replace(/ \d{4}$/,''):'';
  const cita=last.url?link(last.url,muestra):muestra;
- panel.innerHTML=`<div>${intro('reloj',param+' · '+t('Recuperación','Recovery','Recuperação'))}
+ panel.innerHTML=`<div>${intro('reloj',t('Agua del río','River water','Água do rio')+' · '+param)}
  <h3>${titulo}</h3><p>${resumen} ${lento}</p>
- <p class="resp-aviso">${link(R.fuentes[1].url,t('El MMA','MMA','O MMA'))} ${t('prevé su primera evaluación ambiental para fines de ','plans its first environmental assessment for late ','prevê a primeira avaliação ambiental para o fim de ')}${revision}.</p></div>
+ <p class="resp-aviso">${link(R.fuentes[1].url,t('El MMA','MMA','O MMA'))} ${t('prevé su primera evaluación ambiental para fines de ','plans its first environmental assessment for late ','prevê a primeira avaliação ambiental para o fim de ')}${revision}. ${t('Es una evaluación, no una fecha de recuperación.','This is an assessment date, not a recovery deadline.','É uma avaliação, não uma data de recuperação.')}</p></div>
  <div class="resp-panel resp-list"><div class="resp-head"><span>${t('Punto','Site','Local')}</span><span>${t('Medido','Measured','Medido')+diaMedido}</span><span>${mn?t('Modelo central','Central model','Modelo central'):t('Rango previo','Prior range','Faixa anterior')}</span></div>${tabla}
  <div class="resp-obs" role="status"><strong>${cita}</strong> · ${estado}. ${rango}. ${detalle}</div></div>`;
  for(const btn of panel.querySelectorAll('button')){

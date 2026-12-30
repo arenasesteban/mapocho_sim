@@ -24,13 +24,19 @@ La SMA renumeró anexos. El generador asocia la lista de documentos y las refere
 
 ## Luz del mapa y respuestas
 
-El fondo Automático sigue la hora de Santiago que indica la línea de tiempo. Combina los dos mapas locales con transiciones aproximadas entre las 05:30 y las 07:30 y entre las 19:45 y las 21:45. El efecto es visual y está pensado para el período de noviembre y diciembre de 2026. Los escenarios que solo tienen tiempo transcurrido mantienen el fondo claro. La preferencia de fondo manual se conserva por separado del tema de lectura.
+El fondo Automático sigue la hora de Santiago que indica la línea de tiempo. Combina los dos mapas locales con transiciones aproximadas entre las 05:30 y las 07:30 y entre las 19:45 y las 21:45. El efecto es visual y está pensado para el período de noviembre y diciembre de 2026. Los escenarios que solo tienen tiempo transcurrido mantienen el fondo claro. Al abrir el panel siempre se activa Automático. Los fondos fijos se mantienen solo en la sesión actual y pueden desactivarse pulsando «Activar auto». El atajo «Ir a» elige la hora de los datos, mantiene el día y cambia con la disponibilidad de la simulación. Los mapas de canales y de desembocadura siguen el reloj del río y la vista de deriva detallada tiene su propio reloj. El tema de lectura es independiente.
 
 Las tarjetas de Recuperación y la tabla técnica complementan las observaciones del cálculo con las muestras posteriores de la grilla hasta el fin del mapa. El manganeso, el cobre y el sulfato se consultan en laboratorio y el pH en terreno. Se conservan las fechas de las muestras y la hora de cada estimación. Los resultados con signos de desigualdad se consultan en la grilla y quedan fuera de esta comparación puntual.
 
 La fecha central es el primer día en que la curva de manganeso ya disponible queda en o bajo el máximo medido localmente del 21 al 24 de noviembre. En el San Francisco se leen los primeros 90 días. Junta Molina usa el escenario intermedio de la proyección estacional. Cuando la proyección comienza dentro del rango se indica expresamente. El cruce depende del escenario y puede ser transitorio. No demuestra una recuperación ecológica, una tendencia sostenida ni el cumplimiento de un límite de uso del agua.
 
 Las fuentes de Cultivos y Salud son el [reporte del Gobierno](https://www.gob.cl/reportemapocho/), la [Minuta 15 de ACHIPIA](https://www.achipia.gob.cl/wp-content/uploads/2026/12/Minuta-Tecnica-N%C2%B015-actualizada-27-12.pdf), el [Minsal](https://www.minsal.cl/ministerio-de-salud-restringe-venta-de-lechugas-solo-del-predio-donde-se-detecto-muestra-contaminada/) y la [SISS](https://www.siss.gob.cl/589/w3-article-24075.html). El dato de Las Mercedes procede de la muestra ANAM del 26 de diciembre a las 17:00. La clasificación general de ACHIPIA y la comparación puntual con la NCh 1333 tienen alcances diferentes. Las URL y valores adicionales se guardan en `analisis/data/respuestas29.json`.
+
+## Suelo agrícola y sedimentos
+
+Las fechas de cruce solo describen concentraciones en el agua. Para el suelo se muestra la [campaña que reportó ACHIPIA](https://www.achipia.gob.cl/wp-content/uploads/2026/12/Minuta-Tecnica-N%C2%B015-actualizada-27-12.pdf#page=21), sección «El estado medido del suelo». Son nueve mediciones de cobre del 10 al 15 de diciembre, anteriores al episodio del 19 y 20. La mediana de la cuenca del Mapocho Bajo es una referencia regional. La diferencia no es atribuible al derrame según ACHIPIA. Ni esa comparación ni las concentraciones en el agua permiten fechar la recuperación de un predio.
+
+La [Sociedad Chilena de la Ciencia del Suelo](https://schcs.cl/declaracion-publica-ante-las-descargas-de-la-mina-los-bronces-al-rio-mapocho/) advierte que los metales podrían permanecer durante años y recomienda seguimiento de largo plazo. La tarjeta de sedimentos toma los tres valores de `anual_escenarios.vida_media_anios` del modelo de Junta Molina. Cuantifican el tiempo supuesto para que el aporte del lecho disminuya a la mitad y no fijan un plazo de recuperación.
 
 ## Verificación
 

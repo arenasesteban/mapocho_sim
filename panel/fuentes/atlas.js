@@ -11,7 +11,7 @@ const crear=(tag,clase,padre)=>{
 };
 const icono=k=>window.LB.icono(k,'ico');
 let activo='auto';
-try{const base=localStorage.getItem('mapocho.fondo');if(Object.hasOwn(titulos(),base))activo=base}catch{}
+// Un fondo elegido en otra apertura no debe dejar fijo el reloj de este mapa.
 const paneles=new Map();
 function cerrar(){
  for(const {btn,menu} of paneles.values()){btn.setAttribute('aria-expanded','false');menu.hidden=true}
@@ -25,33 +25,65 @@ function oscuridad(h){
  return x*x*(3-2*x);
 }
 function iluminar(p){
- const {mapa,noche,btn,menu,hora}=p;
+ const {mapa,noche,btn,menu,hora,salto}=p;
  const auto=activo==='auto',peso=auto?oscuridad(hora):0;
  const fondo=auto?(peso>=.5?'noche':'claro'):activo;
  mapa.dataset.atlas=fondo;
+ if(mapa.id==='cuenca')document.documentElement.style.setProperty('--atlas-noche',String(peso));
  noche.hidden=!auto;
  noche.style.opacity=peso;
  btn.dataset.luz=auto?fondo:'';
  const nombres=titulos();
  const leyenda=hora==null?t('Sin hora local · Claro','No local time · Light','Sem hora local · Claro')
-    :nombres.claro+' ↔ '+nombres.noche;
+    :t('Según la hora del mapa','Follows map time','Pelo horário do mapa');
  menu.querySelector('small').textContent=leyenda;
  const fase=hora==null?leyenda:peso>0&&peso<1
     ?(hora<12?t('Amanecer','Dawn','Amanhecer'):t('Atardecer','Dusk','Entardecer')):nombres[fondo];
+ const nocheActiva=fondo==='noche',dia=t('Día','Day','Dia');
+ const saltarADia=hora!=null&&peso>=.5;
+ const destino=hora==null?null:saltoHorario(p,saltarADia);
+ btn.querySelector('span').textContent=auto?'Auto · '+(hora==null?nombres.claro:nocheActiva?nombres.noche:dia):nombres[activo]+' · '+t('Fijo','Fixed','Fixo');
+ salto.hidden=auto&&!destino;
+ salto.dataset.destino=auto?(saltarADia?'dia':'noche'):'auto';
+ salto.textContent=auto&&destino?t('Ir a ','Go to ','Ir às ')+destino.hora:t('Activar auto','Enable auto','Ativar auto');
+ salto.title=auto&&destino?t('Cambiar la hora del mapa','Change map time','Mudar a hora do mapa')+' · '+(saltarADia?dia:nombres.noche)+' · '+destino.hora:nombres.auto+' · '+leyenda;
+ salto.setAttribute('aria-label',salto.textContent+' · '+salto.title);
  btn.title=t('Fondo del mapa','Map background','Fundo do mapa')+' · '+nombres[activo]+(auto?' · '+fase:'');
  btn.setAttribute('aria-label',btn.title);
 }
+// El atajo cambia la hora de los datos. En la fecha inicial usa la hora diurna disponible más cercana.
+function saltoHorario(p,dia){
+ if(p.mapa.id==='sim-cuenca')return window.saltoSolarSim?.(dia);
+ const rio=window.mapaRio,datos=rio.datos(),i=rio.paso(),fecha=datos[i].t.slice(0,10);
+ const objetivo=dia?12:23;
+ let idx=i,dist=Infinity;
+ for(let j=Math.max(0,i-24);j<=Math.min(datos.length-1,i+24);j++){
+   if(datos[j].t.slice(0,10)!==fecha)continue;
+   const hh=Number(datos[j].t.slice(11,13));
+   if((oscuridad(hh)<.5)!==dia)continue;
+   if(Math.abs(hh-objetivo)<dist){dist=Math.abs(hh-objetivo);idx=j}
+ }
+ return Number.isFinite(dist)?{hora:datos[idx].t.slice(11,16),ir:()=>rio.ir(idx)}:null;
+}
 window.AtlasCuenca={
+ oscuridad,
+ auxiliar(raster){
+  const nocturno=raster.cloneNode(false);
+  nocturno.className='zone-base zone-night';
+  nocturno.alt='';nocturno.src=mapas.noche;
+  nocturno.setAttribute('aria-hidden','true');
+  return nocturno
+ },
  encuadre(id,transform){
   const p=paneles.get(id);
   if(p&&p.noche.style.transform!==transform)p.noche.style.transform=transform;
  },
  reloj(id,hora){
   const p=paneles.get(id);
-  if(!p||p.hora===hora)return;
-  const previa=p.hora;
+  if(!p)return;
+  if(p.hora===hora && !(id==='sim-cuenca' && hora!=null && p.salto.hidden))return;
   p.hora=hora;
-  if(activo==='auto'&&(oscuridad(previa)!==oscuridad(hora)||previa==null||hora==null))iluminar(p);
+  if(activo==='auto')iluminar(p);
  },
  video(g,hora){
   const peso=activo==='auto'?oscuridad(hora):0;
@@ -64,7 +96,7 @@ function cambiar(k){
  activo=k;
  document.documentElement.dataset.atlas=k;
  const src=mapas[k==='auto'?'claro':k];
- document.querySelectorAll('#cuenca .basemap,#sim-cuenca .basemap,img.zone-base').forEach(img=>{if(img.getAttribute('src')!==src)img.src=src});
+ document.querySelectorAll('#cuenca .basemap,#sim-cuenca .basemap,img.zone-base:not(.zone-night)').forEach(img=>{if(img.getAttribute('src')!==src)img.src=src});
  const nombres=titulos();
  for(const p of paneles.values()){
    const {btn,menu,credito}=p;
@@ -76,6 +108,7 @@ function cambiar(k){
    iluminar(p);
    credito.textContent=k==='original'?' · Mapzen':' · Copernicus · NOAA';
  }
+ document.dispatchEvent(new Event('atlas-fondo'));
 }
 for(const id of ['cuenca','sim-cuenca']){
  const mapa=$('#'+id),padre=mapa.parentElement;
@@ -90,11 +123,17 @@ for(const id of ['cuenca','sim-cuenca']){
  if(firma.lastChild.nodeType===3)firma.lastChild.remove();
  const credito=crear('span','at-firma',firma);
  const box=crear('div','at-picker',padre);
- const btn=crear('button','at-fondo',box),menu=crear('div','at-opciones',box);
+ const btn=crear('button','at-fondo',box),salto=crear('button','at-salto',box),menu=crear('div','at-opciones',box);
  menu.id='atlas-'+id;menu.hidden=true;
  btn.setAttribute('aria-controls',menu.id);btn.setAttribute('aria-expanded','false');
  btn.append(icono('mapa'),document.createElement('span'),icono('chevron'));
- paneles.set(id,{btn,menu,credito,mapa,noche,hora});
+ const panel={btn,menu,credito,mapa,noche,hora,salto};
+ paneles.set(id,panel);
+ salto.onclick=()=>{
+   cerrar();
+   if(activo!=='auto'){cambiar('auto');btn.focus({preventScroll:true});return}
+   saltoHorario(panel,oscuridad(panel.hora)>=.5)?.ir();
+ };
  for(const k of Object.keys(titulos())){
    const op=crear('button','',menu);op.dataset.fondo=k;
    if(k==='auto'){
@@ -103,7 +142,7 @@ for(const id of ['cuenca','sim-cuenca']){
      const img=crear('img','',op);img.alt='';img.src=mapas[k];img.loading='lazy';img.draggable=false;
      crear('span','',op);
    }
-   op.onclick=()=>{cambiar(k);cerrar();btn.focus({preventScroll:true});try{localStorage.setItem('mapocho.fondo',k)}catch{}};
+   op.onclick=()=>{cambiar(k);cerrar();btn.focus({preventScroll:true})};
  }
  btn.onclick=e=>{
   const abrir=menu.hidden;cerrar();
@@ -134,9 +173,9 @@ function textos(){
  cambiar(activo);
  guia.lastChild.textContent=t('Seres vivos','Wildlife','Seres vivos');
  art.innerHTML=t(
-  'El fondo Automático pasa de Claro a Noche según la hora de Santiago que muestra el modelo. Las transiciones al amanecer y al atardecer son aproximadas. Los escenarios sin hora local mantienen el fondo Claro.',
-  'Automatic switches from Light to Night based on the Santiago time shown by the model. Dawn and dusk are approximate. Scenarios without a local time stay on Light.',
-  'O modo Automático passa de Claro a Noite conforme o horário de Santiago exibido pelo modelo. O amanhecer e o entardecer são aproximados. Cenários sem horário local mantêm o fundo Claro.')+
+  'El mapa se abre en Automático y sigue el reloj de la simulación en Santiago. El botón junto al selector salta de día a noche o al revés. Un fondo fijo dura hasta que vuelvas a activar Auto o recargues la página. Las transiciones al amanecer y al atardecer son aproximadas. Los escenarios sin hora local mantienen el fondo Claro.',
+  'The map opens in Automatic and follows simulation time in Santiago. Use the shortcut beside the menu to jump between day and night. A fixed background lasts until you enable Auto or reload. Dawn and dusk are approximate. Scenarios without a local time stay on Light.',
+  'O mapa abre em Automático e segue a hora da simulação em Santiago. O atalho ao lado do menu alterna entre dia e noite. Um fundo fixo dura até ativar Auto ou recarregar. O amanhecer e o entardecer são aproximados. Cenários sem horário local mantêm o fundo Claro.')+
  ' '+t('Los fondos Relieve, Claro y Noche combinan la altura del terreno y la profundidad del océano. El fondo Original conserva la cartografía de Mapzen. Son mapas de contexto sin uso para navegación.','Terrain, Light and Night combine land elevation and ocean depth. Original retains Mapzen data. These maps are for context only and unsuitable for navigation.','Os fundos Relevo, Claro e Noite combinam altitude e profundidade oceânica. Original preserva o mapa Mapzen. Mapas de contexto sem uso para navegação.')+
  ' <a href="https://registry.opendata.aws/copernicus-dem/" target="_blank" rel="noopener">Copernicus DEM GLO-30</a> · <a href="https://doi.org/10.25921/fd45-gt74" target="_blank" rel="noopener">NOAA NCEI · ETOPO 2022</a>.'+
  '<br><small lang="en">produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</small><br><small>'+t(

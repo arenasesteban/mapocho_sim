@@ -13,7 +13,7 @@ contraste = r"""() => {
   const lum = c => c.slice(0,3).map(v=>v/255).reduce((a,v,i)=>
     a+[.2126,.7152,.0722][i]*(v<=.04045?v/12.92:((v+.055)/1.055)**2.4),0);
   let min=Infinity,peor;
-  for(const nodo of document.querySelectorAll('.resp *,#duracion .chemrow button *')){
+  for(const nodo of document.querySelectorAll('.resp *,#resp-ambiente *,#duracion .chemrow button *')){
     if(!nodo.offsetWidth||![...nodo.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))continue;
     let p=nodo,bg;
     while(p){
@@ -34,6 +34,8 @@ with sync_playwright() as pw:
     p = b.new_page(viewport={"width": 1380, "height": 900}, reduced_motion="reduce")
     p.on("pageerror", lambda e: errores.append(str(e)[:200]))
     p.set_default_timeout(7000)
+    # Abrir la copia en el mismo perfil que usó un fondo fijo en la versión anterior.
+    p.add_init_script("try{localStorage.setItem('mapocho.fondo','relieve')}catch{}")
     p.goto(archivo.as_uri(), timeout=90000)
     p.context.set_offline(True)
     p.wait_for_timeout(500)
@@ -69,7 +71,32 @@ with sync_playwright() as pw:
         p.locator("#ajustes-lectura").click()
         p.locator("[data-eleccion="+tema+"]").click()
         p.keyboard.press("Escape")
+        abrir("mapa-rio")
+        for sitio in ("#cuenca", "#sim-cuenca"):
+            if sitio == "#sim-cuenca":
+                abrir("simulador")
+            zona = p.locator(sitio).locator("..")
+            luz = zona.locator(".at-salto")
+            luz.wait_for(state="visible")
+            for _ in range(2):
+                previo = p.locator(sitio).get_attribute("data-atlas")
+                luz.click()
+                actual = p.locator(sitio).get_attribute("data-atlas")
+                assert {previo, actual} == {"claro", "noche"}
+                assert zona.locator(".at-nocturna").evaluate("n=>Number(n.style.opacity)") == int(actual=="noche")
+            zona.locator(".at-fondo").click()
+            zona.locator("[data-fondo=relieve]").click()
+            assert p.locator(sitio).get_attribute("data-atlas") == "relieve"
+            luz.click()
+            assert p.evaluate("document.documentElement.dataset.atlas") == "auto"
         abrir("du-meses")
+        for tipo in ("suelo", "sedimento"):
+            tarjeta = p.locator("[data-ambito="+tipo+"]")
+            tarjeta.click()
+            assert p.locator("#amb-"+tipo).is_visible()
+            assert tarjeta.get_attribute("aria-expanded") == "true"
+            verificar()
+            tarjeta.click()
         minimo = 100
         for param in ("mn", "cu", "ph", "so4", "mn"):
             p.locator("#duracion button[data-chem="+param+"]").click()
@@ -99,6 +126,12 @@ with sync_playwright() as pw:
               const r=a.getBoundingClientRect();return r.x>=0&&r.right<=innerWidth+1
             }""")
             minimo = min(minimo, verificar())
+        abrir("af-cultivos")
+        p.locator("#ir-suelo").click()
+        assert p.locator("#amb-suelo").is_visible()
+        assert "mg/kg" in p.locator("#amb-suelo").inner_text()
+        p.locator("[data-ambito=suelo]").click()
+        abrir("af-personas")
         assert p.locator("#resp-salud a[href^=tel]").is_visible()
         assert p.locator("#personas-vias .ex-c[translate=no]").count() >= 2
         print(ancho, idioma, tema, "contraste mínimo", round(minimo, 2), flush=True)

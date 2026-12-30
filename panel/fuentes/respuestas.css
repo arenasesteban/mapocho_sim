@@ -80,3 +80,54 @@ html[data-tema=oscuro] #contenido #afecta #personas-vias .ex-ic svg{color:inheri
 #contenido .resp .resp-list button:focus-visible{outline:3px solid var(--marca);outline-offset:2px}
 #cabecera #herramientas #ajustes-lectura span{white-space:nowrap;overflow-wrap:normal}
 @media(max-width:365px){#cabecera #herramientas #ajustes-lectura{padding-inline:2px}}
+
+/* Los tiempos del lecho y el suelo son independientes de las curvas del agua. */
+#contenido #resp-ambiente {
+ --amb-ink:#153449;--amb-body:#365469;--amb-surface:#fff;--amb-border:#c4d8e0;--amb-soft:#f1f6fa;
+ scroll-margin-top:99px;margin:19px 0 0;font-size:15px;line-height:1.45;color:var(--amb-body)
+}
+#contenido .amb-par {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#contenido .amb-par .amb-tarjeta {
+ --acento:#185779;--claro:#e3f2fa;
+ position:relative;display:flex;flex-direction:column;gap:5px;align-items:flex-start;
+ min-width:0;border-radius:16px;border:1px solid var(--amb-border);background:var(--amb-surface);
+ padding:17px 22px;line-height:1.38;text-align:left;font:inherit;color:var(--amb-body);cursor:pointer
+}
+#contenido .amb-par .amb-tarjeta[data-ambito=suelo]{--acento:#814322;--claro:#fcf0dd}
+#contenido .amb-tarjeta:is(:hover,[aria-expanded=true]){border-color:var(--acento);box-shadow:inset 0 0 0 1px var(--acento)}
+#contenido .amb-par .amb-tarjeta strong{color:var(--amb-ink);font-size:1.18em;letter-spacing:-.015em;line-height:1.27}
+#contenido .amb-tarjeta :is(.amb-nombre,.amb-ver){display:inline-flex;align-items:center;gap:8px;color:var(--acento);font-size:.9em;font-weight:700}
+#contenido .amb-tarjeta .amb-nombre{margin-bottom:3px}
+#contenido .amb-tarjeta .amb-nombre .ico{width:29px;height:29px;padding:4px;background:var(--claro);border-radius:9px}
+#contenido .amb-tarjeta .amb-ver{margin-top:auto;padding-top:4px}
+#contenido .amb-ver .ico{height:16px;width:16px}
+#contenido .amb-tarjeta[aria-expanded=true] .amb-ver .ico{transform:rotate(180deg)}
+#contenido .amb-exp:not([hidden]){grid-column:1/-1;order:2;display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);align-items:center;gap:18px;margin-top:0;padding:22px;border-radius:16px;background:var(--amb-surface);border:1px solid var(--amb-border)}
+#contenido .amb-exp[hidden]{display:none!important}
+#contenido .amb-exp :is(h3,h4){display:block;color:var(--amb-ink);margin:0;line-height:1.25;font-size:1.18em}
+#contenido .amb-exp p{margin:9px 0 0;font:inherit;line-height:1.45;color:var(--amb-body)}
+#contenido .amb-exp .resp-links{display:flex;flex-wrap:wrap;column-gap:13px;row-gap:7px;margin:15px 0 0;font-size:.9em}
+#contenido .amb-exp a{color:#00635a;text-decoration:underline;text-underline-offset:3px;font-weight:700}
+#contenido .amb-resumen{padding:18px;border-radius:13px;background:var(--amb-soft)}
+#contenido .amb-resumen h4{font-size:1.03em;margin:0 0 5px}
+#contenido .amb-resumen>div{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--amb-border);font-size:.93em}
+#contenido .amb-resumen strong{color:var(--amb-ink);font-variant-numeric:tabular-nums}
+#contenido .amb-resumen p{font-size:.9em}
+#contenido #ir-suelo{display:block;font:inherit;font-size:.94em;font-weight:700;cursor:pointer;text-align:left;background:var(--suave);color:var(--marca);padding:10px 13px;border:1px solid var(--filete);border-radius:10px;margin-top:12px}
+#contenido #ir-suelo:hover{border-color:var(--marca)}
+html[data-tema=oscuro] #contenido #resp-ambiente{--amb-ink:#f9feff;--amb-body:#dcedf5;--amb-surface:#122e3b;--amb-border:#416674;--amb-soft:#193f4c}
+html[data-tema=oscuro] #contenido .amb-par .amb-tarjeta{--acento:#a4dffb;--claro:#1a4b62}
+html[data-tema=oscuro] #contenido .amb-par .amb-tarjeta[data-ambito=suelo]{--acento:#ffc99d;--claro:#583f2f}
+html[data-tema=oscuro] #contenido .amb-exp a{color:#8cead8}
+@media(max-width:850px){
+ #contenido .amb-exp:not([hidden]){grid-template-columns:1fr;gap:15px;padding:16px}
+ #contenido .amb-par .amb-tarjeta{padding:14px}
+}
+@media(max-width:680px){
+ #contenido #resp-ambiente{font-size:14px;margin-top:12px}
+ #contenido .amb-par{grid-template-columns:1fr;gap:10px}
+ #contenido .amb-exp:not([hidden]){order:0;margin-top:0}
+ #contenido .amb-resumen{padding:12px}
+ #contenido .amb-resumen>div{flex-wrap:wrap}
+ #contenido .amb-tarjeta .amb-nombre .ico{height:24px;width:24px}
+}

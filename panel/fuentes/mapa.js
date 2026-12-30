@@ -706,8 +706,9 @@ function paint(){
  const avoid=[(innerWidth<=690?[W-89,H-106,W,H]:[(window.innerWidth<=690?W-86:W-60),4,W,(window.innerWidth<=690?86:196)]),[0,H-44,150,H],[W-Math.min(W,270),H-21,W,H]];
  if(legendBox)avoid.push(legendBox);
  if(vista!=='mar'){
-   if(innerWidth<=690)avoid.push([0,0,117,45]);
-   else avoid.push([W-150,H-80,W,H]);
+   // Reservar también el espacio del salto al día o a la noche.
+   if(innerWidth<=690)avoid.push([0,0,228,46],[W-52,0,W,50]);
+   else avoid.push([W-272,H-80,W,H]);
  }
  // Los puntos con mediciones se dibujan antes que los rótulos, para que ningún nombre quede debajo.
  window.obs24({project:r=>project(base(r)),w:W,h:H,sea:vista==='mar'},data[step].t);

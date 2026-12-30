@@ -36,7 +36,7 @@ function recovery(){
  const labels={pre:t('Antes del derrame','Before the spill','Antes do derramamento'),high:t('Sobre el rango previo','Above the previous range','Acima da faixa anterior'),low:t('Por debajo del rango previo','Below the previous range','Abaixo da faixa anterior'),in:ph?t('Dentro del rango previo','Within the previous range','Dentro da faixa anterior'):t('Dentro o por debajo del rango previo','Within or below the prior range','Dentro ou abaixo da faixa anterior'),na:t('Sin muestra','No sample','Sem amostra')};
  const first=dayOf(m.pre[0]), days=d3.range((parse(lastDate)-parse(first))/day+1).map(i=>new Date(parse(first)+i*day).toISOString().slice(0,10)),last=days.length-1;
  const groups=days.map(d=>m.rows.filter(r=>dayOf(r)===d));
- const all=t('¿Cuándo se recuperará el río?','When will the river recover?','Quando o rio vai se recuperar?');
+ const all=t('¿Cuándo se recuperará la cuenca?','When will the watershed recover?','Quando a bacia vai se recuperar?');
  window.Respuestas.plazos({chem,point,evidence,proyectar,full,conc,namePt,labels,names,simEnd});
  const buttons=document.querySelectorAll('#duracion .chemrow button');
  for(const b of buttons){
