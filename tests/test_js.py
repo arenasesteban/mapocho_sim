@@ -250,7 +250,8 @@ def test_paridad_con_quimica_aguas_abajo():
     """Escape del CO₂ en exceso y Cu removido según el pH (#162): el navegador da lo mismo que Python."""
     m = modelo(horas=10)
     mitad = len(m["tramos"]) // 2
-    m["tramos"] = [dict(t, quimica=dict(k_co2=0.5, k_cu=0.8, ph50_cu=6.5, n_cu=1.5)) if i >= mitad else t
+    m["quimica"] = dict(al=0.07, fe=0.01)      # con acidez mineral, como la página
+    m["tramos"] = [dict(t, reaccion=dict(k_co2=0.5, k_cu=0.8, ph50_cu=6.5, n_cu=1.5)) if i >= mitad else t
                    for i, t in enumerate(m["tramos"])]
     r = subprocess.run(["node", "-e", NODE, str(RAIZ / "web/riosim.js")], input=json.dumps(m),
                        capture_output=True, text=True, check=True)

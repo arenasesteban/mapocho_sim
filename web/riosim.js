@@ -217,30 +217,33 @@
     // química aguas abajo (#162), igual que riosim/red.py: escape del CO₂ en exceso y Cu removido según el pH, por salida
     const [K1, K2, Kw] = constantes(m.temperatura_c != null ? m.temperatura_c : 15), quim = {};
     for (const t of R.orden) {
-      const q = t.quimica || {}, kc = (q.k_co2 || 0) / 3600, kq = (q.k_cu || 0) / 3600;
+      const q = t.reaccion || {}, kc = (q.k_co2 || 0) / 3600, kq = (q.k_cu || 0) / 3600;
       quim[t.id] = kc > 0 || kq > 0 ? { kc, kq, ph50: q.ph50_cu != null ? q.ph50_cu : 7, n: q.n_cu != null ? q.n_cu : 2 } : null;
     }
-    const phC = (alk, dic) => {
-      const a = alk * 1e-3, d = dic * 1e-3;
-      let lo = 0, hi = 14;
-      for (let i = 0; i < 60; i++) { const mid = 0.5 * (lo + hi); if (alcalinidad(10 ** -mid, d, K1, K2, Kw) - a < 0) lo = mid; else hi = mid; }
-      return 0.5 * (lo + hi);
+    // pH de la celda como Evento.ph (acidez mineral con m.quimica) y su CO₂ disuelto, como _co2_alk en riosim/red.py
+    const co2De = (ph, dicMmol, so4) => {
+      const h = 10 ** -ph, d = dicMmol * 1e-3;
+      if (!m.quimica) return d * h * h / (h * h + h * K1 + K1 * K2);
+      const I = fuerzaIonica(so4), g1 = gamma(1, I), g2 = gamma(2, I);
+      return d / (1 + K1 / (h * g1) + K1 * K2 / (h * h * g2));
     };
-    const alfa0 = ph => { const h = 10 ** -ph; return h * h / (h * h + h * K1 + K1 * K2); };
     const quimica = () => {
-      const iA = ESPECIES.indexOf("alk"), iD = ESPECIES.indexOf("dic"), iC = ESPECIES.indexOf("cu");
+      const [iA, iD, iC, iS, iSd] = ["alk", "dic", "cu", "so4", "so4d"].map(e => ESPECIES.indexOf(e));
       for (const t of R.orden) {
         const q = quim[t.id]; if (!q) continue;
         const nx = R.h[t.id].nx, cc = c[t.id], f0 = fondo[t.id], ec = 1 - Math.exp(-q.kc * dtOut);
         for (let i = 0; i < nx; i++) {
-          const ph = phC(cc[iA * nx + i], cc[iD * nx + i]);
+          const v = e => cc[e * nx + i], vf = e => f0[e * nx + i];
+          const dic = v(iD), cuv = v(iC);
+          const ph = phEstado(m, v(iA), dic, cuv, v(iS), v(iSd));
           if (q.kc > 0) {
-            const ex = cc[iD * nx + i] * alfa0(ph) - f0[iD * nx + i] * alfa0(phC(f0[iA * nx + i], f0[iD * nx + i]));
-            if (ex > 0) cc[iD * nx + i] -= ex * ec;
+            const phf = phEstado(m, vf(iA), vf(iD), vf(iC), vf(iS), vf(iSd));
+            const ex = (co2De(ph, dic, v(iS)) - co2De(phf, vf(iD), vf(iS))) * 1e3;
+            if (ex > 0) cc[iD * nx + i] = dic - ex * ec;
           }
           if (q.kq > 0) {
-            const f = f0[iC * nx + i], v = cc[iC * nx + i];
-            if (v > f) cc[iC * nx + i] = f + (v - f) * Math.exp(-q.kq * dtOut / (1 + 10 ** (q.n * (q.ph50 - ph))));
+            const f = vf(iC);
+            if (cuv > f) cc[iC * nx + i] = f + (cuv - f) * Math.exp(-q.kq * (1 / (1 + 10 ** (q.n * (q.ph50 - ph)))) * dtOut);
           }
         }
       }

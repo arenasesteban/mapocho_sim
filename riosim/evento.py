@@ -713,7 +713,7 @@ class Evento:
         if "k_co2_abajo" in p or "k_cu_ph_abajo" in p:
             qz = dict(k_co2=p.get("k_co2_abajo", 0.0), k_cu=p.get("k_cu_ph_abajo", 0.0),
                       ph50_cu=p.get("ph50_cu_abajo", 7.0), n_cu=p.get("n_cu_abajo", 2.0))
-            tramos = [dict(t, quimica=qz) if t["id"] not in cfg["tramos_fU"] else t for t in tramos]
+            tramos = [dict(t, reaccion=qz) if t["id"] not in cfg["tramos_fU"] else t for t in tramos]
         m = dict(nodos={k: v for k, v in nodos.items() if k in usados}, tramos=tramos, aportes=aportes,
                  descarga=dict(nodo=cfg["nodo_descarga"],
                                Q_hid=q_hid, **({"Q_hid_t": qhid_t} if "escala_Q_LA" in p else {}),
@@ -723,6 +723,9 @@ class Evento:
                  dx=cfg["dx"], horas=cfg["horas"], salida_min=cfg["salida_min"], temperatura_c=cfg["temperatura_c"])
         if "frac_residual_abajo" in p and "residual_Q" in p and any(t["id"] == "sf-c" for t in m["tramos"]):
             self._residual_abajo(m, p)
+        if self.mineral and any("reaccion" in t for t in m["tramos"]):
+            r = self.razones_metales()       # el pH de las reacciones es el de Evento.ph, con la acidez mineral (#31)
+            m["quimica"] = dict(al=float(r["al"]), fe=float(r["fe"]))
         if lote:
             m["lote"] = lote
         return m

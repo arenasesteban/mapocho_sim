@@ -236,7 +236,7 @@ def test_quimica_aguas_abajo(maipo):
     from riosim.quimica import ph_desde_alk_dic
     m = _modelo_serie(maipo)
     m["decaimiento"] = {}
-    q = lambda **k: dict(m, tramos=[dict(t, quimica=k) for t in m["tramos"]])   # noqa: E731
+    q = lambda **k: dict(m, tramos=[dict(t, reaccion=k) for t in m["tramos"]])   # noqa: E731
     t, c0, _ = Red(m).simular()
     _, c1, info = Red(q(k_co2=1.0, k_cu=1.0, ph50_cu=7.5)).simular()
     _, c2, _ = Red(q(k_co2=1.0, k_cu=1.0, ph50_cu=5.0)).simular()
