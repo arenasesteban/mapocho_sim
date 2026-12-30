@@ -637,7 +637,7 @@
   "nota": "Cese informado por la empresa (SMA, expediente 536). Las muestras del 21 al 24-12 en el estero, en Junta Molina y en San Enrique muestran que el aporte que quedó después cae en días. Su nivel y su decaimiento se ajustan en scripts/ajuste_cierre.py."
  },
  "residual_post_cese": {
-  "activa": false,
+  "activa": true,
   "punto": "SF-VTO",
   "grupo_ph": "terreno",
   "desde": "2026-12-21",
