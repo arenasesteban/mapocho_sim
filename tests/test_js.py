@@ -235,7 +235,8 @@ def test_paridad_con_almacenamiento():
     m = modelo(horas=10)
     m["decaimiento"] = dict(mn=0.02, cu=0.15)
     mitad = len(m["tramos"]) // 2
-    m["tramos"] = [dict(t, almacenamiento=dict(alfa=0.3, As_A=0.4)) if i >= mitad else t for i, t in enumerate(m["tramos"])]
+    m["tramos"] = [dict(t, almacenamiento=dict(alfa=0.3, As_A=0.4)) if i >= mitad
+                   else dict(t, almacenamiento=dict(alfa=0.8, As_A=dict(mn=1.5, cu=0.3))) for i, t in enumerate(m["tramos"])]
     r = subprocess.run(["node", "-e", NODE, str(RAIZ / "web/riosim.js")], input=json.dumps(m),
                        capture_output=True, text=True, check=True)
     js = json.loads(r.stdout)

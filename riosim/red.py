@@ -33,6 +33,8 @@ Almacenamiento temporal (#162, Bencala & Walters 1983): un tramo puede traer `al
 {alfa (1/h), As_A}: cada celda tiene una zona de agua lenta de área As = As_A·A que intercambia con el cauce,
 dc/dt = … + α(c_s − c),  dc_s/dt = α(A/As)(c − c_s). Se aplica por separación de operadores después del
 transporte y del decaimiento, con la solución exacta del intercambio (la masa A·c + As·c_s se conserva).
+As_A puede ser un número (todas las especies) o {especie: valor}: con valores solo para los metales la zona
+representa la sorción reversible en el lecho, y el SO₄ (que no reacciona) pasa sin retención.
 La zona parte con el fondo inicial y no decae. Las mediciones son del cauce; la masa de la zona entra en el balance.
 
 Lote: con `lote = B` los caudales de los aportes, el `factor` de la descarga,
@@ -110,7 +112,8 @@ class Red:
              un tramo puede traer también `decaimiento_fondo` {especie: k (1/h)}: el fondo mismo se pierde a lo
              largo del tramo (#84). El régimen permanente inicial decae en el tramo y un sumidero −k·c_fondo lo
              mantiene: sin descarga, la red no se mueve de ese fondo.
-    almacenamiento (por tramo): {alfa: 1/h, As_A: área de la zona lenta / área del cauce}; escalares o vectores del lote
+    almacenamiento (por tramo): {alfa: 1/h, As_A: área de la zona lenta / área del cauce, o {especie: As_A}};
+             escalares o vectores del lote
     sinuosidad, dx, geom (aW, bW, ah, bh, fK), horas, salida_min, cfl, lote
     observar: [[tramo, celda], ...]  -> guarda solo esas celdas (Montecarlo)
     """
@@ -152,7 +155,10 @@ class Red:
                          for t in tramos}
         # almacenamiento temporal por tramo: α (1/s) y As/A, vectores del lote (cero: sin zona)
         self.alm_alfa = {t["id"]: self._v(t.get("almacenamiento", {}).get("alfa", 0.0)) / 3600.0 for t in tramos}
-        self.alm_r = {t["id"]: self._v(t.get("almacenamiento", {}).get("As_A", 0.0)) for t in tramos}
+        def _r(t):   # (B, especies): As/A por especie
+            r = t.get("almacenamiento", {}).get("As_A", 0.0)
+            return np.stack([self._v(r.get(e, 0.0) if isinstance(r, dict) else r) for e in ESPECIES], axis=1)
+        self.alm_r = {t["id"]: _r(t) for t in tramos}
         # regímenes de caudal: la hidráulica se recalcula en cada cambio de un aporte con Q_t;
         # las concentraciones se conservan al cambiar (cuasi permanente)
         cortes = sorted({float(x[0]) for a in modelo.get("aportes", {}).values() for x in a.get("Q_t", []) if float(x[0]) > 0}
@@ -305,10 +311,10 @@ class Red:
         decae = np.stack([np.exp(-self.k_tramo[t["id"]] * dt_b[:, None]) for t in self.orden])   # (tramos, B, ns)
         hay_decaimiento = bool(any(np.any(k > 0) for k in self.k_tramo.values()))
         # intercambio con la zona lenta: la desviación del equilibrio decae con α(1 + A/As) en cada subpaso
-        alm_r = np.stack([self.alm_r[t["id"]] for t in self.orden])                       # (tramos, B)
-        alm_a = np.stack([self.alm_alfa[t["id"]] for t in self.orden])
+        alm_r = np.stack([self.alm_r[t["id"]] for t in self.orden])                       # (tramos, B, especies)
+        alm_a = np.stack([self.alm_alfa[t["id"]] for t in self.orden])[:, :, None]
         con_zona = (alm_r > 0) & (alm_a > 0)
-        alm_e = np.where(con_zona, np.exp(-alm_a * (1.0 + 1.0 / np.where(con_zona, alm_r, 1.0)) * dt_b[None, :]), 1.0)
+        alm_e = np.where(con_zona, np.exp(-alm_a * (1.0 + 1.0 / np.where(con_zona, alm_r, 1.0)) * dt_b[None, :, None]), 1.0)
         alm_r = np.where(con_zona, alm_r, 0.0)
         hay_alm = bool(np.any(con_zona))
 
@@ -408,7 +414,7 @@ class Red:
         """Masa en la red por especie (unidad*m3), forma (B, especies). Con zona=True, `c` es la de la zona lenta
         (área As = As_A·A)."""
         f = (lambda t: self.alm_r[t["id"]]) if zona else (lambda t: 1.0)
-        return sum(c[t["id"]].sum(axis=2) * (f(t) * self.h[t["id"]]["A"] * self.h[t["id"]]["dx"])[:, None] for t in self.tramos)
+        return sum(c[t["id"]].sum(axis=2) * f(t) * (self.h[t["id"]]["A"] * self.h[t["id"]]["dx"])[:, None] for t in self.tramos)
 
 
 def comp_descarga(ph, mn=0.0, cu=0.0, so4=0.0, acidez_extra=0.0, alk=None):
@@ -525,8 +531,8 @@ def _nucleo(c, fondo, nx, dx, off, Qh, Uh, Kh, Ah, up_ptr, up_idx, tiene_ap, ap_
                                 tras -= dtb * sumidero[reg, b, s, o + j]
                             suma += v - tras
                             v = tras
-                        if hay_alm and alm_r[i, b] > 0:
-                            w, e = alm_r[i, b], alm_e[i, b]
+                        if hay_alm and alm_r[i, b, s] > 0:
+                            w, e = alm_r[i, b, s], alm_e[i, b, s]
                             z = cs[b, s, o + j]
                             ce = (v + w * z) / (1.0 + w)
                             v = ce + (v - ce) * e

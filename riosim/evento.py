@@ -702,8 +702,11 @@ class Evento:
         # sobre Los Almendros (tramos_fU, donde están las muestras de la SMA) y desde ahí al mar. Sin estos parámetros,
         # el modelo queda como antes.
         for grupo, es in (("arriba", lambda t: t["id"] in cfg["tramos_fU"]), ("abajo", lambda t: t["id"] not in cfg["tramos_fU"])):
+            # As_A común (`alm_As_A_<grupo>`: retención del agua) o por metal (`alm_As_A_mn_<grupo>`, `alm_As_A_cu_<grupo>`:
+            # sorción reversible en el lecho; el SO₄ pasa sin retención)
             if f"alm_alfa_{grupo}" in p:
-                z = dict(alfa=p[f"alm_alfa_{grupo}"], As_A=p[f"alm_As_A_{grupo}"])
+                por_metal = {e: p[f"alm_As_A_{e}_{grupo}"] for e in ("mn", "cu") if f"alm_As_A_{e}_{grupo}" in p}
+                z = dict(alfa=p[f"alm_alfa_{grupo}"], As_A=por_metal or p[f"alm_As_A_{grupo}"])
                 tramos = [dict(t, almacenamiento=z) if es(t) else t for t in tramos]
         m = dict(nodos={k: v for k, v in nodos.items() if k in usados}, tramos=tramos, aportes=aportes,
                  descarga=dict(nodo=cfg["nodo_descarga"],

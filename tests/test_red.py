@@ -214,3 +214,17 @@ def test_almacenamiento_conserva_masa_y_alarga_el_pulso(maipo):
     _, cs, _ = Red(sin).simular()
     for k, v in cs.items():
         assert np.allclose(v, v[:1], rtol=1e-12, atol=1e-12), k
+
+
+def test_almacenamiento_solo_metales_no_toca_el_sulfato(maipo):
+    """Zona solo para Mn y Cu (sorción reversible): el SO₄ sale igual que sin zona, el Mn no, y la masa se conserva."""
+    m = _modelo_serie(maipo)
+    con = dict(m, tramos=[dict(t, almacenamiento=dict(alfa=0.5, As_A=dict(mn=1.0, cu=1.0))) for t in m["tramos"]])
+    _, c0, _ = Red(m).simular()
+    _, c1, info = Red(con).simular()
+    b = info["balance"]
+    assert np.allclose(b["entra"] - b["sale"] - b["perdido"], b["masa"] - b["masa0"], rtol=1e-9, atol=1e-6)
+    i, j = ESPECIES.index("so4"), ESPECIES.index("mn")
+    for k in c0:
+        assert np.array_equal(c0[k][:, i], c1[k][:, i]), k
+    assert any(not np.allclose(c0[k][:, j], c1[k][:, j]) for k in c0)

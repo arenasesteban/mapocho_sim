@@ -209,9 +209,10 @@
     // almacenamiento temporal (#162), igual que en riosim/red.py: zona lenta As = As_A·A por celda, intercambio exacto
     const alm = {}, zona = {};
     for (const t of R.orden) {
-      const z = t.almacenamiento || {}, a = (z.alfa || 0) / 3600, w = z.As_A || 0;
-      alm[t.id] = a > 0 && w > 0 ? { w, e: Math.exp(-a * (1 + 1 / w) * dt) } : null;
-      if (alm[t.id]) zona[t.id] = Float64Array.from(fondo[t.id]);
+      const z = t.almacenamiento || {}, a = (z.alfa || 0) / 3600, r = z.As_A || 0;
+      // As_A: número (todas las especies) o {especie: valor}, como en riosim/red.py
+      alm[t.id] = ESPECIES.map(sp => { const w = typeof r === "object" ? (r[sp] || 0) : r; return a > 0 && w > 0 ? { w, e: Math.exp(-a * (1 + 1 / w) * dt) } : null; });
+      if (alm[t.id].some(x => x)) zona[t.id] = Float64Array.from(fondo[t.id]);
     }
     const segmento = th => { if (R.sd) for (let i = 0; i < R.sd.s.length; i++) if (R.sd.s[i].t0 <= th && th < R.sd.s[i].t1) return i; return -1; };
     const buf = {};
@@ -238,7 +239,7 @@
             fl[j] = h.U * cara - h.K * dj / h.dx;
           }
           fl[0] = F[s] / h.A;                        // entrada exacta (unión conservativa)
-          const f0 = fondo[t.id], ds = decae[t.id][s], kf = kfondo[t.id][s], az = alm[t.id], zz = zona[t.id];
+          const f0 = fondo[t.id], ds = decae[t.id][s], kf = kfondo[t.id][s], az = alm[t.id][s], zz = zona[t.id];
           for (let i = 0; i < nx; i++) {
             const v = cc[o + i] - dt / h.dx * (fl[i + 1] - fl[i]);
             let w = (ds === 1 ? v : f0[o + i] + (v - f0[o + i]) * ds) - (kf > 0 ? dt * kf * f0[o + i] : 0);
