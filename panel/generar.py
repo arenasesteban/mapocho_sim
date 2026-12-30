@@ -75,6 +75,27 @@ html=html.replace('/*GUIA_CUENCA*/null',(dest/'biodiversidad/guia.json').read_te
 
 html=html.replace('/*RESPUESTAS_CUENCA*/null',json.dumps(json.loads((dest/'analisis/data/respuestas29.json').read_text(encoding='utf-8')),ensure_ascii=False).replace('<',r'\u003c'))
 
+def series_minuta():
+    """Resultados de laboratorio para la referencia previa y los cortes por fecha."""
+    import csv
+    from io import TextIOWrapper
+    with zipfile.ZipFile(dest/'analisis/data/medidas30.zip') as z:
+        docs=json.loads(z.read('documentos.json'))
+        urls={str(r['n']):r['url'] for r in docs['documentos']}
+        filas=[]
+        for r in csv.DictReader(TextIOWrapper(z.open('mediciones.csv'),encoding='utf-8-sig')):
+            if r['punto'] not in ('SF-VTO','SF-PMS','SF-AYL','RM-LA') or r['parametro'] not in ('mn','cu','so4'):
+                continue
+            if r['grupo']!='laboratorio' or r['unidad']!='mg/L' or not r['valor']:
+                continue
+            filas.append([r['punto'],r['parametro'],r['fecha']+('T'+r['hora'] if r['hora'] else ''),
+                          float(r['valor']),r['indicador'],int(r['conflicto']),r['documento'],r['informe']])
+    return json.dumps(dict(filas=filas,urls=urls,ficha=docs['url']),ensure_ascii=False,
+                      allow_nan=False,separators=(',',':')).replace('<',r'\u003c')
+
+html=html.replace('/*SERIES_MINUTA*/null',series_minuta())
+
+
 def muestras_grilla():
     """Resultados originales, incluidos los <LD. No se modifica la serie del modelo."""
     import csv

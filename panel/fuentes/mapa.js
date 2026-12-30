@@ -302,6 +302,9 @@ function promedio(row,z){
 }
 const calcAgregados=()=>Object.fromEntries(Object.entries(vistas).map(([k,z])=>[k,data.map(r=>promedio(r,z))]));
 let agregados=calcAgregados();
+// El reporte usa exactamente los promedios iniciales de manganeso del mapa.
+// Cambiar el parámetro de la vista reemplaza agregados, sin alterar este perfil.
+window.perfilMnCuenca=agregados;
 D.perfil_fluvial=Object.values(agregados).flat();
 const listaCanal=$('#canal-vista'),filtroCanal=$('#filtrar-canal'),distancia=$('#perfil-pos'),marVista=$('#mar-vista'),kmLas=$('#km-las');
 const acentos=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');

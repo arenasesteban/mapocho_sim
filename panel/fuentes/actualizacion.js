@@ -57,7 +57,11 @@ function history(){
  const items=changes.map(row=>[esc(row.lugar),fmt(row.anterior)+'<small>'+when(row.hora_anterior)+'</small>','<b>'+fmt(row.vigente)+'</b><small>'+when(row.hora_vigente)+'</small>',fmt(row.fin_anterior),'<b>'+fmt(row.fin_vigente)+'</b>']);
  
  h.innerHTML=`<h3><span>15</span>${$('#version-nav').textContent}</h3>
- <div class="nn-preview"><strong>2026.12.30.3</strong><span>30/12/2026 · 16:00 · Santiago</span></div>
+ <div class="nn-preview"><strong>2026.12.30.6</strong><span>30/12/2026 · 16:53 · Santiago</span></div>
+ <p>${t('Resumen global de una página con el promedio del recorrido y el detalle por tramo. Anexos por separado.','One-page summary with the river average, reaches and separate appendices.','Resumo de uma página com média do rio, trechos e anexos separados.')}</p>
+ <div class="nn-preview prev"><strong>2026.12.30.4</strong><span>30/12/2026 · 16:29 · Santiago</span></div>
+ <p>${t('Reporte con mapa, gráficos, mediciones por estación, contraste con el modelo y descarga de registros en CSV.','Report with map, charts, station readings, model comparison and CSV export.','Relatório com mapa, gráficos, medições por estação, comparação com o modelo e CSV.')}</p>
+ <div class="nn-preview prev"><strong>2026.12.30.3</strong><span>30/12/2026 · 16:00 · Santiago</span></div>
  <p>${t('Reporte ejecutivo con calendario, comparación diaria, fuentes e impresión de la fecha seleccionada.','Executive report with calendar, daily comparisons, sources and printing for the selected date.','Relatório executivo com calendário, comparação diária, fontes e impressão da data selecionada.')}</p>
  <div class="nn-preview prev"><strong>2026.12.30.2</strong><span>30/12/2026 · 12:40 · Santiago</span></div>
  <p>${t('Actualizamos el parte de San Enrique, la telemetría de Los Almendros y los expedientes de la SMA. En Seres vivos y efectos puedes contrastar nuestro análisis con los informes y descargar las mediciones de Salud. Muestras por día tiene cinco niveles. El diagrama km–tiempo distingue las observaciones posteriores al cierre del modelo. La guía incluye los créditos y las licencias por imagen.',

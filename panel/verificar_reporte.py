@@ -22,18 +22,24 @@ def verificar(pagina, ancho, idioma):
     datos = pagina.evaluate("""() => {
         const {pluma, estado_oficial: {reporte: hoy, reporte_anterior: ayer}} = window.__DATOS;
         return {inicio: pluma[0].t.slice(0, 10), fin: hoy.fecha, anterior: ayer.fecha,
-                hoy: hoy.mn_mg_L, ayer: ayer.mn_mg_L, finModelo: pluma.at(-1).t.slice(0, 10)};
+                finModelo: pluma.at(-1).t.slice(0, 10)};
     }""")
     inicio, fin = datos["inicio"], datos["fin"]
     anterior = datos["anterior"]
-    valor = {k: f"{datos[k]:.3f}" for k in ("hoy", "ayer")}
+    perfiles = pagina.evaluate("""() => Object.fromEntries(window.perfilMnCuenca.todo.map(
+        x => [x.fecha_hora.slice(0,10), [x.fecha_hora, x.promedio_espacial_mg_L]]))""")
 
     def leer(dia):
         expect(fecha).to_have_value(dia)
         expect(contenido.locator("time")).to_have_attribute("datetime", dia)
         texto = contenido.inner_text()
         assert texto.strip() and not re.search(r"NaN|undefined|Invalid Date|\{\{", texto), (dia, texto)
-        assert ("P05" in texto) == (dia <= datos["finModelo"]), (dia, texto)
+        hora, media = perfiles[min(dia, datos["finModelo"])]
+        estado = contenido.locator(".at-medida")
+        assert estado.get_attribute("data-corte") == hora
+        assert float(estado.get_attribute("data-promedio")) == media
+        assert "P05" not in texto and "San Enrique" not in texto
+        assert contenido.locator(".rg-tramo").count() == 3
         assert reporte.evaluate("""d => {
             const r = d.getBoundingClientRect();
             const cont = d.querySelector('#reporte-contenido');
@@ -58,8 +64,25 @@ def verificar(pagina, ancho, idioma):
     expect(reporte.locator("#reporte-imprimir")).to_be_enabled()
     expect(adelante).to_be_disabled()
     actual = leer(fin)
-    assert "San Enrique" in actual and valor["hoy"] in actual, actual
-    expect(contenido.locator(".re-oficial")).to_be_visible()
+    assert "mg/L" in actual and "Llolleo" in actual
+
+    expect(reporte.locator("#reporte-completo")).to_be_enabled()
+    expect(contenido.locator(".rg")).to_have_count(7)
+    menu = reporte.locator("#reporte-menu")
+    for numero in [1, 2, 3, 4, 5, 6, 7, 8, 0]:
+        if menu.is_visible():
+            menu.select_option(str(numero))
+        else:
+            reporte.locator(f'[data-hoja="{numero}"]').click()
+        vista = contenido.locator(f'[data-pagina="{numero}"]')
+        expect(vista).to_be_visible()
+        assert not re.search(r"NaN|undefined|Invalid Date", vista.inner_text())
+        assert vista.evaluate("e => e.scrollWidth <= e.clientWidth + 2")
+        if numero in (1, 5):
+            assert vista.locator("svg").count() >= 1
+        if numero == 6:
+            n = pagina.evaluate("window.__DATOS.muestras_dga.filter(r=>r.ambito==='canal').length")
+            expect(vista.locator("tbody tr")).to_have_count(n)
 
     # Si el día está vacío o fuera de los límites, ocultar los datos obsoletos.
     for invalida in ("", (date.fromisoformat(fin) + timedelta(days=1)).isoformat()):
@@ -71,12 +94,9 @@ def verificar(pagina, ancho, idioma):
         assert leer(fin) == actual
 
     previo = elegir(anterior)
-    assert previo != actual and valor["ayer"] in previo, previo
-    if valor["hoy"] != valor["ayer"]:
-        assert valor["hoy"] not in previo, previo
+    assert previo != actual
     primero = elegir(inicio)
-    assert primero != previo and valor["hoy"] not in primero, primero
-    expect(contenido.locator(".re-oficial")).to_have_count(0)
+    assert primero != previo
     expect(atras).to_be_disabled()
     adelante.focus()
     pagina.keyboard.press("Enter")
