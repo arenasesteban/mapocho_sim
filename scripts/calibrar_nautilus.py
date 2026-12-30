@@ -68,6 +68,10 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "scripts")); sys.path.insert(0, str(RAIZ))
 import calibrar as C                                        # noqa: E402
 from riosim import objetivo as F                            # noqa: E402
+
+# Tolerancia de hora de las muestras (#167): RIOSIM_TOL_H horas (E9: 2). Por omisión 0, el residuo de siempre,
+# para que las calibraciones publicadas se reproduzcan.
+TOL_H = float(os.environ.get("RIOSIM_TOL_H", 0.0))
 from riosim import observaciones as O                       # noqa: E402
 from riosim.evento import Evento                            # noqa: E402
 
@@ -197,15 +201,15 @@ class Problema:
 
     def residuos(self, t, y):
         """Por serie, los residuos en log10 (n_obs, n_miembros) y su número de días."""
-        return [(s.nombre, r, s.dias) for s, r in F.residuos(self.ev, self.obs, t, y)]
+        return [(s.nombre, r, s.dias) for s, r in F.residuos(self.ev, self.obs, t, y, tol_h=TOL_H)]
 
     def agrupados(self, t, y):
         """Residuos por grupo con una σ común. Las muestras de la DGA comparten una σ por parámetro entre
         sus dos sitios: con dos o cuatro muestras por sitio, una σ propia premiaría calzar justo esas."""
-        return F.agrupados(F.residuos(self.ev, self.obs, t, y))
+        return F.agrupados(F.residuos(self.ev, self.obs, t, y, tol_h=TOL_H))
 
     def log_l(self, t, y):
-        return F.log_l_sigma(F.residuos(self.ev, self.obs, t, y))
+        return F.log_l_sigma(F.residuos(self.ev, self.obs, t, y, tol_h=TOL_H))
 
     def __call__(self, u):
         """Verosimilitud vectorizada para nautilus: u es (n, d) en el cubo unitario."""
@@ -276,7 +280,7 @@ def main():
         print(f"  σ {k:22} ×{10 ** s['mediana']:.2f}  ({s['dias']} días, {s['n']} datos)")
     # las series con σ conocida: el residuo en unidades de σ, por fila
     pendiente = {}
-    for s, r in F.residuos(ev, prob.obs, t, y):
+    for s, r in F.residuos(ev, prob.obs, t, y, tol_h=TOL_H):
         if s.tipo == "pendiente":
             for (_, _, _, _, pu), fila, v, sg in zip(s.filas, r, s.v, s.sigma):
                 mod = v * 10 ** fila
@@ -290,7 +294,8 @@ def main():
                 objetivo=dict(verosimilitud="log-normal, σ por serie integrada con prior de Jeffreys; n = días con muestra",
                               abajo=ABAJO, residual_dias=RESIDUAL_DIAS, residual_m=list(RESIDUAL_M), k_abajo=K_ABAJO, pendiente=PENDIENTE,
                               dga_lab=DGA_LAB, sin_prensa=sorted(SIN_PRENSA), corte=CORTE, canales=CANALES, cierre=CIERRE,
-                              excluidos=sorted(C.EXCLUIR), n_vivos=N_VIVOS, f_live=F_LIVE, n_ef=N_EF),
+                              excluidos=sorted(C.EXCLUIR), n_vivos=N_VIVOS, f_live=F_LIVE, n_ef=N_EF,
+                              **({"tol_h": TOL_H} if TOL_H > 0 else {})),
                 metodo="Muestreo anidado (nautilus); log L = −Σ_j (n_j/2)·log(media de e² en la serie j), e = log10(modelo/medido)",
                 semilla=C.SEMILLA, n_ronda=len(w), puntaje_mediana_ronda1=None)
     from comprobar_p2 import huellas   # para saber después qué series cambiaron (calibration-pipeline.md §2d)

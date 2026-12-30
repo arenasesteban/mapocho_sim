@@ -172,7 +172,7 @@ def test_calibracion_publicada_es_nautilus_con_el_objetivo_por_defecto(monkeypat
     import sys as _sys
     raiz = Path(__file__).resolve().parents[1]
     for k in ("RIOSIM_ABAJO", "RIOSIM_RESIDUAL_DIAS", "RIOSIM_RESIDUAL_M", "RIOSIM_K_ABAJO", "RIOSIM_VIVOS",
-              "RIOSIM_FLIVE", "RIOSIM_NEF", "RIOSIM_SIN_PRENSA", "RIOSIM_SALIDA", "RIOSIM_PENDIENTE", "RIOSIM_DGA_LAB", "RIOSIM_CORTE", "RIOSIM_CANALES"):
+              "RIOSIM_FLIVE", "RIOSIM_NEF", "RIOSIM_SIN_PRENSA", "RIOSIM_SALIDA", "RIOSIM_PENDIENTE", "RIOSIM_DGA_LAB", "RIOSIM_CORTE", "RIOSIM_CANALES", "RIOSIM_TOL_H"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.syspath_prepend(str(raiz / "scripts"))
     for m in ("calibrar_nautilus", "calibrar"):
@@ -187,6 +187,7 @@ def test_calibracion_publicada_es_nautilus_con_el_objetivo_por_defecto(monkeypat
     assert obj.get("pendiente", False) == CN.PENDIENTE and obj.get("dga_lab", False) == CN.DGA_LAB
     assert obj.get("corte", False) == CN.CORTE and obj.get("canales", False) == CN.CANALES
     assert tuple(obj["residual_m"]) == CN.RESIDUAL_M
+    assert obj.get("tol_h", 0.0) == CN.TOL_H
     assert (obj["n_vivos"], obj["f_live"], obj["n_ef"]) == (CN.N_VIVOS, CN.F_LIVE, CN.N_EF)
     assert C.protegida(rehacer=False, publicar=False, salida=C.PUBLICADA)
     assert not C.protegida(rehacer=True, publicar=False, salida=C.PUBLICADA)
