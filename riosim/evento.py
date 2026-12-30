@@ -272,6 +272,55 @@ class Evento:
                             deriva=deriva, deriva_ic=ic, conservativo=all(1 / u <= d <= u for d in deriva.values()))
         return out
 
+    @_memo
+    def fraccion_pls_post_cese(self) -> dict:
+        """φ, la fracción del Mn del aporte residual que viene del PLS después del cese (#166), estimada en cada
+        muestra del punto de `residual_post_cese` con Mn > factor_fondo × el fondo:
+
+            ΔAlk*/ΔMn = (1 − φ)·(Alk*/Mn)_neutralizada + φ·(Alk*/Mn)_PLS
+
+        con Alk* la alcalinidad conservativa de la acidez mineral (#31) y Δ el exceso sobre el fondo. El SO₄ de la
+        muestra sale de la razón SO₄/Mn del agua neutralizada (no se mide en el estero) y el DIC, del fondo.
+        Las composiciones de los extremos son las últimas muestras antes del cese. φ se recorta a [0, 1].
+        Devuelve {t: [horas], phi: [φ], ...} y lo que hace falta para informarlo."""
+        cfg = self.cfg["residual_post_cese"]
+        T = self.cfg["temperatura_c"]
+        tc = horas(self.t0, *self.cfg["cierre"]["desde"].split("T"))
+        f, r = self.fondo("sf"), self.razones_metales()
+        rz = self.razon_so4_mn(**self.cfg["fuentes"]["neutralizada"]["so4_desde_razon"])
+        ext = {}
+        for tipo in ("neutralizada", "pls"):
+            c = self.composicion(tipo, tc)
+            ext[tipo] = dict(alk_mn=self.comp_agua(c)["alk"] / c["mn"], cu_mn=c["cu"] / c["mn"], fuente=c["fuente"])
+        mn = {(x["fecha"], x["hora"]): x["valor"] for x in self.serie(cfg["punto"], "mn", desde=cfg["desde"], hasta=cfg["hasta"])}
+        cu = {(x["fecha"], x["hora"]): x["valor"] for x in self.serie(cfg["punto"], "cu", desde=cfg["desde"], hasta=cfg["hasta"])}
+        ph = {(x["fecha"], x["hora"]): x["valor"]
+              for x in self.serie(cfg["punto"], "ph", cfg["grupo_ph"], desde=cfg["desde"], hasta=cfg["hasta"])}
+        filas = []
+        for k in sorted(set(mn) & set(ph) & set(cu)):
+            if mn[k] <= cfg["factor_fondo"] * f["mn"]:
+                continue
+            dmn = mn[k] - f["mn"]
+            so4d = rz * dmn
+            a = float(alk_mineral_meq(ph[k], f["dic"], cu[k], f["so4"] + so4d, al=r["al"] * so4d, fe=r["fe"] * so4d, T_c=T))
+            q = (a - f["alk"]) / dmn
+            phi = (ext["neutralizada"]["alk_mn"] - q) / (ext["neutralizada"]["alk_mn"] - ext["pls"]["alk_mn"])
+            filas.append(dict(t=horas(self.t0, *k), fecha=" ".join(k), mn=mn[k], ph=ph[k], alk_mn=q,
+                              cu_mn=(cu[k] - f["cu"]) / dmn, phi=float(min(1.0, max(0.0, phi)))))
+        return dict(t=[x["t"] for x in filas], phi=[x["phi"] for x in filas], muestras=filas, extremos=ext)
+
+    def comp_post_cese(self, t_h: float, base: dict) -> dict:
+        """Composición transportada del residual a la hora t_h después del cese: la mezcla de agua neutralizada y PLS
+        con la fracción φ(t) del Mn (interpolada entre muestras, constante fuera) y el mismo Mn de `base` (la
+        composición neutralizada del residual), para que la masa de Mn calibrada no cambie."""
+        fr = self.fraccion_pls_post_cese()
+        phi = float(np.interp(t_h, fr["t"], fr["phi"])) if fr["t"] else 0.0
+        tc = horas(self.t0, *self.cfg["cierre"]["desde"].split("T"))
+        n, pl = (self.comp_agua(self.composicion(tipo, tc)) for tipo in ("neutralizada", "pls"))
+        # por mg de Mn: (1 − φ)·neutralizada + φ·PLS, escalado al Mn de base
+        out = {e: base["mn"] * ((1 - phi) * n[e] / n["mn"] + phi * pl[e] / pl["mn"]) for e in ("alk", "cu", "so4", "so4d")}
+        return dict(out, dic=0.0, mn=base["mn"])
+
     def comp_agua(self, c: dict) -> dict:
         """Composición transportada de un agua de la descarga con pH, Mn, Cu y SO₄ medidos (DIC = 0)."""
         if not self.mineral:
@@ -530,8 +579,22 @@ class Evento:
                     return 1.0
                 return (np.asarray(p["cierre_m"], float) * np.exp(-(c - tc) / np.asarray(p["cierre_tau_h"], float))
                         + np.asarray(p.get("cierre_s", 0.0), float))
+            comp_r = self.comp_agua(cr)
+            extra_r = {}
+            if self.cfg.get("residual_post_cese", {}).get("activa") and math.isfinite(tc):
+                # después del cese, mezcla de agua neutralizada y PLS estimada desde las muestras (#166)
+                post = {}
+
+                def comp_res(h0):
+                    c = h0 + 0.5
+                    if c <= tc:
+                        return comp_r
+                    if c not in post:
+                        post[c] = self.comp_post_cese(c, comp_r)
+                    return post[c]
+                extra_r = dict(comp_h=comp_res)
             out.append(dict(nombre="residual", tipo="neutralizada", fuente=cr.pop("fuente"), crudo=cr, estimado=True,
-                            comp=self.comp_agua(cr),
+                            comp=comp_r, **extra_r,
                             q=lambda h0: (1.0 - abajo) * q0 * por_dia(h0) * cierre(h0) * np.exp(-np.maximum(0.0, h0 + 0.5 - tr) / tau) * solape(h0, h0 + 1, tr, H)))
         return out
 

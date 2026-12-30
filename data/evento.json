@@ -636,6 +636,15 @@
   "desde": "2026-12-20T23:51",
   "nota": "Cese informado por la empresa (SMA, expediente 536). Las muestras del 21 al 24-12 en el estero, en Junta Molina y en San Enrique muestran que el aporte que quedó después cae en días. Su nivel y su decaimiento se ajustan en scripts/ajuste_cierre.py."
  },
+ "residual_post_cese": {
+  "activa": false,
+  "punto": "SF-VTO",
+  "grupo_ph": "terreno",
+  "desde": "2026-12-21",
+  "hasta": "2026-12-29",
+  "factor_fondo": 1.5,
+  "nota": "Después del cese el aporte residual no es agua neutralizada (#166): en Túnel Ortiga el Mn baja ~30 veces en una noche pero el agua sigue ácida por días, con Cu/Mn cercano al del PLS. Su composición es una mezcla de agua neutralizada y PLS (las últimas muestras antes del cese) con la fracción φ del Mn que viene del PLS estimada en cada muestra desde la alcalinidad conservativa (Alk*) en exceso sobre el fondo, con el pH de terreno (el mismo del fondo; el de laboratorio sale 0,5–0,7 más bajo en estas aguas). El Mn del residual no cambia: solo su acidez, Cu y SO₄. Sin 'activa', el residual sigue siendo agua neutralizada."
+ },
  "corte_descarga": {"inicio": "2026-12-05T14:00", "nota": "Con el parámetro fin_descarga_h (RIOSIM_CORTE=1), el bloque del balance que empieza a esta hora se detiene antes de su fin, con el mismo volumen, y el residual parte en el corte. Túnel Ortiga midió 13 mg/L de Mn el 6-12 a las 08:20, cuando el bloque, repartido parejo, da 223 en el modelo.", "fuente": "https://github.com/miguelcarcamov/mapocho_sim/issues/86"},
  "residual": {
   "desde": "2026-12-07T14:00",

@@ -210,3 +210,35 @@ def test_corte_de_la_descarga_conserva_el_volumen_del_bloque():
     v0, cola0 = vol(base)
     v1, cola1 = vol({**base, "fin_descarga_h": 12.0})
     assert v1 == pytest.approx(v0, rel=1e-9) and cola0 > 0 and cola1 == 0
+
+
+def test_residual_post_cese_mezcla_pls_sin_cambiar_el_mn():
+    """#166: con residual_post_cese activa, después del cese el residual es una mezcla de agua neutralizada y PLS
+    con φ estimada desde las muestras; el Mn del residual (la masa calibrada) no cambia, la acidez y el Cu sí.
+    Antes del cese, nada cambia. Sin `activa` (por omisión), el residual es agua neutralizada."""
+    import numpy as np
+    import json
+    from riosim.evento import Evento, horas
+    raiz = Path(__file__).resolve().parents[1]
+    base = Evento(raiz)
+    assert not base.cfg["residual_post_cese"]["activa"]
+    fr = base.fraccion_pls_post_cese()
+    assert fr["phi"] and all(0.0 <= f <= 1.0 for f in fr["phi"])
+    assert fr["phi"][0] > fr["phi"][-1]               # la parte de PLS baja en los días siguientes al cese
+    cal = json.loads((raiz / "data/calibracion.json").read_text())
+    p = {k: np.asarray([float(v)]) for k, v in cal["mejor"].items() if isinstance(v, (int, float))}
+    on = Evento(raiz)
+    on.cfg["residual_post_cese"]["activa"] = True
+    s0, s1 = base.serie_descarga(p), on.serie_descarga(p)
+    tc = horas(base.t0, *base.cfg["cierre"]["desde"].split("T"))
+    assert len(s0) == len(s1)
+    cambia = False
+    for a, b in zip(s0, s1):
+        qa, qb = np.asarray(a["Q"], float), np.asarray(b["Q"], float)
+        assert np.allclose(qa, qb)
+        assert np.allclose(qa * np.asarray(a["comp"]["mn"]), qb * np.asarray(b["comp"]["mn"]), rtol=1e-9)
+        if a["fin_h"] <= tc:
+            assert all(np.allclose(a["comp"][e], b["comp"][e]) for e in a["comp"])
+        elif np.any(qa > 0) and not np.allclose(a["comp"]["alk"], b["comp"]["alk"]):
+            cambia = True
+    assert cambia
