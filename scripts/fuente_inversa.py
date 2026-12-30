@@ -82,6 +82,12 @@ def argumentos():
     ap.add_argument("--dias-fuera", type=int, default=0, metavar="K",
                     help="compara con la paramétrica en días que la reconstrucción no vio: K grupos intercalados de"
                          " días; por grupo se reconstruye con el resto (λ elegido) y se mide el error en lo dejado fuera")
+    ap.add_argument("--parametrica-dias", default=None, metavar="VARIANTES",
+                    help="con --dias-fuera y --agua: la comparación justa. Por grupo se reajustan los parámetros de la"
+                         " fuente paramétrica (factores, rebalse, residual, multiplicadores diarios, cierre) sin esos días,"
+                         " con el transporte del miembro fijo. Variantes separadas por comas: reajuste (los de la"
+                         " calibración), sin_m (sin multiplicadores diarios), todos (un multiplicador por cada día"
+                         " desde el 5-12 hasta la última muestra)")
     ap.add_argument("--gemelo", default=None, metavar="nada|DESDE:HASTA:LPS",
                     help="experimento gemelo: mediciones sintéticas de la fuente del mejor miembro (más un pulso de PLS"
                          " no informado de LPS L/s en los bloques DESDE..HASTA), con el ruido de cada serie;"
@@ -398,6 +404,9 @@ def main():
     if a.dias_fuera:
         out["dias_fuera"] = dias_fuera(a, inv, mejor, el.elegida.lam, escala, el.elegida.x / escala)
 
+    if a.dias_fuera and a.parametrica_dias:
+        out["parametrica_dias"] = {v: parametrica_dias(a, inv, mejor, v) for v in a.parametrica_dias.split(",")}
+
     if verdad is not None:
         out["gemelo"] = comparar_gemelo(inv, fuente, verdad, el.elegida.x, H)
 
@@ -453,6 +462,76 @@ def dias_fuera(a, inv, m, lam, escala, x0) -> dict:
     print("  días fuera, factor de error típico (reconstruida / paramétrica):")
     for n, v in {**out["series"], **out["periodos"]}.items():
         print(f"    {n:22} n={v['n']:3d}  {v['reconstruida']:.2f} / {v['parametrica']:.2f}")
+    return out
+
+
+FUENTE_PARAM = ("factor", "factor_pls", "rebalse_Q", "no_informada_Q", "residual_Q", "residual_tau_h",
+                "fin_descarga_h", "cierre_m", "cierre_tau_h")
+
+
+def parametrica_dias(a, inv, m, variante: str) -> dict:
+    """Días no vistos con la fuente paramétrica reajustada sin ellos (transporte fijo): la comparación justa."""
+    from scipy.optimize import minimize
+    from riosim.inversa import Desajuste
+    rangos = inv.referencia["rangos_usados"]
+    p0 = {k: v for k, v in m.p.items() if not k.startswith("residual_m")}
+    if variante == "reajuste":
+        p0 |= {k: v for k, v in m.p.items() if k.startswith("residual_m")}
+    elif variante == "todos":
+        ultima = max(o.ultima_hora for o in inv.obs)
+        n_dias = int((inv.ev.t0 + dt.timedelta(hours=ultima)).date().day) - 5 + 1
+        p0 |= {f"residual_m{d:02d}": m.p.get(f"residual_m{d:02d}", 1.0) for d in range(5, 5 + n_dias)}
+    elif variante != "sin_m":
+        raise ValueError(variante)
+    libres = [k for k in p0 if (k in FUENTE_PARAM or k.startswith("residual_m"))
+              and rangos.get(k, rangos.get("residual_m05"))["max"] > rangos.get(k, rangos.get("residual_m05"))["min"]]
+    rg = [rangos.get(k, rangos["residual_m05"]) for k in libres]
+    es_log = [bool(r.get("log")) for r in rg]
+
+    def a_u(v):
+        return np.array([math.log(x) if l else x for x, l in zip(v, es_log)])
+
+    def a_p(u):
+        return p0 | {k: float(math.exp(x) if l else x) for k, x, l in zip(libres, u, es_log)}
+    cotas = [(math.log(r["min"]), math.log(r["max"])) if l else (r["min"], r["max"]) for r, l in zip(rg, es_log)]
+    u0 = np.clip(a_u([p0[k] for k in libres]), [c[0] for c in cotas], [c[1] for c in cotas])
+
+    series = m.desajuste.series
+    dias = np.unique(np.concatenate([s.dia for s in series]))
+    grupo = dict(zip(dias, np.arange(len(dias)) % a.dias_fuera))
+    e_out = [np.full(len(s.dia), np.nan) for s in series]
+    ajustes = []
+    for g in range(a.dias_fuera):
+        t_g = time.time()
+        fuera = [np.array([grupo[d] == g for d in s.dia]) for s in series]
+        entreno = Desajuste([s.tomar(~f) for s, f in zip(series, fuera) if (~f).any()])
+        f = lambda u: entreno(inv.conocida(m, a_p(u)))[0]   # noqa: E731
+        r = minimize(f, u0, method="Powell", bounds=cotas, options=dict(maxfev=4000, xtol=1e-3, ftol=1e-6))
+        x = inv.conocida(m, a_p(r.x))
+        for j, (s, fu) in enumerate(zip(series, fuera)):
+            if fu.any():
+                e_out[j][fu] = Desajuste.residuos(s.tomar(fu), x)[1]
+        ajustes.append(dict(menos_log_l=float(r.fun), evaluaciones=int(r.nfev), p={k: v for k, v in a_p(r.x).items() if k in libres}))
+        print(f"  paramétrica {variante}: grupo {g + 1}/{a.dias_fuera}, {len(libres)} parámetros, {r.nfev} evaluaciones,"
+              f" {time.time() - t_g:.0f} s", flush=True)
+    t0 = inv.ev.t0.date()
+
+    def periodo(d):
+        fch = (t0 + dt.timedelta(days=int(d))).isoformat()
+        return next(n for n, i, j in PERIODOS if (i is None or fch >= i) and (j is None or fch < j))
+
+    def factor(e):
+        return float(10 ** math.sqrt(np.mean(np.asarray(e) ** 2)))
+    out = dict(libres=libres, series={}, periodos={}, ajustes=ajustes)
+    pp = {}
+    for s, e in zip(series, e_out):
+        out["series"][s.nombre] = dict(n=len(e), factor=factor(e))
+        for d, x in zip(s.dia, e):
+            pp.setdefault(periodo(d), []).append(x)
+    out["periodos"] = {n: dict(n=len(v), factor=factor(v)) for n, v in pp.items()}
+    print(f"  días fuera, paramétrica {variante} (reajustada sin esos días), factor de error típico:")
+    for n, v in {**out["series"], **out["periodos"]}.items():
+        print(f"    {n:22} n={v['n']:3d}  {v['factor']:.2f}")
     return out
 
 
