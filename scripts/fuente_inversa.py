@@ -49,6 +49,8 @@ sys.path.insert(0, str(RAIZ / "scripts")); sys.path.insert(0, str(RAIZ))
 
 ESTIMADAS = ("rebalse", "residual", "no_informada")   # fuentes que no están en el balance del titular
 PERCENTILES = (5, 50, 95)
+# rango de los multiplicadores diarios cuando la calibración no los trae (el mismo que calibrar_nautilus)
+RESIDUAL_M = tuple(float(x) for x in os.environ.get("RIOSIM_RESIDUAL_M", "0.1:10").split(":"))
 VISTA = {"g/s": ("kg/s", 1e-3), "m³/s": ("L/s", 1e3)}   # unidad de la fuente → unidad y factor para mostrar
 
 
@@ -94,10 +96,19 @@ def argumentos():
                     help="experimento gemelo: mediciones sintéticas de la fuente del mejor miembro (más un pulso de PLS"
                          " no informado de LPS L/s en los bloques DESDE..HASTA), con el ruido de cada serie;"
                          " mide si la reconstrucción recupera la verdad y si inventa PLS (#159)")
+    ap.add_argument("--post-cese", type=int, choices=(0, 1), default=None,
+                    help="residual después del cese como mezcla neutralizada/PLS (#166), como lo usó la calibración de"
+                         " --referencia: E7 0, E9 1; por omisión evento.json")
     ap.add_argument("--salida", default=None)
     ap.add_argument("--figura", default=None, help="PNG con la fuente, la curva L y la validación cruzada")
     a = ap.parse_args()
     a.especies = (a.especies or ("mn,cu,so4" if a.agua else "mn")).split(",")
+    if a.post_cese is None:
+        a.post_cese = int(bool(json.loads((RAIZ / "data/evento.json").read_text()).get("residual_post_cese", {}).get("activa")))
+    if a.post_cese and a.agua and set(a.especies) - {"mn"}:
+        # la base por tipo de agua lleva la composición de cada tipo; la mezcla del residual después del cese
+        # (#166) cambia el Cu y el SO4 de ese residual y no está en la base. El Mn no cambia: --especies mn sí vale.
+        ap.error("con el residual post-cese (#166), --agua solo admite --especies mn")
     if not a.agua and len(a.especies) != 1:
         ap.error("el flujo de masa es de una especie: varias especies juntas van con --agua")
     return a
@@ -142,6 +153,7 @@ class Inversion:
         from riosim.inversa import Observaciones
         self.a, self.nucleos = a, C.NUCLEOS
         self.ev = Evento()
+        self.ev.cfg["residual_post_cese"]["activa"] = bool(a.post_cese)
         self.prob = Problema(self.ev)
         self.obs = [Observaciones(self.prob, e) for e in a.especies]
         self.referencia = json.load(open(RAIZ / a.referencia))
@@ -485,9 +497,12 @@ def parametrica_dias(a, inv, m, variante: str) -> dict:
         p0 |= {f"residual_m{d:02d}": m.p.get(f"residual_m{d:02d}", 1.0) for d in range(5, 5 + n_dias)}
     elif variante != "sin_m":
         raise ValueError(variante)
+    # una calibración sin multiplicadores diarios (E9, RIOSIM_RESIDUAL_DIAS=0) no guarda su rango: el de
+    # calibrar_nautilus (RIOSIM_RESIDUAL_M, por omisión 0,1–10 en log)
+    r_m = rangos.get("residual_m05") or dict(min=RESIDUAL_M[0], max=RESIDUAL_M[1], log=True)
     libres = [k for k in p0 if (k in FUENTE_PARAM or k.startswith("residual_m"))
-              and rangos.get(k, rangos.get("residual_m05"))["max"] > rangos.get(k, rangos.get("residual_m05"))["min"]]
-    rg = [rangos.get(k, rangos["residual_m05"]) for k in libres]
+              and rangos.get(k, r_m)["max"] > rangos.get(k, r_m)["min"]]
+    rg = [rangos.get(k, r_m) for k in libres]
     es_log = [bool(r.get("log")) for r in rg]
 
     def a_u(v):
