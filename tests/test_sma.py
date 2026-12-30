@@ -105,7 +105,7 @@ def test_muestras_del_21_al_28(ev):
     assert [(m['fecha'],m['hora'],m['valor']) for m in ev.serie('RM-LA','mn',desde='2026-12-21')] == [
         ('2026-12-21','10:59',4.8), ('2026-12-22','10:13',3.3), ('2026-12-23','11:35',2.34),
         ('2026-12-24','09:39',1.84), ('2026-12-25','09:56',1.82), ('2026-12-26','11:55',1.6), ('2026-12-27','10:57',1.45), ('2026-12-28','09:23',1.16)]
-    assert ev.dga_linea[-1]['fecha_hora'] == '2026-12-29T07:44'
+    assert ev.dga_linea[-1]['fecha_hora'] == '2026-12-30T11:44'
     from datetime import datetime, timedelta
     fin = datetime.fromisoformat(ev.cfg['t0']) + timedelta(hours=ev.cfg['horas'])
     assert fin == datetime(2026, 12, 28, 23)

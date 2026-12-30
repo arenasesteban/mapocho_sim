@@ -1,7 +1,7 @@
 {
  "ficha": 536,
  "url": "https://snifa.sma.gob.cl/MedidaProvisional/Ficha/536",
- "consultado": "2026-12-29",
+ "consultado": "2026-12-30",
  "documentos": [
   {
    "n": 1,
@@ -682,6 +682,36 @@
    "id": 2071200009444,
    "archivo": "68_ANEXOS CARTA ANGLO AMERICAN 28 DE DICIEMBRE.zip",
    "sha256": "cbf3da7b17101c4f557ab7b5487e2f9b9a2a3cd3121c768f42ac27fcead71930"
+  },
+  {
+   "n": 69,
+   "nombre": "RESOL 3563 declara el término de las MUT",
+   "tipo": "Resolución-Término de Procedimiento",
+   "fecha": "28-12-2026",
+   "url": "https://snifa.sma.gob.cl/General/Descargar/2070900009454",
+   "id": 2070900009454,
+   "archivo": "69_RESOL 3563 declara el tÃ©rmino de las MUT.pdf",
+   "sha256": "a17484a166bbcabdd5b899aef69f415ce66bc27b7fdc99e1b2cbcddbb09a7e93"
+  },
+  {
+   "n": 70,
+   "nombre": "Notificación RESOL 3563 al titular",
+   "tipo": "Notificación-Informa al Titular",
+   "fecha": "28-12-2026",
+   "url": "https://snifa.sma.gob.cl/General/Descargar/2070100009455",
+   "id": 2070100009455,
+   "archivo": "70_NotificaciÃ³n RESOL 3563 al titular.pdf",
+   "sha256": "cc63c4d25216b0e3856978d586ff95f1aa6ede2ecc1e7135def40c56aaf160cf"
+  },
+  {
+   "n": 71,
+   "nombre": "Notificación RESOL 3563 a Aguas Cordillera S.A",
+   "tipo": "Notificación-Informa a parte interesada",
+   "fecha": "29-12-2026",
+   "url": "https://snifa.sma.gob.cl/General/Descargar/2070200009449",
+   "id": 2070200009449,
+   "archivo": "71_NotificaciÃ³n RESOL 3563 a Aguas Cordillera S.A.pdf",
+   "sha256": "676a35d9a30f4fe17d2d74e1c6dff003af0fc8776f8fa9394689ac241fa51ba8"
   }
  ]
 }
