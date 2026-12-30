@@ -188,10 +188,15 @@ function textos(){
  const mn=r.mn_mg_L.toLocaleString(locale,{minimumFractionDigits:3,maximumFractionDigits:3}),b=r.bocatomas_riego,p=r.plan_mma;
  const fmt=x=>x.toLocaleString(locale),a=fmt(r.agua_potable.analisis_sin_incumplimientos);
  parte.textContent=t('Reporte','Report','Boletim')+' · '+fecha;
+ const ant=window.__DATOS.estado_oficial.reporte_anterior;
+ const cambio=100*(r.mn_mg_L/ant.mn_mg_L-1);
+ const dif=cambio.toLocaleString(locale,{maximumFractionDigits:1,signDisplay:'always'})+' %';
+ const umbral=fmt(r.linea_captacion_mg_L)+' mg/L';
  const titulo=t('Reporte oficial','Official report','Boletim oficial');
  dialogo.innerHTML=`<article><header><div><div class="fa-over">${titulo} · ${r.fuentes[0].periodo}</div><h2 id="at-titulo">San Enrique</h2></div><button type="button" aria-label="${t('Cerrar','Close','Fechar')}">×</button></header>
  <div class="at-medida"><span>${t('Manganeso en agua de río','Manganese in river water','Manganês na água do rio')}</span><strong>${mn} <small>mg/L</small></strong>${r.quien} · ${r.hora} · Santiago</div>
  <p>${t('La muestra corresponde al agua antes de su tratamiento. Se tomó después del cierre de la simulación.','This sample of untreated river water was taken after the end of the simulation.','Esta amostra de água bruta foi coletada após o término da simulação.')}</p>
+ <p><b>${t('Nuestro análisis','Our analysis','Nossa análise')} · ${dif}</b> ${t('respecto del día anterior a la misma hora. La captación requiere niveles sostenidos bajo','compared to the previous day at the same time. Resuming intake requires sustained levels below','em relação ao dia anterior no mesmo horário. A captação exige níveis mantidos abaixo de')} ${umbral}.</p>
  <dl><dt>${t('Riego','Irrigation','Irrigação')}</dt><dd>${b.abiertas} / ${b.total} ${t('bocatomas abiertas','intakes open','captações abertas')}</dd>
  <dt>${t('Agua potable','Drinking water','Água potável')}</dt><dd>${a} ${t('análisis sin incumplimientos informados','analyses with no reported non-compliance','análises sem descumprimento relatado')}</dd>
  <dt>${t('Monitoreo del MMA','MMA monitoring','Monitoramento do MMA')}</dt><dd>${p.estaciones_activas} ${t('estaciones activas','active stations','estações ativas')} · ${p.estaciones_previstas_adicionales} ${t('previstas','planned','previstas')}</dd></dl>

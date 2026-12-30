@@ -18,9 +18,11 @@ La aplicación combina las fuentes por nombre científico y los alias del invent
 
 ## Imágenes de las fichas
 
-Las 672 fichas disponen de imágenes distintas. En 504 coincide el nombre científico y en 11 se enlaza la referencia de nomenclatura. Otras 157 llevan la marca «Ejemplo del grupo» con el nombre del organismo ilustrado. Algunos inventarios identificaron solo la familia, el género o un morfotipo. En otros casos se muestra un organismo emparentado por falta de una imagen específica con permiso de reutilización. No se debe atribuir esa especie a la estación de la ficha.
+Las 672 fichas muestran imágenes distintas. En 464 coincide el nombre científico y en 7 se enlaza la referencia de nomenclatura. En las 201 restantes figura «Ejemplo del grupo» con el taxón de la imagen. La identificación de una observación comunitaria puede cambiar. Una fotografía ilustrativa no acredita presencia, exposición ni daño en la cuenca.
 
-En `creditos.json`, cada `nombre` corresponde a la ficha, `taxon` identifica la imagen y `fuente`, `autor`, `licencia`, `condiciones` y `origen` documentan la procedencia. Los archivos WebP están en `imagenes/lote-*.zip`. Se ajustaron la orientación, el tamaño y la compresión. Cada archivo conserva la licencia de la fuente, incluidas las condiciones de atribución y de compartir igual cuando corresponde. El generador valida que los archivos sean únicos e incorpora los recursos al HTML para usarlos sin conexión. Las 72 micrografías de diatomeas proceden de [DIATLAS](https://doi.org/10.5281/zenodo.16260887).
+La guía permite descargar el registro de créditos. El archivo [CREDITOS.csv](CREDITOS.csv) detalla cada imagen, su autor, título o identificador, origen, revisión, licencia y huella SHA-256. En [creditos.json](creditos.json) se conservan los antecedentes utilizados por la página. Los archivos WebP están en `imagenes/lote-*.zip`. Para cada imagen rigen los términos que indica su ficha, independientes de la licencia del código. La redistribución de estas versiones WebP mantiene la atribución y la licencia de cada obra, incluido compartir igual cuando corresponde. Al reutilizar una, conserva también el enlace a la fuente, los avisos y la descripción de los cambios.
+
+El generador coteja las huellas de los archivos, verifica el registro y comprueba que no haya imágenes duplicadas. Las nueve ilustraciones de las categorías se generaron con IA. El registro de las 672 fotografías y micrografías es independiente de esas ilustraciones. El alcance de la auditoría figura en [IMAGENES.md](IMAGENES.md).
 
 La búsqueda conserva las referencias al combinar dos duplicados por grafía en Rhyephenes humeralis y Sarconesiopsis magellanica.
 

@@ -1,7 +1,7 @@
 <!doctype html><html lang="es-CL"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffffff">
-<meta name="version" content="2026.12.30.1"><title>Derrame de Los Bronces en el río Mapocho · DIINF USACH · v2026.12.30.1</title>
+<meta name="version" content="2026.12.30.2"><title>Derrame de Los Bronces en el río Mapocho · DIINF USACH · v2026.12.30.2</title>
 <meta name="author" content="Miguel Cárcamo Vásquez y Manuel Villalobos Cid">
 <meta name="description" content="Mapa, mediciones y simulación de la calidad del agua del río Mapocho tras el derrame de Los Bronces. Departamento de Ingeniería Informática, Universidad de Santiago de Chile.">
 <meta property="og:title" content="Derrame de Los Bronces en el río Mapocho">
@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="lectura-accesible.css">
 <link rel="stylesheet" href="accesos.css">
 <link rel="stylesheet" href="respuestas.css">
+<link rel="stylesheet" href="impactos.css">
 </head><body><div id="dash-root"><svg class="lb-icons" aria-hidden="true"><defs>
 <symbol id="ic-gota" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4.2 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0C6.5 10 9 7.2 12 3z"/><path d="M9.5 13.5a2.5 2.5 0 0 0 2.5 2.5"/></symbol>
 <symbol id="ic-tanque" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 12.5c2 0 2 1.6 4 1.6s2-1.6 4-1.6 2 1.6 4 1.6 2-1.6 4-1.6"/></symbol>
@@ -54,7 +55,7 @@
       <div class="menu-grupo" role="group" aria-label="Canales y riego"><em>Canales y riego</em><button data-csv="directorio_canales">Directorio de canales y ramales <span>CSV</span></button><button data-csv="red_riego">Bocatomas del recorrido <span>CSV</span></button><button data-csv="red_mn">Mn en el río por captación <span>CSV</span></button><button data-csv="escenario_canal">Simulación del canal <span>CSV</span></button><button data-csv="viajes_riego">Escenario de riego <span>CSV</span></button><button data-csv="canal_trazado">Canal de las Mercedes <span>CSV</span></button><button data-csv="agricultura">Superficie agrícola <span>CSV</span></button></div>
       <div class="menu-grupo" role="group" aria-label="Desembocadura y mar"><em>Desembocadura y mar</em><button data-csv="desembocadura">Desembocadura del Maipo <span>CSV</span></button><button data-csv="balance_litoral">Balance horario del océano <span>CSV</span></button><button data-csv="escenario_mar">Mezcla a velocidad constante <span>CSV</span></button><button data-csv="oceano">Escenarios de mezcla <span>CSV</span></button></div>
       <div class="menu-grupo" role="group" aria-label="Archivo completo"><em>Archivo completo</em><button data-csv="todo">Todos los datos <span>JSON</span></button></div>
-      <p class="menu-cita"><b>Cómo citar</b> <span translate="no">Cárcamo Vásquez, M. y Villalobos Cid, M. (2026). Derrame de Los Bronces en el río Mapocho, versión 2026.12.30.1. DIINF, Universidad de Santiago de Chile.</span> El código tiene licencia GPL 3.0. Cada dato conserva la licencia de su fuente.</p>
+      <p class="menu-cita"><b>Cómo citar</b> <span translate="no">Cárcamo Vásquez, M. y Villalobos Cid, M. (2026). Derrame de Los Bronces en el río Mapocho, versión 2026.12.30.2. DIINF, Universidad de Santiago de Chile.</span> El código tiene licencia GPL 3.0. Cada dato conserva la licencia de su fuente.</p>
     </div>
   </div>
   <button id="opennav" aria-controls="principal" aria-label="Abrir secciones" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#ic-menu"/></svg></button>
@@ -192,15 +193,8 @@
 </section>
 <section class="lb-sec" id="km-tiempo" hidden><h2>Diagrama km–tiempo</h2>
  <div class="lb-blq" id="hovmoller-blq">
-  <h3><svg aria-hidden="true"><use href="#ic-tiempo"/></svg><span><span class="lb-sello s-explora">Simulación</span>¿Cuándo pasó la contaminación por cada punto del río?</span></h3>
-  <ul class="lb-p hov-ejes">
-   <li><b>Eje horizontal:</b> fecha y hora, del {{ini_dia}} de noviembre al {{fin_dia}} de diciembre.</li>
-   <li><b>Eje vertical:</b> distancia por el río desde la descarga, de Túnel Ortiga (arriba) a Llolleo (abajo).</li>
-   <li><b>Color:</b> concentración que estima el modelo, con la misma escala del mapa.</li>
-  </ul>
-  <p class="lb-p">Cada descarga aparece como una franja diagonal que baja por el río. Mientras más vertical es la franja, más rápido avanza el agua. Si el color se aclara hacia abajo, la concentración disminuye porque el agua se diluye.</p>
-  <p class="lb-p">Los círculos son las muestras de laboratorio de la SMA y los cuadrados, las del Laboratorio Ambiental de la DGA, con el color del valor medido. Ambos se actualizan cuando llegan datos nuevos, y la simulación de fondo, cuando se recalibra. La línea blanca marca la hora del mapa. Haz clic en el diagrama para llevar el mapa a esa hora.</p>
-  <div class="lb-ctrl hov-ctrl"><label>Parámetro <select id="hov-par" aria-label="Parámetro del diagrama"><option value="mn">Manganeso total</option><option value="cu">Cobre total</option><option value="so4">Sulfato</option><option value="ph">pH</option></select></label><button class="more" data-go="mapa-rio">Volver al mapa →</button></div>
+    <div id="hov-contexto" translate="no"></div>
+    <div class="lb-ctrl hov-ctrl"><label>Parámetro <select id="hov-par" aria-label="Parámetro del diagrama"><option value="mn">Manganeso total</option><option value="cu">Cobre total</option><option value="so4">Sulfato</option><option value="ph">pH</option></select></label><button class="more" data-go="mapa-rio">Volver al mapa →</button></div>
   <div id="hov-leyenda" translate="no"></div>
   <div id="hovmoller" data-source="serie_horaria mediciones" aria-label="Diagrama de distancia por tiempo del parámetro elegido"></div>
  </div>
@@ -266,17 +260,17 @@
 
 <section class="lb-sec" id="medido" hidden>
   <h2>Calidad del agua antes y durante el derrame</h2>
-  <p class="lb-intro">Anglo American entregó a la Superintendencia del Medio Ambiente (SMA) los análisis de las muestras de agua que tomó en 2026. Las últimas son del {{sma_ult_dia}} de diciembre. La fecha de la última medición varía según la estación y la sustancia.</p><p class="aviso-uso"><b>Junta Molina · manganeso total</b> · {{jm_ult1_dia}} · {{jm_ult1_mn:2}} mg/L → {{jm_ult2_dia}} · {{jm_ult2_mn:2}} mg/L → {{jm_ult3_dia}} · {{jm_ult3_mn:2}} mg/L. <span>Son muestras puntuales. La última equivale a {{jm_ult_veces:1}} veces la mediana de las {{jm_prev_n}} muestras del 1 de enero al 24 de noviembre ({{jm_prev_med:2}} mg/L).</span></p>
+  <p class="lb-intro">Anglo American entregó a la Superintendencia del Medio Ambiente (SMA) los análisis de las muestras de agua que tomó en 2026. Las últimas son del {{sma_obs_dia}} de diciembre. La fecha de la última medición varía según la estación y la sustancia.</p><p class="aviso-uso"><b>Junta Molina · manganeso total</b> · {{jm_obs1_dia}} · {{jm_obs1_mn:2}} mg/L → {{jm_obs2_dia}} · {{jm_obs2_mn:2}} mg/L → {{jm_obs3_dia}} · {{jm_obs3_mn:2}} mg/L. <span>Son muestras puntuales. La última equivale a {{jm_obs_veces:1}} veces la mediana de las {{jm_prev_n}} muestras del 1 de enero al 24 de noviembre ({{jm_prev_med:2}} mg/L).</span></p>
 
 <div class="lb-blq" translate="no" id="grilla-mediciones"></div>
 <div class="gw-update" translate="no" id="gw-waternews"></div><div id="ph-revision" class="lab-nuevo" translate="no" hidden></div>
 <div id="lab-extra" translate="no" class="lab-nuevo"></div>
 <div class="lb-blq" id="datos-dga">
   <h3><svg aria-hidden="true"><use href="#ic-ola"/></svg><span><span class="lb-sello s-dato">DGA</span>¿Qué cambió en Los Almendros?</span></h3>
-  <p class="lb-p">El 19 de diciembre a las 10:44, la estación registró un pH de {{dga_ref_ph:2}} y una conductividad de {{dga_ref_ce:1}} µS/cm. El {{dga_ult_dia}} a las {{dga_ult_hora}}, el pH era de {{dga_ult_ph:2}} y la conductividad de {{dga_ult_ce:1}} µS/cm. Estas lecturas por sí solas no indican cuánto manganeso quedó en el río.</p>
-  <div class="metrics three"><div><span>pH del agua</span><b>{{dga_ult_ph:2}}</b><em>El 19 a las 10:44 era de {{dga_ref_ph:2}}</em></div><div><span>Conductividad</span><b>{{dga_ult_ce:1}} <small>µS/cm</small></b><em>El 19 a las 10:44 era de {{dga_ref_ce:1}} µS/cm</em></div><div><span>Caudal del río</span><b>{{dga_ult_q:2}} <small>m³/s</small></b><em>El 19 a las 10:44 era de {{dga_ref_q:2}} m³/s</em></div></div>
-  <div class="lb-dos dga-pair"><div><h4>Acidez del agua</h4><div class="lb-chart" data-draw="v-dga-ph" data-source="dga_lecturas"></div></div><div><h4>Conductividad del agua</h4><div class="lb-chart" data-draw="v-dga-ce" data-source="dga_lecturas"></div></div></div>
-  <p class="lb-pie">Lecturas preliminares de la Dirección General de Aguas (DGA) cada 30 minutos, recopiladas por <a href="https://mineriatransparente.cl/data/los-bronces/dga/datos_dga_mapocho.xlsx" target="_blank" rel="noopener">Minería Transparente</a> bajo licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener">CC BY 4.0</a>. Última lectura del {{dga_ult_dia}} de diciembre de 2026 a las {{dga_ult_hora}}.</p>
+  <p class="lb-p">El 19 de diciembre a las 10:44, la estación registró un pH de {{dga_ref_ph:2}} y una conductividad de {{dga_ref_ce:1}} µS/cm. El {{dga_obs_dia}} a las {{dga_obs_hora}}, el pH era de {{dga_obs_ph:2}} y la conductividad de {{dga_obs_ce:1}} µS/cm. Estas lecturas por sí solas no indican cuánto manganeso quedó en el río.</p>
+  <div class="metrics three"><div><span>pH del agua</span><b>{{dga_obs_ph:2}}</b><em>El 19 a las 10:44 era de {{dga_ref_ph:2}}</em></div><div><span>Conductividad</span><b>{{dga_obs_ce:1}} <small>µS/cm</small></b><em>El 19 a las 10:44 era de {{dga_ref_ce:1}} µS/cm</em></div><div><span>Caudal del río</span><b>{{dga_obs_q:2}} <small>m³/s</small></b><em>El 19 a las 10:44 era de {{dga_ref_q:2}} m³/s</em></div></div>
+  <div class="lb-dos dga-pair"><div><h4>Acidez del agua</h4><div class="lb-chart" data-draw="v-dga-ph" data-source="dga_publica"></div></div><div><h4>Conductividad del agua</h4><div class="lb-chart" data-draw="v-dga-ce" data-source="dga_publica"></div></div></div>
+  <p class="lb-pie">Lecturas preliminares de la Dirección General de Aguas (DGA) cada 30 minutos, recopiladas por <a href="https://mineriatransparente.cl/data/los-bronces/dga/datos_dga_mapocho.xlsx" target="_blank" rel="noopener">Minería Transparente</a> bajo licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener">CC BY 4.0</a>. Última lectura del {{dga_obs_dia}} de diciembre de 2026 a las {{dga_obs_hora}}.</p>
 </div>
 <div class="lb-blq" id="datos-historico" data-embeddable>
     <h3><svg aria-hidden="true"><use href="#ic-matraz"/></svg>¿Cuánto cambió la calidad del agua?</h3>
@@ -334,8 +328,8 @@
     </div>
     <div id="datos-linea-q">
       <h3><svg aria-hidden="true"><use href="#ic-ola"/></svg><span><span class="lb-sello s-dato">Medición</span>¿Cuánta agua llevaba el Mapocho en Los Almendros?</span></h3>
-      <p class="lb-p">El {{dga_ult_dia}} de diciembre a las {{dga_ult_hora}}, la DGA registró un caudal de {{dga_ult_q:2}} m³/s en el Mapocho a la altura de Los Almendros. En Cronología puedes consultar el caudal que la minera vertió al estero San Francisco.</p>
-      <div class="lb-chart" data-draw="v-linea-q" data-source="dga_lecturas">—</div>
+      <p class="lb-p">El {{dga_obs_dia}} de diciembre a las {{dga_obs_hora}}, la DGA registró un caudal de {{dga_obs_q:2}} m³/s en el Mapocho a la altura de Los Almendros. En Cronología puedes consultar el caudal que la minera vertió al estero San Francisco.</p>
+      <div class="lb-chart" data-draw="v-linea-q" data-source="dga_publica">—</div>
     </div>
   </div>
 
@@ -904,7 +898,7 @@
 <div class="gw-update" translate="no" id="gw-references"></div><div class="lab-nuevo" id="lab-fuentes" translate="no"></div><div class="lb-blq" id="fuentes-tabla">
     <h3><svg aria-hidden="true"><use href="#ic-libro"/></svg>¿De dónde provienen los datos?</h3>
     <div class="lb-scroll"><table class="lb-t" data-source="fuentes"><thead><tr><th>Fuente</th><th>Qué aporta</th><th>Período</th><th class="lb-num">Registros</th><th>Tipo</th><th>Fecha de consulta</th></tr></thead><tbody data-draw="f-fuentes"></tbody></table></div>
-    <details class="fila-mas"><summary>Fechas de los registros</summary><div class="detalle-interior">  <p class="lb-intro">Las últimas muestras de manganeso que Anglo American entregó a la SMA corresponden al {{sma_ult_dia}} de diciembre. La simulación del río llega al {{fin_dia}} de diciembre a las {{fin_hora}} y las lecturas de la DGA en Los Almendros, a las {{dga_ult_hora}} del {{dga_ult_dia}} de diciembre. La serie histórica nacional de calidad del agua termina el 22 de diciembre de 2025.</p>
+    <details class="fila-mas"><summary>Fechas de los registros</summary><div class="detalle-interior">  <p class="lb-intro">Las últimas muestras de manganeso que Anglo American entregó a la SMA corresponden al {{sma_obs_dia}} de diciembre. La simulación del río llega al {{fin_dia}} de diciembre a las {{fin_hora}} y las lecturas de la DGA en Los Almendros, a las {{dga_obs_hora}} del {{dga_obs_dia}} de diciembre. La serie histórica nacional de calidad del agua termina el 22 de diciembre de 2025.</p>
 
 <p class="lb-p">Los anexos 45, 49 y 53 contienen los datos del 21 al 23. Los identificadores locales conservan la numeración anterior. El orden en SNIFA puede cambiar al incorporarse documentos. Los puntos del Observatorio se muestran por día y no intervienen en el ajuste. Las coordenadas de los reportes corresponden a celdas aproximadas.</p>
 </div></details><details><summary>Ver los 56 documentos de la ficha 536 del Sistema Nacional de Información de Fiscalización Ambiental (SNIFA)</summary>
@@ -933,7 +927,7 @@
 </main>
 <footer class="lb-foot"><button class="backhome" data-go="mapa-rio">↑ Volver al resumen</button>
 <div class="creditos-principales"><div class="firma-pie"><svg class="ico" aria-hidden="true"><use href="#ic-libro"/></svg><div><span>Autores</span><strong>Miguel Cárcamo Vásquez y Manuel Villalobos Cid</strong><p>Departamento de Ingeniería Informática, Universidad de Santiago de Chile</p><p class="correos-pie" translate="no"><a href="mailto:miguel.carcamo@usach.cl">miguel.carcamo@usach.cl</a> · <a href="mailto:manuel.villalobos@usach.cl">manuel.villalobos@usach.cl</a></p></div></div></div>
-<p id="nota-idioma" translate="no" hidden></p><div class="app-build" id="version-aplicacion"><strong><span>Versión</span> <span translate="no">2026.12.30.1</span></strong> <time translate="no" datetime="2026-12-30T12:12:00-03:00">30/12/2026 · 12:12 · Santiago (UTC−3)</time></div></footer>
+<p id="nota-idioma" translate="no" hidden></p><div class="app-build" id="version-aplicacion"><strong><span>Versión</span> <span translate="no">2026.12.30.2</span></strong> <time translate="no" datetime="2026-12-30T12:40:00-03:00">30/12/2026 · 12:40 · Santiago (UTC−3)</time></div></footer>
 </div>
 <script src="d3.min.js"></script>
 <script src="escala.js"></script>
@@ -968,7 +962,7 @@
 <script src="imagenes.js"></script>
 <script src="actualizacion.js"></script>
 <script src="metodo.js"></script>
-<script src="registros.js"></script><script src="grilla.js"></script><script src="respuestas.js"></script><script src="ecologia.js"></script><script src="validacion.js"></script><script src="terceros.js"></script><script src="vecinos.js"></script><script src="chile-datos.js"></script><script src="salidas.js"></script><script src="desembocadura.js"></script><script src="chile.js"></script><script src="otros.js"></script><script src="portada.js"></script><script src="navegacion.js"></script>
+<script src="registros.js"></script><script src="grilla.js"></script><script src="respuestas.js"></script><script src="impactos.js"></script><script src="ecologia.js"></script><script src="validacion.js"></script><script src="terceros.js"></script><script src="vecinos.js"></script><script src="chile-datos.js"></script><script src="salidas.js"></script><script src="desembocadura.js"></script><script src="chile.js"></script><script src="otros.js"></script><script src="portada.js"></script><script src="navegacion.js"></script>
 
 </div>
 <script src="atlas.js"></script>

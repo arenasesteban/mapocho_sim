@@ -112,7 +112,7 @@ for(const fila of T.filas){
    [/^agua de mar/,'OCE']].find(([pat])=>pat.test(norm(lugar)))?.[1]||'otra-'+codigo(lugar);
  const corto=/^P\d\/M\d/.test(lugar)?lugar.split(',')[0]+' · Maipo':lugar;
  const institucion=r.institucion.split(/\s*\(/)[0];
- registrar(id,corto,r.fecha+(r.hora?'T'+r.hora:''),param,r.valor||(r.limite_deteccion?'<' + r.limite_deteccion:''),
+ registrar(id,corto,r.fecha+(r.hora?'T'+r.hora:''),param,r.valor===0?0:r.valor||(r.limite_deteccion?'<' + r.limite_deteccion:''),
   institucion,r.url,'',r.confiabilidad==='alta'?'otra':'cita',ca?'canales':null,r.lugar);
 }
 for(const r of D.contraste_mn){
@@ -131,8 +131,8 @@ for(const r of obs.filter(o=>o.tipo==='puntual'&&o.lugar==='Captación San Enriq
  const h=r.fecha+'T'+r.hora;
  if(!muestras.some(m=>m.punto==='CAP'&&m.t===h&&m.param==='mn_inf'))registrar('CAP',r.lugar,h,'mn_inf',r.MnP,r.fuente,r.url,'','cita');
 }
-const reporte=D.estado_oficial?.reporte;
-if(reporte&&reporte.mn_mg_L!=null){
+for(const reporte of [D.estado_oficial?.reporte_anterior,D.estado_oficial?.reporte]){
+ if(reporte?.mn_mg_L==null)continue;
  const h=reporte.fecha+'T'+reporte.hora;
  if(!muestras.some(m=>m.punto==='CAP'&&m.t===h&&m.v===reporte.mn_mg_L))registrar('CAP',reporte.lugar,h,'mn_inf',reporte.mn_mg_L,reporte.quien,reporte.fuentes[0].url,'Reporte Mapocho','oficial');
 }
@@ -155,13 +155,15 @@ function referencias(p){
  const dict={};
  for(const k of ids){
   const ref=D.excedencias.find(r=>r.param===(p==='mn_dis'?'mn':p)&&r.umbral_id===k&&/^verificado/.test(r.estado));
-  if(ref)dict[k]=String(ref.limite).split(/[–]| a /).map(Number);
+  if(!ref)continue;
+  const topes=String(ref.limite).split(/[–]| a /).map(Number);
+  if(topes.every(Number.isFinite)&&(p==='ph'?topes.length===2&&topes[0]<topes[1]:topes.length===1&&topes[0]>0))dict[k]=topes;
  }
  dict.sin=null;return dict
 }
 const ultima=q=>muestras.filter(q).reduce((a,b)=>b.t>a?b.t:a,'');
 const cortes=[ultima(r=>r.fuente.startsWith('SNIFA ')),ultima(r=>r.fuente.startsWith('DGA ')),ultima(r=>r.tipo==='sensor')];
-let celdas,lista,limite,activa,params;
+let celdas,lista,limite,activa,params,escala,rotulos;
 const acotar=(s,op)=>typeof s==='string'&&Object.hasOwn(op,s)?s:Object.keys(op)[0];
 function preparar(obj){
  const sector=acotar(obj.sector,sectores());
@@ -182,6 +184,13 @@ function preparar(obj){
  }
  const punto=lista.some(o=>o.punto===obj.punto)?obj.punto:mayor.punto,dia=dias.includes(obj.dia)?obj.dia:mayor.dia;
  Object.assign(estado,{punto,dia,sector,parametro,uso});
+ escala=limite?crearEscala():[];
+ rotulos={
+  vacio:sector==='sensor'?t('Sin lectura','No reading','Sem leitura'):t('Sin muestra','No sample','Sem amostra'),
+  dato:t('Sin comparación','No comparison','Sem comparação'),
+  incierto:t('Nivel incierto','Uncertain level','Nível incerto')
+ };
+ for(const {id,descripcion} of escala)rotulos[id]=t('Nivel ','Level ','Nível ')+simbolos[id]+' · '+descripcion;
 }
 const idiomaLocal=()=>t('es-CL','en-GB','pt-BR');
 const fechas=new Map();
@@ -192,26 +201,58 @@ function fecha(iso,mes='short'){
 }
 const numero=v=>v.toLocaleString(idiomaLocal(),{maximumFractionDigits:9});
 const valor=m=>(m.marca||'')+numero(m.v)+' '+unidad(m.param);
-const estadoValor=m=>{
- if(!limite||m.punto==='OCE')return 'dato';
- const max=limite.at(-1),min=limite.length>1?limite[0]:-Infinity;
- if(m.marca==='<')return m.v<=min?'alto':m.v<=max&&min===-Infinity?'bajo':'incierto';
- if(m.marca==='>')return m.v>=max?'alto':'incierto';
- return m.v>max||m.v<min?'alto':'bajo'
-};
-const grupo=reg=>{
+// Cortes visuales. Solo la referencia seleccionada procede de la norma o guía.
+// En pH se compara la distancia por fuera del intervalo, en unidades de pH.
+const simbolos={vacio:'',n1:'1',n2:'2',n3:'3',n4:'4',n5:'5',dato:'◆',incierto:'?'};
+function crearEscala(){
+ const ph=limite.length===2;
+ const topes=ph?[0,0.25,0.5,1,Infinity]:[0.5,1,2,5,Infinity];
+ const fmt=x=>numero(x)+(ph?'':'×');
+ return topes.map((tope,i)=>{
+  const anterior=topes[i-1];
+  const inferior=ph?limite[0]-tope:-Infinity;
+  const superior=ph?limite[1]+tope:Number((limite[0]*tope).toPrecision(13));
+  const etiqueta=ph&&i===0?t('En rango','In range','Na faixa'):
+   i===4?'>'+fmt(anterior):
+   i===0?'≤'+fmt(tope):'>'+numero(anterior)+' – ≤'+fmt(tope);
+  const descripcion=ph&&i===0?etiqueta:[
+   i>0?t('más de ','over ','mais de ')+numero(anterior):'',
+   i<4?t('hasta ','up to ','até ')+numero(tope):'',
+   ph?t('unidades de pH fuera del rango','pH units outside the range','unidades de pH fora da faixa'):t('veces la referencia','times the reference','vezes a referência')
+  ].filter(Boolean).join(' ');
+  return {id:'n'+(i+1),inferior,superior,etiqueta,descripcion}
+ })
+}
+// Un límite informado (<, >) representa un conjunto de niveles posibles.
+// La desigualdad es estricta, incluso si el límite coincide con un corte.
+function niveles({v,marca,punto}){
+ if(!limite||punto==='OCE')return null;
+ if(marca==='<'){
+  if(limite.length===2)return [1+escala.findIndex(n=>v>n.inferior),5];
+  return [1,1+escala.findIndex(n=>v<=n.superior)]
+ }
+ if(marca==='>')return [1+escala.findIndex(n=>v<n.superior),5];
+ const nivel=1+escala.findIndex(n=>n.inferior<=v&&v<=n.superior);
+ return [nivel,nivel]
+}
+function grupo(reg){
  if(!reg.length)return 'vacio';
- const s=reg.map(estadoValor);
- return s.includes('alto')?'alto':s.includes('incierto')?'incierto':s[0]
-};
-const simbolos={vacio:'',bajo:'●',alto:'!',dato:'◆',incierto:'?'};
-const rotulo=()=>({vacio:estado.sector==='sensor'?t('Sin lectura','No reading','Sem leitura'):t('Sin muestra','No sample','Sem amostra'),bajo:t('Dentro de referencia','Within reference','Dentro da referência'),
- alto:t('Fuera de referencia','Outside reference','Fora da referência'),dato:t('Sin comparación','No comparison','Sem comparação'),
- incierto:t('No concluyente','Inconclusive','Inconclusivo')});
+ let menor=0,mayor=0;
+ for(const m of reg){
+  const intervalo=niveles(m);
+  if(!intervalo)return 'dato';
+  menor=Math.max(menor,intervalo[0]);mayor=Math.max(mayor,intervalo[1]);
+ }
+ return menor===mayor?'n'+menor:'incierto'
+}
 const opciones=(dict,act)=>Object.entries(dict).map(([k,v])=>`<option value="${esc(k)}" ${k===act?'selected':''}>${esc(v)}</option>`).join('');
 const q=s=>root.querySelector(s);
-const marca=k=>`<i aria-hidden="true" class="gm-${k}">${simbolos[k]}</i>`;
-const resumen=(r,dia,reg)=>[r.lugar,fecha(dia,'long'),rotulo()[grupo(reg)],reg.length?String(reg.length)+' '+t('resultados','results','resultados'):''].filter(Boolean).join(', ');
+const marca=k=>`<i aria-hidden="true" class="gm-${k}" title="${esc(rotulos[k])}">${simbolos[k]}</i>`;
+const marcaResultado=m=>{
+ const k=grupo([m]);
+ return marca(k)+`<span class="gm-oculto">${esc(rotulos[k])}</span>`
+};
+const resumen=(r,dia,reg)=>[r.lugar,fecha(dia,'long'),rotulos[grupo(reg)],reg.length?String(reg.length)+' '+(reg.length===1?t('resultado','result','resultado'):t('resultados','results','resultados')):''].filter(Boolean).join(', ');
 function detalle(){
  const {dia,punto,parametro}=estado, r=estaciones.get(punto),reg=celdas.get(punto+'|'+dia)||[];
  const titulo=esc(r.lugar)+' · '+fecha(dia,'long');
@@ -220,8 +261,8 @@ function detalle(){
  const subtit={campo:t('En terreno','Field measurement','Em campo'),lab:t('Laboratorio','Laboratory','Laboratório'),
   sensor:t('Sensor preliminar','Preliminary sensor','Sensor preliminar'),otra:t('Entidad','Institution','Entidade'),
   cita:t('Según la fuente','As reported','Segundo a fonte'),oficial:t('Balance oficial','Official update','Balanço oficial')};
- q('.gm-detalle').innerHTML=`<div class="gm-res"><strong>${titulo}</strong><span>${esc(nombres()[parametro])} · ${reg.length?reg.length+' '+conteo:rotulo().vacio}</span></div>
- ${reg.length?`<ul>${reg.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(m=>`<li>${marca(estadoValor(m))}<b>${esc(valor(m))}</b><time datetime="${esc(m.t)}">${m.t.slice(11,16)||t('Sin hora','Time unavailable','Sem horário')}</time>
+ q('.gm-detalle').innerHTML=`<div class="gm-res"><strong>${titulo}</strong><span>${esc(nombres()[parametro])} · ${reg.length?reg.length+' '+conteo:rotulos.vacio}</span></div>
+ ${reg.length?`<ul>${reg.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(m=>`<li>${marcaResultado(m)}<b>${esc(valor(m))}</b><time datetime="${esc(m.t)}">${m.t.slice(11,16)||t('Sin hora','Time unavailable','Sem horário')}</time>
  <span>${subtit[m.tipo]} · ${esc(m.lab)}<small>${esc(m.original)}</small></span>${link(m.url,m.fuente||t('Fuente','Source','Fonte'))}</li>`).join('')}</ul>`:
  `<p>${t('Sin muestra publicada de este parámetro para ese lugar y día. La ausencia de datos no demuestra que el agua esté limpia.','No published sample for this parameter, site and date. Missing data do not establish clean water.','Sem amostra publicada deste parâmetro para o local e o dia. A falta de dados não prova que a água esteja limpa.')}</p>`}`;
  if(!reg.length&&alternas.length)q('.gm-detalle').insertAdjacentHTML('beforeend','<div class="gm-alternas">'+alternas.map(k=>'<button type="button" data-alterna="'+esc(k)+'">'+esc(nombres()[k])+' →</button>').join('')+'</div>');
@@ -263,20 +304,21 @@ function redibujar(obj){
  const {sector,uso,parametro,dia,punto}=estado,refs=referencias(parametro);
  const opcionesUso=Object.fromEntries(Object.keys(refs).map(k=>[k,usos()[k]]));
  const esSensor=sector==='sensor';
- const leyenda=limite?['bajo','alto',...(Array.from(celdas.values()).some(reg=>grupo(reg)==='incierto')?['incierto']:[])]:['dato'];
- if(limite&&Array.from(celdas.keys()).some(k=>k.startsWith('OCE|'))&&!leyenda.includes('dato'))leyenda.push('dato');
- leyenda.push('vacio');
+ const presentes=new Set();
+ for(const reg of celdas.values())for(const m of reg)presentes.add(grupo([m]));
+ const leyenda=['vacio','dato','incierto'].filter(k=>k==='vacio'||presentes.has(k));
  const meses=new Map();
  for(const d of dias)meses.set(d.slice(0,7),(meses.get(d.slice(0,7))||0)+1);
  const alineacion=(label,clave,options)=>`<label>${label}<select data-gm="${clave}" ${Object.keys(options).length===1?'disabled':''}>${opciones(options,estado[clave])}</select></label>`;
  const rubro=esSensor?t('Lecturas','Readings','Leituras'):t('Muestras','Samples','Amostras');
  const rango=limite?limite.map(numero).join('–')+' '+unidad(parametro):'';
  const inicio=fecha(desde),fin=fecha(hoy,'long');
- const listaNombres=rotulo();
+ const tituloEscala=limite?.length===2?t('Distancia fuera del rango de pH','Distance outside the pH range','Distância fora da faixa de pH'):t('Veces la referencia','Multiples of the reference','Múltiplos da referência');
  const normativa=t('Los límites sirven para comparar. No certifican la seguridad del agua.','Reference values are for comparison only and cannot certify water safety.','As referências permitem comparar. Não certificam a segurança da água.');
  const cortesTexto=cortes.map(c=>fecha(c)+(c.includes('T')?' · '+c.slice(11,16):''));
  const sin=t('Celda vacía significa «sin muestra» para ese parámetro, lugar y día. No indica agua limpia.','An empty cell means no sample for this parameter, site and day. It does not mean clean water.','Célula vazia significa «sem amostra» para este parâmetro, local e dia. Não indica água limpa.');
- const regla=t('Si hay varios resultados, se destaca cualquier valor fuera de referencia. Selecciona una celda para verlos todos.','If there are several results, any value outside the reference takes priority. Select a cell to see all results.','Quando há vários resultados, destaca-se qualquer valor fora da referência. Selecione uma célula para ver todos.');
+ const regla=limite?t('Cada celda muestra el nivel más alto del día. Selecciónala para ver todos los resultados.','Each cell shows the highest level that day. Select it to view all results.','Cada célula mostra o nível mais alto do dia. Selecione-a para ver todos os resultados.'):t('Selecciona una celda para revisar los resultados.','Select a cell to view results.','Selecione uma célula para ver os resultados.');
+ const criterio=t('Los cinco niveles sirven para comparar valores. Carecen de carácter normativo. El signo de interrogación indica que el límite informado permite más de un nivel para un resultado o para el máximo del día.','The five levels are a visual aid, not official risk categories. A question mark means that the reported limit allows several possible levels for an individual result or the daily maximum.','Os cinco níveis são um recurso visual, sem categorias oficiais de risco. A interrogação indica que o limite informado permite mais de um nível para um resultado ou para o máximo diário.');
  const instruccion=t('Usa las flechas para recorrer días y lugares. Inicio y Fin saltan al primer y último día.','Use the arrow keys to move between days and sites. Home and End jump to the first and last day.','Use as setas para mudar o dia e o local. Home e End levam ao primeiro e ao último dia.');
  const titulo=esSensor?t('Lecturas de la estación','Station readings','Leituras da estação'):t('Muestras por lugar y día','Samples by site and day','Amostras por local e dia');
  activa=null;
@@ -287,7 +329,11 @@ function redibujar(obj){
  ${alineacion(t('Parámetro','Parameter','Parâmetro'),'parametro',params)}
  ${alineacion(t('Referencia','Reference','Referência'),'uso',opcionesUso)}</div>
  <p class="gm-nota"><strong>${esSensor?t('Las celdas vacías indican que faltan lecturas del sensor.','Empty cells mean no sensor readings.','As células vazias indicam falta de leituras do sensor.'):sin}</strong> ${regla}</p>
- <div class="gm-legend">${rango?`<b>${esc(rango)}</b>`:''}${leyenda.map(k=>`<span>${marca(k)}${listaNombres[k]}</span>`).join('')}</div>
+ <div class="gm-legend">
+  ${limite?`<b>${tituloEscala} · ${esc(rango)}</b>
+  <div class="gm-escala">${escala.map(({id,etiqueta})=>`<span>${marca(id)}<span class="gm-oculto">${esc(rotulos[id])}</span><span aria-hidden="true">${esc(etiqueta)}</span></span>`).join('')}</div>`:''}
+  <div class="gm-claves">${leyenda.map(k=>`<span>${marca(k)}${rotulos[k]}</span>`).join('')}</div>
+ </div>
  <span class="gm-oculto" id="gm-ayuda">${instruccion}</span>
  <div class="gm-panel" role="region" aria-label="${titulo}" aria-describedby="gm-ayuda">
  <table aria-label="${esc(titulo+' · '+params[parametro])}"><thead>
@@ -305,8 +351,7 @@ function redibujar(obj){
  <ul><li>${link(G.ficha,'SMA · SNIFA')} · ${cortesTexto[0]} · ${t('Muestras de agua superficial de Anglo American. Se excluyeron datos en conflicto y efluentes industriales.','Anglo American surface water samples. Conflicting records and industrial effluents were excluded.','Amostras de água superficial da Anglo American. Dados conflitantes e efluentes industriais foram excluídos.')}</li>
  <li>${link(D.muestras_dga.find(r=>r.ambito!=='base')?.url,'Laboratorio Ambiental DGA')} · ${cortesTexto[1]} · ${t('Se usa la fecha de toma. Cada celda enlaza al informe correspondiente.','Dates refer to sampling. Each cell links to the relevant report.','Usa-se a data da coleta. Cada célula leva ao relatório correspondente.')}</li>
  <li>${link(G.sensor.url_dga,'DGA · Los Almendros')} · ${cortesTexto[2]} · ${t('Lecturas preliminares en «Sensor DGA», separadas de las muestras. Recopilación de','Preliminary readings under “DGA sensor”, separate from samples. Compiled by','Leituras preliminares em «Sensor DGA», separadas das amostras. Compilação de')} ${link(G.sensor.agregado?.fuente||G.sensor.recopilacion.split(', ').at(-1),'Minería Transparente')} · ${link(G.sensor.licencia_recopilacion?.split(', ').at(-1),'CC BY 4.0')}</li>
- <li>${t('Otras entidades aportan registros con fecha. Las cifras sin fracción identificada se consultan aparte. El signo < indica que el resultado está bajo el límite informado.','Other institutions provide dated records. Results with an unspecified fraction are shown separately. A < sign means a result below the reporting limit.','Outras entidades fornecem registros datados. Valores sem fração identificada aparecem separadamente. O sinal < indica resultado abaixo do limite informado.').replaceAll('<','&lt;')} ${normativa}</li></ul></details>`;
- if(!limite||estado.uso==='sin')q('.gm-nota').lastChild.textContent=' '+t('Selecciona una celda para revisar los resultados.','Select a cell to view results.','Selecione uma célula para ver os resultados.');
+ <li>${t('Otras entidades aportan registros con fecha. Las cifras sin fracción identificada se consultan aparte. El signo < indica que el resultado está bajo el límite informado.','Other institutions provide dated records. Results with an unspecified fraction are shown separately. A < sign means a result below the reporting limit.','Outras entidades fornecem registros datados. Valores sem fração identificada aparecem separadamente. O sinal < indica resultado abaixo do limite informado.').replaceAll('<','&lt;')} ${normativa}</li>${limite?`<li>${criterio}</li>`:''}</ul></details>`;
  const index=lista.findIndex(r=>r.punto===punto);
  seleccionar(q('tbody').rows[index].cells[dias.indexOf(dia)+1].firstElementChild,false,false);
 }
@@ -318,7 +363,9 @@ function csv(){
  const {sector,parametro}=estado;
  const rows=muestras.filter(m=>m.param===parametro&&m.sector===sector).map(m=>({
   lugar:m.lugar,punto:m.punto,fecha:m.dia,hora:m.t.slice(11,16),parametro:m.param,
-  valor:m.v,indicador:m.marca||'=',unidad:unidad(m.param),metodo:m.tipo,entidad:m.lab,fuente:m.fuente,url:m.url
+  valor:m.v,indicador:m.marca||'=',unidad:unidad(m.param),metodo:m.tipo,entidad:m.lab,fuente:m.fuente,url:m.url,
+  referencia:limite&&m.punto!=='OCE'?estado.uso:'sin',limite_inferior:m.punto!=='OCE'&&limite?.length===2?limite[0]:'',
+  limite_superior:m.punto!=='OCE'?limite?.at(-1)??'':'',nivel_minimo:niveles(m)?.[0]??'',nivel_maximo:niveles(m)?.[1]??''
  }));
  window.bajarCSV('muestras_'+sector+'_'+parametro,rows);
 }

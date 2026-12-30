@@ -7,21 +7,63 @@ def asset(n,typ):return 'data:'+typ+';base64,'+base64.b64encode((d/n).read_bytes
 html=(d/'plantilla.html').read_text(encoding='utf-8')
 html=html.replace('__HORAS__',str(json.loads((dest.parent/'data/evento.json').read_text(encoding='utf-8'))['horas']))   # largo de la barra de tiempo
 html=re.sub('<link rel="stylesheet" href="(.*?)">',lambda m:'<style>'+ (d/m[1]).read_text(encoding='utf-8')+'</style>',html)
+def observaciones(datos,z):
+    """Series de presentación independientes de los insumos de calibración."""
+    import csv
+    from io import TextIOWrapper
+    def leer(k):
+        with z.open(k) as f:
+            yield from csv.DictReader(TextIOWrapper(f,encoding='utf-8-sig'))
+    serie=list(datos['dga_lecturas'])
+    corte=serie[-1]['t']
+    claves=dict(q_m3s='q_m3s',ce_uScm='ce_uScm',ph='ph',temperatura_C='temp_c',turbiedad_NTU='turbiedad_ntu')
+    for r in leer('los_almendros.csv'):
+        if r['fecha_hora']>corte:
+            serie.append(dict(t=r['fecha_hora'],**{k:float(r[v]) if r[v] else None for k,v in claves.items()}))
+    assert all(a['t']<b['t'] for a,b in zip(serie,serie[1:]))
+    datos['dga_publica']=serie
+    obs=sorted((x for x in leer('mediciones.csv') if x['punto']=='RM-LA' and x['parametro']=='mn' and
+          x['grupo']=='laboratorio' and x['indicador']=='=' and x['conflicto']=='0' and x['valor']),key=lambda x:(x['fecha'],x['hora']))
+    u=serie[-1]
+    pub={'dga_obs_dia':u['t'][8:10],'dga_obs_hora':u['t'][11:16],'dga_obs_ph':u['ph'],
+         'dga_obs_ce':u['ce_uScm'],'dga_obs_q':u['q_m3s'],'sma_obs_dia':obs[-1]['fecha'][8:10]}
+    for j,m in enumerate(obs[-3:],1):
+        pub['jm_obs%d_dia'%j]=m['fecha'][8:10]+'/'+m['fecha'][5:7]
+        pub['jm_obs%d_mn'%j]=float(m['valor'])
+    pub['jm_obs_veces']=pub['jm_obs3_mn']/next(x['valor'] for x in datos['resumen'] if x['id']=='jm_prev_med')
+    datos['cifras_publicas']=pub
+    meta=json.loads(z.read('los_almendros.meta.json'))
+    doc=json.loads(z.read('documentos.json'))
+    for src in datos['fuentes']:
+        if src['fuente']==meta['fuente']:
+            src.update(periodo=meta['desde']+' a '+meta['hasta'],registros=meta['filas'],consultado=doc['consultado'])
+        if src['fuente'].endswith('ficha de medida provisional 536'):
+            src.update(aporta='Índice de documentos de la ficha 536. Los enlaces identifican los anexos originales.',
+                       periodo=doc['documentos'][0]['fecha']+' a '+doc['documentos'][-1]['fecha'],registros=len(doc['documentos']),consultado=doc['consultado'])
 def incluir_js(nombre):
     codigo=(d/nombre).read_text(encoding="utf-8")
     if nombre=="conjuntos.js":
         # La SMA renumera los documentos. El inventario histórico queda junto a la calibración.
         # La presentación cruza por URL estable con el índice que usa la grilla.
-        with zipfile.ZipFile(dest/"analisis/data/medidas29.zip") as z:
+        with zipfile.ZipFile(dest/"analisis/data/medidas30.zip") as z:
             indice=json.loads(z.read("documentos.json"))["documentos"]
         datos=json.loads(codigo.removeprefix("window.__DATOS = ").strip().removesuffix(";"))
+        with zipfile.ZipFile(dest/"analisis/data/medidas30.zip") as z:
+            observaciones(datos,z)
+        # Los reportes posteriores son solo informativos. No alteran la simulación.
+        oficial=json.loads((dest.parent/'data/estado_oficial.json').read_text(encoding='utf-8'))
+        for k in ('reporte_anterior','reporte'):
+            datos['estado_oficial'][k]=oficial[k]
+        datos['vigilancia']=json.loads((dest/'analisis/data/minsal30.json').read_text(encoding='utf-8'))
+        datos['vigilancia']['resumen']=json.loads((dest/'analisis/data/resumen_minsal30.json').read_text(encoding='utf-8'))
+        datos['documentos_538']=json.loads((dest/'analisis/data/documentos538.json').read_text(encoding='utf-8'))
         if len(indice)>=len(datos["documentos_sma"]):
             numeros={r["url"]:r["n"] for r in indice}
             for obs in datos["observaciones_territoriales"]:
                 if re.fullmatch(r"SNIFA [0-9]+",obs.get("fuente","")):
                     obs["fuente"]="SNIFA "+str(numeros[obs["url"]])
             datos["documentos_sma"]=[{k:r[k] for k in ("n","nombre","tipo","fecha","url")} for r in indice]
-            codigo="window.__DATOS = "+json.dumps(datos,ensure_ascii=False,allow_nan=False,separators=(",",":"))+";\n"
+        codigo="window.__DATOS = "+json.dumps(datos,ensure_ascii=False,allow_nan=False,separators=(",",":"))+";\n"
     return "<script>\n"+codigo.replace("</script",r"<\/script")+"\n</script>"
 
 html=re.sub('<script src="(.*?)"></script>',lambda m:incluir_js(m[1]),html)
@@ -37,7 +79,7 @@ def muestras_grilla():
     """Resultados originales, incluidos los <LD. No se modifica la serie del modelo."""
     import csv
     from io import TextIOWrapper
-    with zipfile.ZipFile(dest/'analisis/data/medidas29.zip') as z:
+    with zipfile.ZipFile(dest/'analisis/data/medidas30.zip') as z:
         def filas(nombre):
             with z.open(nombre) as f:
                 yield from csv.DictReader(TextIOWrapper(f,encoding='utf-8-sig'))
@@ -74,6 +116,10 @@ if '/*MUESTRAS_GRILLA*/null' in html:
 def imagenes():
     carpeta=dest/'biodiversidad'
     fichas=json.loads((carpeta/'creditos.json').read_text(encoding='utf-8'))
+    import hashlib,csv
+    with (carpeta/'CREDITOS.csv').open(encoding='utf-8-sig',newline='') as f:
+        registro={r['ficha']:r for r in csv.DictReader(f,delimiter=';')}
+    assert {r['nombre'] for r in fichas}==set(registro)
     fotos={}
     for paquete in sorted((carpeta/'imagenes').glob('lote-*.zip')):
         with zipfile.ZipFile(paquete) as z:
@@ -85,6 +131,16 @@ def imagenes():
     for f in fichas:
         assert f['autor'] and f['licencia'] and all(f[k].startswith('https://') for k in ('fuente','condiciones')),f['nombre']
         assert 'sinonimo' not in f or f['sinonimo'].startswith('https://'),f['nombre']
+        # Solo fuentes con términos comprobados. Ante un cambio se renueva el registro.
+        row=registro[f['nombre']]
+        assert row['archivo']==f['imagen'] and row['taxon_imagen']==f['taxon']
+        assert all(row[k]==f[k] for k in ('autor','licencia','fuente','condiciones','revision','consulta','origen'))
+        assert f['revision'].startswith('https://') and f['titulo']
+        assert re.fullmatch(r'(CC BY(?:-SA)? [234][.][05](?: (?:au|us|fr))?|CC0(?: 1[.]0)?|Public domain)',f['licencia'])
+        assert f['condiciones'].startswith('https://creativecommons.org/')
+        assert ('/by-sa/' in f['condiciones'])==('BY-SA' in f['licencia'])
+        assert row['sha256_webp']==f['sha256']==hashlib.sha256(base64.b64decode(fotos[f['imagen']])).hexdigest()
+        f['archivo_webp']=f['imagen']
         f['imagen']=fotos[f['imagen']]
         f.pop('origen',None)
     return json.dumps(fichas,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')

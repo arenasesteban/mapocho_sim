@@ -10,7 +10,17 @@ La lupa permite consultar coordenadas en orden latitud, longitud. El selector de
 
 ## Mediciones
 
-El archivo `analisis/data/medidas29.zip` conserva una copia de consulta de [la revisión del 29 de diciembre](https://github.com/miguelcarcamov/mapocho_sim/tree/34a2d40a49cc555272791a1b7ed83f97eda2df91/data). Contiene `data/sma/mediciones.csv`, `data/sma/documentos.json`, `data/dga_linea/los_almendros.csv` y su archivo de metadatos. Se empaquetaron sin modificar el contenido y sin los directorios. La grilla reúne estos resultados con fuentes de terceros del panel. Los análisis entregados a la SMA tienen corte al 28 de diciembre. La telemetría de Los Almendros llega al 29 a las 07:44. Una celda vacía significa que falta una muestra del parámetro para ese lugar y fecha. El signo < conserva el límite informado. Los detalles incluyen las fuentes y los criterios de selección.
+El [corte del 30 de diciembre](analisis/FUENTES30.md) detalla el origen de las observaciones y su comprobación. La grilla lee `analisis/data/medidas30.zip` con las muestras entregadas a la SMA hasta el día 28 y la telemetría DGA de Los Almendros hasta el día 30 a las 11:44. El archivo `medidas29.zip` queda como referencia histórica. Las mediciones sin fracción identificada de manganeso en San Enrique se consultan por separado.
+
+Cada celda muestra el nivel más alto de las mediciones del día en el lugar. La escala compara el resultado con la referencia elegida. Los niveles usan cortes en 0,5, 1, 2 y 5 veces la referencia. Para el pH se mide la distancia al intervalo permitido. Los cortes de color son una ayuda de lectura. Las celdas vacías indican ausencia de muestra. Las desigualdades se conservan incluso si no permiten determinar un nivel.
+
+El diagrama km–tiempo conserva la hora local y el fondo de la simulación hasta su cierre. A continuación hay una zona rayada donde solo se muestran registros. Las marcas con posición aproximada utilizan la proyección de la coordenada al tramo más cercano del trazado. El pH procede de observaciones. Se puede navegar con el teclado, filtrar las fuentes y ampliar las últimas 72 horas.
+
+## Análisis de impacto
+
+- El panel calcula los recuentos desde los resultados de la vigilancia DEIS, agrupados por institución, uso del agua, sustancia y fracción. Cada cifra tiene su propio denominador. No se suman las muestras de este conjunto a las publicaciones de laboratorio de la grilla.
+- Para canales y ramales se cuentan las rutas que excederían la referencia en el escenario de tomas abiertas. Una ruta no equivale a un predio ni al volumen regado. Las tarjetas de plantas y fauna distinguen los registros de las posibles exposiciones a partir de la concentración del agua.
+- El análisis de sedimentos divide el aporte estimado al agua a 365 días por el aporte inicial de cada escenario. El análisis agrícola compara la mediana de cobre en suelo con la mediana regional. Ninguno de esos cálculos asigna un plazo de recuperación al suelo.
 
 La SMA renumeró anexos. El generador asocia la lista de documentos y las referencias de los registros territoriales por su URL permanente. Los insumos y el índice de la calibración se conservan por separado. La comparación independiente del cobre en el Maipo procede de [la revisión del aviso de validación](https://github.com/miguelcarcamov/mapocho_sim/commit/9102835) correspondiente a la misma calibración de esta rama.
 

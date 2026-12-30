@@ -95,7 +95,7 @@ function draw(){
  <div class="fa-grid">${Object.keys(gs).map((k,i)=>`<button type="button" data-fgroup="${k}"><i style="background-position:${(i%3)*50}% ${Math.floor(i/3)*50}%" aria-hidden="true"></i><span>${gs[k]}</span><small>${records.filter(x=>x.g===k).length}</small></button>`).join('')}</div>
  <div class="fa-tools"><input type="search" aria-label="${t('Nombre o lugar','Name or place','Nome ou local')}" placeholder="${t('Buscar trucha, bagrecito, El Monte…','Search names and places…','Buscar nomes e locais…')}"><select aria-label="${t('Sector','Area','Setor')}"><option value="">${t('Todos los sectores','All areas','Todos os setores')}</option>${Object.entries(zs).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
  <div class="fa-body"><div><div class="fa-nav"><button class="fa-prev" type="button" aria-label="${t('Anterior','Previous','Anterior')}">←</button><span class="fa-total" aria-live="polite"></span><button type="button" class="fa-next" aria-label="${t('Siguiente','Next','Seguinte')}">→</button></div><div class="fa-list"></div></div><article class="fa-detail" aria-live="polite"></article></div>
- <div class="fa-foot">${t('Las imágenes ilustran los organismos. Las marcadas «Ejemplo del grupo» muestran un organismo de referencia y no identifican la especie observada en la cuenca.','Images illustrate the organisms. Those marked “Group example” do not identify the species observed in the basin.','As imagens ilustram os organismos. As marcadas «Exemplo do grupo» não identificam a espécie observada na bacia.')} <button type="button" data-go-cases>${t('Ver reportes','View reports','Ver relatos')} ↓</button></div>`;
+ <div class="fa-foot">${t('Las imágenes ilustran los organismos. Las marcadas «Ejemplo del grupo» muestran un organismo de referencia y no identifican la especie observada en la cuenca.','Images illustrate the organisms. Those marked “Group example” do not identify the species observed in the basin.','As imagens ilustram os organismos. As marcadas «Exemplo do grupo» não identificam a espécie observada na bacia.')} <button type="button" data-go-cases>${t('Ver reportes','View reports','Ver relatos')} ↓</button></div>${window.FotosCuenca.notas()}`;
  get('input').value=sel.query;get('select').value=sel.zone;
  get('input').oninput=e=>{sel.query=e.target.value;sel.page=0;sel.current=-1;update()};
  get('select').onchange=e=>{sel.zone=e.target.value;sel.page=0;sel.current=-1;update()};
@@ -103,6 +103,7 @@ function draw(){
 }
 section.addEventListener('click',ev=>{
  let b=ev.target.closest('button');if(!b||!section.contains(b)||b.hasAttribute('data-ver-foto'))return;
+ if(b.hasAttribute('data-fc-lic')){window.FotosCuenca.descargar();return}
  if(b.classList.contains('fa-csv')){
    const rows=matches().flatMap(({x})=>visibles(x).map(r=>({taxon:x.n,nombre:x.c,grupo:groups()[x.g],sector:r.zone.split('').map(k=>zoneNames()[k]).join(' · '),lugar:r.place,periodo:r.year,tipo:r.type,fuente:r.label,url:r.url})));
    if(rows.length)window.bajarCSV('guia_cuenca',rows);

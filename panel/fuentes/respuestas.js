@@ -45,6 +45,8 @@ function ambiente(full){
  const dato=link(suelo.url,'ACHIPIA · '+full(suelo.publicacion));
  const fuente=link(suelo.declaracion,t('Sociedad Chilena de la Ciencia del Suelo','Chilean Society of Soil Science','Sociedade Chilena de Ciência do Solo'));
  const serie=D.anual_escenarios.map(r=>r.vida_media_anios).sort((a,b)=>a-b);
+ const propios=t('Nuestro análisis','Our analysis','Nossa análise');
+ const remanente=D.anual_escenarios.slice().sort((a,b)=>a.vida_media_anios-b.vida_media_anios).map(r=>fmt(100*r.aporte_un_anio/r.aporte_inicial)+' %').join(' · ');
  const anios=x=>fmt(x)+' '+t('años','years','anos');
  const rango=fmt(serie[0])+'–'+anios(serie.at(-1));
  const sueloNombre=t('Suelo agrícola','Agricultural soil','Solo agrícola');
@@ -77,12 +79,14 @@ function ambiente(full){
  ${metrica(t('Mínimo y máximo','Minimum and maximum','Mínimo e máximo'),fmt(suelo.min)+'–'+cantidad(suelo.max))}
  ${metrica(t('Mediana de la campaña','Survey median','Mediana da campanha'),cantidad(suelo.mediana))}
  ${metrica(t('Mediana regional · Mapocho Bajo','Regional median · Lower Mapocho','Mediana regional · Baixo Mapocho'),cantidad(suelo.regional))}
+ <p><b>${propios} · ${fmt(suelo.mediana/suelo.regional)}×</b> ${t(`La mediana de la campaña supera en ${cantidad(suelo.mediana-suelo.regional)} a la regional.`,`The survey median exceeds the regional median by ${cantidad(suelo.mediana-suelo.regional)}.`,`A mediana da campanha supera a regional em ${cantidad(suelo.mediana-suelo.regional)}.`)}</p>
  <p>${t('La mediana regional sirve para comparar. No es un límite de seguridad ni la medición previa de ese predio.','The regional median is a comparison value. It is neither a safety threshold nor a baseline for a particular farm.','A mediana regional permite comparar. Não é um limite de segurança nem o valor anterior de cada propriedade.')}</p></div></div>
  <div class="amb-exp" id="amb-sedimento" hidden>
  <div class="amb-fuente"><h3>${t('¿Cuándo se recupera el fondo del río?','When will the riverbed recover?','Quando o leito do rio vai se recuperar?')}</h3>
  <p>${t('Aún no hay una fecha. El modelo de Junta Molina explora cuánto manganeso podría volver al agua desde el lecho. Los plazos indican cuánto tardaría ese aporte en reducirse a la mitad. Aún quedaría manganeso por liberar.',
  'No date is established. The Junta Molina model explores how much manganese the riverbed could release. The times indicate when that contribution would halve. More manganese could still be released.',
  'Ainda não há data. O modelo de Junta Molina explora quanto manganês o leito poderia devolver à água. Os prazos indicam o tempo para reduzir essa contribuição pela metade. Ainda poderia haver manganês a liberar.')}</p>
+ <p><b>${propios} · ${remanente}</b><br>${t('Fracción del aporte inicial de manganeso del lecho al agua que seguiría al cabo de un año en los escenarios rápido, intermedio y lento. Es una comparación de los aportes simulados en Junta Molina. La masa que queda en el sedimento requiere mediciones directas.','Share of the initial manganese contribution from the riverbed to water remaining after a year under the fast, intermediate and slow scenarios at Junta Molina. Remaining sediment mass requires direct sampling.','Parcela da contribuição inicial de manganês do leito à água após um ano nos cenários rápido, intermediário e lento em Junta Molina. A massa restante no sedimento exige medições diretas.')}</p>
  <p>${t('Para comprobar la recuperación hay que volver a medir los sedimentos y observar los organismos del fondo en los mismos sitios.','Recovery requires further sediment samples and surveys of bottom-dwelling organisms at the same sites.','Para confirmar a recuperação é preciso repetir as medições dos sedimentos e observar os organismos do fundo nos mesmos locais.')}</p>
  ${src(fuente,link(R.fuentes[1].url,t('Monitoreo del MMA','MMA monitoring','Monitoramento do MMA')))}</div>
  <div class="amb-resumen"><h4>${t('Tiempo para reducir el aporte a la mitad','Time for release to halve','Tempo para reduzir a contribuição pela metade')}</h4>
@@ -185,8 +189,14 @@ function plazos({chem,point,evidence,proyectar,full,conc,namePt,labels,names,sim
  const dias=new Set(filas.map(r=>r.ev.latest.t.slice(0,10)));
  const diaMedido=dias.size===1?' · '+full(last.t.slice(0,10)).replace(/ \d{4}$/,''):'';
  const cita=last.url?link(last.url,muestra):muestra;
+ const pub=D.cifras_publicas;
+ const dif=100*(pub.jm_obs3_mn/pub.jm_obs1_mn-1);
+ const delta=dif.toLocaleString(t('es-CL','en-GB','pt-BR'),{maximumFractionDigits:1,signDisplay:'always'})+' %';
+ const razon=pub.jm_obs_veces.toLocaleString(t('es-CL','en-GB','pt-BR'),{maximumFractionDigits:2});
+ const local=mn&&point==='RM-LA'?`<p><strong>${t('Nuestro análisis','Our analysis','Nossa análise')} · ${delta}</strong> ${t(`entre las muestras del ${pub.jm_obs1_dia} y el ${pub.jm_obs3_dia} en Junta Molina. La última equivale a ${razon} veces la mediana de enero al 24 de noviembre.`,`between the ${pub.jm_obs1_dia} and ${pub.jm_obs3_dia} samples at Junta Molina. The last value is ${razon} times the median for January through November 24.`,`entre as amostras de ${pub.jm_obs1_dia} e ${pub.jm_obs3_dia} em Junta Molina. A última equivale a ${razon} vezes a mediana de janeiro até 24 de novembro.`)}</p>`:'';
+
  panel.innerHTML=`<div>${intro('reloj',t('Agua del río','River water','Água do rio')+' · '+param)}
- <h3>${titulo}</h3><p>${resumen} ${lento}</p>
+ <h3>${titulo}</h3><p>${resumen} ${lento}</p>${local}
  <p class="resp-aviso">${link(R.fuentes[1].url,t('El MMA','MMA','O MMA'))} ${t('prevé su primera evaluación ambiental para fines de ','plans its first environmental assessment for late ','prevê a primeira avaliação ambiental para o fim de ')}${revision}. ${t('Es una evaluación, no una fecha de recuperación.','This is an assessment date, not a recovery deadline.','É uma avaliação, não uma data de recuperação.')}</p></div>
  <div class="resp-panel resp-list"><div class="resp-head"><span>${t('Punto','Site','Local')}</span><span>${t('Medido','Measured','Medido')+diaMedido}</span><span>${mn?t('Modelo central','Central model','Modelo central'):t('Rango previo','Prior range','Faixa anterior')}</span></div>${tabla}
  <div class="resp-obs" role="status"><strong>${cita}</strong> · ${estado}. ${rango}. ${detalle}</div></div>`;

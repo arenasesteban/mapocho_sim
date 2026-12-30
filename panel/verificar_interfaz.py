@@ -63,14 +63,14 @@ with sync_playwright() as pw:
         assert p.locator('#cabecera').is_visible()
         assert p.evaluate("document.activeElement.id==='expand'")
         click('.at-parte')
-        assert '0,582' in p.locator('.at-medida').inner_text().replace('.',',')
+        assert '0,485' in p.locator('.at-medida').inner_text().replace('.',',')
         click('.at-crono')
         assert p.locator('#datos-crono').is_visible()
         p.wait_for_timeout(170)
         assert p.locator('#datos-crono').bounding_box()['y'] >= p.locator('#cabecera').bounding_box()['height']
         txt=p.locator('#datos-crono').inner_text()
         print('crono',txt[-240:].replace('\n',' '),flush=True)
-        assert '0,582' in txt.replace('.',',') or '0.582' in txt
+        assert all(x in txt.replace('.',',') for x in ('0,582','0,485'))
         p.evaluate("window.panelNavigate('mapa-rio')")
         click('.at-guia')
         p.wait_for_timeout(140)
@@ -109,6 +109,12 @@ with sync_playwright() as pw:
             assert all(row['url'].startswith(('https://','http://')) and row['sector'] for row in filas)
             print('CSV',len(filas),'referencias y',len({row['taxon'] for row in filas}),'taxones',flush=True)
             assert len({row['taxon'] for row in filas})==int(p.locator('.fa-total').inner_text().split()[-1])
+            with p.expect_download() as licencias:
+                click('[data-fc-lic]')
+            registro=list(csv.DictReader(io.StringIO(licencias.value.path().read_text(encoding='utf-8-sig')),delimiter=';'))
+            assert len(registro)==len({r['taxon'] for r in filas})==len({r['sha256_webp'] for r in registro})
+            assert all(r['autor'] and r['fuente'].startswith('https://') and 'creativecommons.org/' in r['condiciones'] for r in registro)
+            assert all('zenodo.org' not in r['fuente'] for r in registro)
             cantidad=p.evaluate("""async () => {
                 const f=document.querySelector('#mapocho-fauna'),urls=new Set();
                 if(window.BIO.taxa.some(t=>!window.FotosCuenca.mini(t.n)))throw Error('Falta una miniatura en las pestañas de biodiversidad');
@@ -118,6 +124,8 @@ with sync_playwright() as pw:
                         f.querySelector('[data-find="'+id+'"]').click();
                         const img=f.querySelector('.fa-detail .fc-imagen');
                         if(!img||f.querySelectorAll('.fa-detail .fc-autor a').length!==2||urls.has(img.src))throw Error('Revisar imagen '+id);
+                        const c=f.querySelector('.fa-detail .fc-figura figcaption');
+                        if(!c.querySelector('.fc-info a[href^="https://"]')||!c.querySelector('a[href^="https://creativecommons.org/"]')||!c.textContent.includes('WebP'))throw Error('Revisar atribución '+id);
                         urls.add(img.src);
                     }
                     if(f.querySelector('.fa-next').disabled)break;

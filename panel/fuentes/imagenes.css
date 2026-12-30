@@ -59,3 +59,13 @@ html:has(.fc-visor[open]){overflow:hidden}
  #contenido #mapocho-fauna .fa-list .fc-mini{width:100%;height:auto;aspect-ratio:1.55}
  #contenido #mapocho-fauna .fa-list span{align-self:center;font-size:.78rem;line-height:1.2}
 }
+
+#contenido .fc-info,.lb .fc-visor .fc-info{display:block;flex-basis:100%;overflow-wrap:anywhere}
+.lb .fc-visor .fc-ruta{overflow-wrap:anywhere;font-size:.83rem}
+#contenido .fc-fuente{margin-top:16px;border-top:1px solid #ccdedc;display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;padding:18px 0 4px;font-size:.93rem;color:#254858}
+#contenido .fc-fuente div{flex:1 1 340px}
+#contenido .fc-fuente p{color:inherit;margin:5px 0 0;line-height:1.5;font-size:.94em}
+#contenido .fc-fuente button{font:inherit;font-weight:700;padding:10px 14px;color:#00574f;background:#eef8f5;cursor:pointer;border:1px solid #9abeb8;border-radius:9px}
+#contenido .fc-fuente button:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+html[data-tema=oscuro] #contenido .fc-fuente,html[data-tema=oscuro] .lb .fc-visor .fc-ruta{color:#d9f2ed}
+html[data-tema=oscuro] #contenido .fc-fuente button{color:#aaf6e9!important;background:#133942!important;border-color:#629d98}

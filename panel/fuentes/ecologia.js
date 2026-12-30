@@ -586,6 +586,10 @@ const riverFilter=st.zone==='R'||st.zone==='X';at('site-wrap').hidden=!riverFilt
  };
  paint()
 }
+function lecturaCanal(v){
+  const k=D.canales.find(o=>o.nombre===v.toma)?.km_rio;
+  return chem==='mn'?v.mn_total_mg_L:['cu','so4'].includes(chem)&&Number.isFinite(k)&&Number.isFinite(v.tiempo_h)?window.aguaRio(chem,(end-start)/hr-v.tiempo_h,k):null;
+}
 function agro(){
  const rows=D.viajes_22.filter(v=>v.mn_total_mg_L!=null).sort((a,b)=>a.canal.localeCompare(b.canal,'es'));
  const prev=$('#eco-channel')?.value||rows.find(v=>v.canal==='Las Mercedes')?.codigo;
@@ -595,8 +599,7 @@ function agro(){
  const paint=()=>{
   const v=rows.find(o=>o.codigo===$('#eco-channel').value);
   if(!v){txt('#ec-field',t('Sin datos del canal.','No canal data available.','Sem dados do canal.'));return}
-  const k=D.canales.find(o=>o.nombre===v.toma)?.km_rio;
-  const sim=chem==='mn'?v.mn_total_mg_L:['cu','so4'].includes(chem)&&Number.isFinite(k)&&Number.isFinite(v.tiempo_h)?window.aguaRio(chem,(end-start)/hr-v.tiempo_h,k):null;
+  const sim=lecturaCanal(v);
   const disponible=Number.isFinite(sim);
   let lectura=t('Sin datos para comparar.','No data for comparison.','Sem dados para comparar.');
   if(disponible&&Number.isFinite(limite)){
@@ -759,6 +762,7 @@ function render(){
  txt('#eco-tests',t('¿Qué efectos se observaron en laboratorio? · 31 ensayos','What did laboratory tests show? · 31 tests','Quais efeitos foram observados no laboratório? · 31 ensaios'));
  txt('#lab-note',t('Estos ensayos se realizaron con otras especies. Sirven para comparar concentraciones, pero no permiten contar cuántos animales del Mapocho enfermaron o murieron.','These tests involve different species. They cannot establish illness or death counts in the Mapocho.','Estes ensaios foram feitos com outras espécies. Não permitem contar mortes ou doenças no Mapocho.'));
  gallery('biodiversidad','river');gallery('bio-mar','sea');gallery('bio-plantas','plants');agro();recovery();references();lab();
+ window.Impactos.render({chem,full,labName,canal:lecturaCanal});
  window.actualizarMetodo({chem,labName,n,t,full,offshore,cuRef,acute});
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-registros]');if(b&&window.Registros)window.Registros.abrir(b.dataset.registros)});
