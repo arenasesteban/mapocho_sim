@@ -88,6 +88,8 @@ def argumentos():
                          " con el transporte del miembro fijo. Variantes separadas por comas: reajuste (los de la"
                          " calibración), sin_m (sin multiplicadores diarios), todos (un multiplicador por cada día"
                          " desde el 5-12 hasta la última muestra)")
+    ap.add_argument("--rw-sigma", type=float, default=0.5,
+                    help="todos_rw: desviación de log(m) de un día al siguiente (0,5 ≈ ×1,65)")
     ap.add_argument("--gemelo", default=None, metavar="nada|DESDE:HASTA:LPS",
                     help="experimento gemelo: mediciones sintéticas de la fuente del mejor miembro (más un pulso de PLS"
                          " no informado de LPS L/s en los bloques DESDE..HASTA), con el ruido de cada serie;"
@@ -477,7 +479,7 @@ def parametrica_dias(a, inv, m, variante: str) -> dict:
     p0 = {k: v for k, v in m.p.items() if not k.startswith("residual_m")}
     if variante == "reajuste":
         p0 |= {k: v for k, v in m.p.items() if k.startswith("residual_m")}
-    elif variante == "todos":
+    elif variante in ("todos", "todos_rw"):
         ultima = max(o.ultima_hora for o in inv.obs)
         n_dias = int((inv.ev.t0 + dt.timedelta(hours=ultima)).date().day) - 5 + 1
         p0 |= {f"residual_m{d:02d}": m.p.get(f"residual_m{d:02d}", 1.0) for d in range(5, 5 + n_dias)}
@@ -505,7 +507,14 @@ def parametrica_dias(a, inv, m, variante: str) -> dict:
         t_g = time.time()
         fuera = [np.array([grupo[d] == g for d in s.dia]) for s in series]
         entreno = Desajuste([s.tomar(~f) for s, f in zip(series, fuera) if (~f).any()])
-        f = lambda u: entreno(inv.conocida(m, a_p(u)))[0]   # noqa: E731
+        im = [j for j, k in enumerate(libres) if k.startswith("residual_m")]
+
+        def f(u):
+            v = entreno(inv.conocida(m, a_p(u)))[0]
+            if variante == "todos_rw":   # paseo aleatorio en log m entre días seguidos: un día sin muestras sale de sus vecinos
+                d = np.diff(u[im])
+                v += float(np.sum(d * d)) / (2 * a.rw_sigma ** 2)
+            return v
         r = minimize(f, u0, method="Powell", bounds=cotas, options=dict(maxfev=4000, xtol=1e-3, ftol=1e-6))
         x = inv.conocida(m, a_p(r.x))
         for j, (s, fu) in enumerate(zip(series, fuera)):
