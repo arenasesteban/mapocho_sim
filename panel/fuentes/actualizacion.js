@@ -57,7 +57,9 @@ function history(){
  const items=changes.map(row=>[esc(row.lugar),fmt(row.anterior)+'<small>'+when(row.hora_anterior)+'</small>','<b>'+fmt(row.vigente)+'</b><small>'+when(row.hora_vigente)+'</small>',fmt(row.fin_anterior),'<b>'+fmt(row.fin_vigente)+'</b>']);
  
  h.innerHTML=`<h3><span>15</span>${$('#version-nav').textContent}</h3>
- <div class="nn-preview"><strong>2026.12.30.2</strong><span>30/12/2026 · 12:40 · Santiago</span></div>
+ <div class="nn-preview"><strong>2026.12.30.3</strong><span>30/12/2026 · 16:00 · Santiago</span></div>
+ <p>${t('Reporte ejecutivo con calendario, comparación diaria, fuentes e impresión de la fecha seleccionada.','Executive report with calendar, daily comparisons, sources and printing for the selected date.','Relatório executivo com calendário, comparação diária, fontes e impressão da data selecionada.')}</p>
+ <div class="nn-preview prev"><strong>2026.12.30.2</strong><span>30/12/2026 · 12:40 · Santiago</span></div>
  <p>${t('Actualizamos el parte de San Enrique, la telemetría de Los Almendros y los expedientes de la SMA. En Seres vivos y efectos puedes contrastar nuestro análisis con los informes y descargar las mediciones de Salud. Muestras por día tiene cinco niveles. El diagrama km–tiempo distingue las observaciones posteriores al cierre del modelo. La guía incluye los créditos y las licencias por imagen.',
  'Updated San Enrique report, Los Almendros telemetry and SMA files. Compare our analysis with reports and download Health Ministry results. Daily samples use five levels. The distance–time diagram distinguishes observations after the model ends. The guide includes image credits and licences.',
  'Atualizamos o boletim de San Enrique, a telemetria de Los Almendros e os arquivos da SMA. Compare nossa análise com os relatórios e baixe as medições da Saúde. As amostras diárias usam cinco níveis. O diagrama km–tempo distingue as observações após o fim da simulação. O guia traz créditos e licenças por imagem.')}</p>

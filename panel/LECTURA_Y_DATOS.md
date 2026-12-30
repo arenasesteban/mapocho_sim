@@ -8,6 +8,18 @@ La lupa permite consultar coordenadas en orden latitud, longitud. El selector de
 
 «Mi ubicación» solicita permiso al navegador. La app procesa las coordenadas del dispositivo localmente. Al enviar una dirección escrita, si no se reconoce como referencia local, se consulta a Photon. Para usar Nominatim, la instalación puede definir `window.CERCANIA_NOMINATIM` con la URL HTTPS de un proxy propio antes de cargar `cercania.js`. El operador debe configurar atribución, identificación, cuota y caché según las condiciones del proveedor. La rama no instala un servidor.
 
+## Reporte por fecha
+
+En el mapa, abre **Reporte**. Usa el calendario o las flechas para recorrer los días y **Último** para volver al más reciente. La selección se conserva al cerrar el reporte mientras la página siga abierta. El mapa mantiene su propia fecha y hora. Solo cambian el reporte, el texto que puedes copiar y la página que puedes imprimir o guardar como PDF.
+
+El calendario de esta versión va del 24 de noviembre al 30 de diciembre de 2026, en hora de Santiago. Los partes completos disponibles corresponden al 29 y 30 de diciembre. Para las fechas anteriores se reconstruye un resumen con los datos de esta versión. Un resultado se asigna a la fecha de la muestra aunque se haya publicado después. La reconstrucción no busca reproducir lo que ya se sabía en esa fecha.
+
+- En San Enrique se muestra la última lectura con hora del día o, en su ausencia, el máximo diario si está disponible. La variación compara máximos con máximos o lecturas puntuales a la misma hora y del mismo organismo, en días consecutivos. El 26 de diciembre se repitió el valor del 25 sin hora nueva. No se cuenta dos veces.
+- En Junta Molina se muestran por separado la última muestra de laboratorio de manganeso total del día y la última hora simulada con su intervalo P05–P95. En Los Almendros se presenta el último caudal registrado ese día.
+- Un dato ausente no implica que la concentración sea cero. La simulación termina el 28 de diciembre a las 23:00. El calendario no prolonga el cálculo ni completa vacíos con resultados de otra fecha.
+
+Para probar el calendario después de generar el HTML, ejecuta `python panel/verificar_reporte.py` desde la raíz con Playwright y Chromium instalados.
+
 ## Mediciones
 
 El [corte del 30 de diciembre](analisis/FUENTES30.md) detalla el origen de las observaciones y su comprobación. La grilla lee `analisis/data/medidas30.zip` con las muestras entregadas a la SMA hasta el día 28 y la telemetría DGA de Los Almendros hasta el día 30 a las 11:44. El archivo `medidas29.zip` queda como referencia histórica. Las mediciones sin fracción identificada de manganeso en San Enrique se consultan por separado.
