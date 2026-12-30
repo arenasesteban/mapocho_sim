@@ -6,6 +6,10 @@ Con --quimica, en vez de la zona lenta: escape del CO₂ en exceso y Cu removido
 `quimica`), sola y junto con la mejor zona solo para metales del barrido anterior (α = 1/h, As/A = 0,5).
 El pH medido entra como diferencia típica (rms de modelo − medido).
 
+Con --dias-fuera A.json,B.json no simula: toma los casos de barridos ya corridos y, dejando fuera un día de
+muestras a la vez, elige en cada familia (quimica, quimica+zona, zona, solo CO₂) el caso que mejor ajusta los
+demás días y mide su error en el día que no vio. Si la mejora se mantiene así, no es sobreajuste a estas muestras.
+
 Dos modos de la zona lenta en los tramos bajo Los Almendros (riosim/red.py, `almacenamiento`):
 - agua: retiene todas las especies por igual (zona de agua lenta).
 - metales: retiene solo el Mn y el Cu (sorción reversible en el lecho); el SO₄ pasa sin retención.
@@ -65,13 +69,77 @@ def observaciones():
     return out
 
 
+def factores(q, esp):
+    """Factor de error típico por especie (10^rms log10 del cociente) y diferencia típica de pH."""
+    fac = {e: float(10 ** np.sqrt(np.mean(np.log10(q[esp == e]) ** 2))) for e in ("mn", "cu", "so4") if np.any(esp == e)}
+    if np.any(esp == "ph"):
+        fac["ph"] = float(np.sqrt(np.mean(q[esp == "ph"] ** 2)))
+    return fac
+
+
+def clave(fac):
+    """Lo que se minimiza al elegir: Mn, Cu y pH juntos (el SO₄ no lo cambia ningún caso)."""
+    return sum(np.log10(fac[e]) ** 2 for e in ("mn", "cu") if e in fac) + fac.get("ph", 0.0) ** 2
+
+
+def familia(x):
+    if x["modo"] == "quimica" and x["parametros"].get("k_cu_ph_abajo", 0) == 0:
+        return "solo CO₂"
+    return x["modo"]
+
+
+def dias_fuera(archivos):
+    obs, casos = None, {}
+    for f in archivos:
+        d = json.loads(f.read_text())
+        if obs is None:
+            obs = d["observaciones"]
+        assert d["observaciones"] == obs, f"{f}: otras observaciones"
+        for x in d["casos"]:
+            casos.setdefault(x["nombre"], x)
+    esp = np.array([o["especie"] for o in obs])
+    dia = np.array([o["fecha"] for o in obs])
+    Q = {n: np.array(x["cociente"]) for n, x in casos.items()}
+    fams = sorted({familia(x) for x in casos.values()} - {"sin zona"})
+    print(f"{len(obs)} observaciones, {len(casos)} casos, días: " + ", ".join(f"{d[8:10]}-12 ({np.sum(dia == d)})" for d in sorted(set(dia))))
+    fuera = {f: np.full(len(obs), np.nan) for f in fams}
+    elegidos = {f: [] for f in fams}
+    for d in sorted(set(dia)):
+        tr = dia != d
+        for f in fams:
+            mejor = min((n for n, x in casos.items() if familia(x) == f), key=lambda n: clave(factores(Q[n][tr], esp[tr])))
+            fuera[f][~tr] = Q[mejor][~tr]
+            elegidos[f].append(f"{d[8:10]}: {mejor}")
+    e7 = Q["E7"]
+    print("\nerror en los días que no se vieron al elegir (cada día, con el caso elegido en los demás):")
+    print(f"  {'E7 (sin cambios)':24} " + "  ".join(f"{e} {v:.2f}" for e, v in factores(e7, esp).items()))
+    for f in fams:
+        print(f"  {f:24} " + "  ".join(f"{e} {v:.2f}" for e, v in factores(fuera[f], esp).items()))
+    print("\ncon todos los días (la cifra optimista):")
+    for f in fams:
+        n = min((n for n, x in casos.items() if familia(x) == f), key=lambda n: clave(factores(Q[n], esp)))
+        print(f"  {f:24} " + "  ".join(f"{e} {v:.2f}" for e, v in factores(Q[n], esp).items()) + f"   ({n})")
+    print("\npor día (E7 | " + " | ".join(fams) + "):")
+    for d in sorted(set(dia)):
+        k = dia == d
+        print(f"  {d[8:10]}-12  " + " | ".join("  ".join(f"{e} {v:.2f}" for e, v in factores(q[k], esp[k]).items())
+                                          for q in [e7] + [fuera[f] for f in fams]))
+    print("\ncaso elegido en cada pliegue:")
+    for f in fams:
+        print(f"  {f}: " + "; ".join(elegidos[f]))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--salida", default=str(RAIZ / "data/experimentos/barrido_almacenamiento.json"))
     ap.add_argument("--separados", action="store_true", help="en el modo metales, As/A distinto para Mn y Cu")
     ap.add_argument("--quimica", action="store_true", help="barrer la química aguas abajo (CO₂ y Cu según el pH)")
     ap.add_argument("--k-co2", default="0.1,0.5,2,5", help="valores de k_co2 (1/h) a barrer con --quimica")
+    ap.add_argument("--k-cu", default="0.1,0.5,2", help="valores de k_cu (1/h) con --quimica; 0: solo escape de CO₂")
+    ap.add_argument("--dias-fuera", help="barridos ya corridos (json separados por comas): validación dejando un día fuera")
     a = ap.parse_args()
+    if a.dias_fuera:
+        return dias_fuera([Path(x) for x in a.dias_fuera.split(",")])
     t_ini = time.time()
     ev = Evento(RAIZ)
     cal = json.loads((RAIZ / "data/calibracion.json").read_text())
@@ -102,7 +170,10 @@ def main():
     casos = [("E7", "sin zona", {})]
     if a.quimica:
         zona = dict(alm_alfa_abajo=1.0, alm_As_A_mn_abajo=0.5, alm_As_A_cu_abajo=0.5)
-        for kc, kq, p50 in itertools.product([float(v) for v in a.k_co2.split(",")], (0.1, 0.5, 2.0), (6.0, 6.5, 7.0, 7.5)):
+        for kc, kq, p50 in itertools.product([float(v) for v in a.k_co2.split(",")], [float(v) for v in a.k_cu.split(",")],
+                                             (6.0, 6.5, 7.0, 7.5)):
+            if kq == 0 and p50 != 6.0:
+                continue                           # sin remoción del Cu la curva de pH no actúa
             q = dict(k_co2_abajo=kc, k_cu_ph_abajo=kq, ph50_cu_abajo=p50)
             casos.append((f"quimica co2={kc:g} cu={kq:g} ph50={p50:g}", "quimica", q))
             casos.append((f"quimica+zona co2={kc:g} cu={kq:g} ph50={p50:g}", "quimica+zona", q | zona))
@@ -123,9 +194,7 @@ def main():
     filas = []
     for i, (nombre, modo, extra) in enumerate(casos):
         q = correr(extra)
-        fac = {e: float(10 ** np.sqrt(np.mean(np.log10(q[esp == e]) ** 2))) for e in ("mn", "cu", "so4") if np.any(esp == e)}
-        if np.any(esp == "ph"):
-            fac["ph"] = float(np.sqrt(np.mean(q[esp == "ph"] ** 2)))   # diferencia típica de pH
+        fac = factores(q, esp)
         filas.append(dict(nombre=nombre, modo=modo, parametros=extra, factor=fac, cociente=q.tolist()))
         print(f"{i + 1:3d}/{len(casos)} {nombre:34} " + "  ".join(f"{e} {v:.2f}" for e, v in fac.items()), flush=True)
 
