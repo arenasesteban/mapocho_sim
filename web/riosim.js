@@ -206,6 +206,13 @@
     // sumidero del fondo (#84): −k_f·c_fondo, que mantiene el fondo que decae a lo largo del tramo
     const kfondo = {};
     for (const t of R.orden) { const kf = t.decaimiento_fondo || {}; kfondo[t.id] = ESPECIES.map(s => (kf[s] || 0) / 3600); }
+    // almacenamiento temporal (#162), igual que en riosim/red.py: zona lenta As = As_A·A por celda, intercambio exacto
+    const alm = {}, zona = {};
+    for (const t of R.orden) {
+      const z = t.almacenamiento || {}, a = (z.alfa || 0) / 3600, w = z.As_A || 0;
+      alm[t.id] = a > 0 && w > 0 ? { w, e: Math.exp(-a * (1 + 1 / w) * dt) } : null;
+      if (alm[t.id]) zona[t.id] = Float64Array.from(fondo[t.id]);
+    }
     const segmento = th => { if (R.sd) for (let i = 0; i < R.sd.s.length; i++) if (R.sd.s[i].t0 <= th && th < R.sd.s[i].t1) return i; return -1; };
     const buf = {};
     for (const t of R.orden) {
@@ -231,10 +238,16 @@
             fl[j] = h.U * cara - h.K * dj / h.dx;
           }
           fl[0] = F[s] / h.A;                        // entrada exacta (unión conservativa)
-          const f0 = fondo[t.id], ds = decae[t.id][s], kf = kfondo[t.id][s];
+          const f0 = fondo[t.id], ds = decae[t.id][s], kf = kfondo[t.id][s], az = alm[t.id], zz = zona[t.id];
           for (let i = 0; i < nx; i++) {
             const v = cc[o + i] - dt / h.dx * (fl[i + 1] - fl[i]);
-            b.nuevo[o + i] = (ds === 1 ? v : f0[o + i] + (v - f0[o + i]) * ds) - (kf > 0 ? dt * kf * f0[o + i] : 0);
+            let w = (ds === 1 ? v : f0[o + i] + (v - f0[o + i]) * ds) - (kf > 0 ? dt * kf * f0[o + i] : 0);
+            if (az) {
+              const zv = zz[o + i], ce = (w + az.w * zv) / (1 + az.w);
+              w = ce + (w - ce) * az.e;
+              zz[o + i] = ce + (zv - ce) * az.e;
+            }
+            b.nuevo[o + i] = w;
           }
         }
       }

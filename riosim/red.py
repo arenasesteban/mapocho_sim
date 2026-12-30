@@ -29,6 +29,12 @@ Decaimiento: primer orden sobre el exceso respecto del fondo inicial de cada cel
 (c − c_fondo)·e^(−k·dt): representa la remoción del metal aportado por la descarga
 (precipitación, sorción) sin agotar el fondo natural, que ya está en equilibrio.
 
+Almacenamiento temporal (#162, Bencala & Walters 1983): un tramo puede traer `almacenamiento`
+{alfa (1/h), As_A}: cada celda tiene una zona de agua lenta de área As = As_A·A que intercambia con el cauce,
+dc/dt = … + α(c_s − c),  dc_s/dt = α(A/As)(c − c_s). Se aplica por separación de operadores después del
+transporte y del decaimiento, con la solución exacta del intercambio (la masa A·c + As·c_s se conserva).
+La zona parte con el fondo inicial y no decae. Las mediciones son del cauce; la masa de la zona entra en el balance.
+
 Lote: con `lote = B` los caudales de los aportes, el `factor` de la descarga,
 el decaimiento y `fK` (multiplicador de la dispersión) pueden ser vectores de
 largo B; se simulan B variantes a la vez (para Montecarlo). El estado tiene
@@ -104,6 +110,7 @@ class Red:
              un tramo puede traer también `decaimiento_fondo` {especie: k (1/h)}: el fondo mismo se pierde a lo
              largo del tramo (#84). El régimen permanente inicial decae en el tramo y un sumidero −k·c_fondo lo
              mantiene: sin descarga, la red no se mueve de ese fondo.
+    almacenamiento (por tramo): {alfa: 1/h, As_A: área de la zona lenta / área del cauce}; escalares o vectores del lote
     sinuosidad, dx, geom (aW, bW, ah, bh, fK), horas, salida_min, cfl, lote
     observar: [[tramo, celda], ...]  -> guarda solo esas celdas (Montecarlo)
     """
@@ -143,6 +150,9 @@ class Red:
                         for t in tramos}
         self.kf_tramo = {t["id"]: np.stack([self._v(t.get("decaimiento_fondo", {}).get(s, 0.0)) for s in ESPECIES], axis=1) / 3600.0
                          for t in tramos}
+        # almacenamiento temporal por tramo: α (1/s) y As/A, vectores del lote (cero: sin zona)
+        self.alm_alfa = {t["id"]: self._v(t.get("almacenamiento", {}).get("alfa", 0.0)) / 3600.0 for t in tramos}
+        self.alm_r = {t["id"]: self._v(t.get("almacenamiento", {}).get("As_A", 0.0)) for t in tramos}
         # regímenes de caudal: la hidráulica se recalcula en cada cambio de un aporte con Q_t;
         # las concentraciones se conservan al cambiar (cuasi permanente)
         cortes = sorted({float(x[0]) for a in modelo.get("aportes", {}).values() for x in a.get("Q_t", []) if float(x[0]) > 0}
@@ -294,6 +304,13 @@ class Red:
         ns, B = len(ESPECIES), self.B
         decae = np.stack([np.exp(-self.k_tramo[t["id"]] * dt_b[:, None]) for t in self.orden])   # (tramos, B, ns)
         hay_decaimiento = bool(any(np.any(k > 0) for k in self.k_tramo.values()))
+        # intercambio con la zona lenta: la desviación del equilibrio decae con α(1 + A/As) en cada subpaso
+        alm_r = np.stack([self.alm_r[t["id"]] for t in self.orden])                       # (tramos, B)
+        alm_a = np.stack([self.alm_alfa[t["id"]] for t in self.orden])
+        con_zona = (alm_r > 0) & (alm_a > 0)
+        alm_e = np.where(con_zona, np.exp(-alm_a * (1.0 + 1.0 / np.where(con_zona, alm_r, 1.0)) * dt_b[None, :]), 1.0)
+        alm_r = np.where(con_zona, alm_r, 0.0)
+        hay_alm = bool(np.any(con_zona))
 
         # estado inicial: régimen permanente sin descarga (fondo mezclado), uno por régimen de caudal.
         # Se calcula una vez, en Python.
@@ -355,24 +372,29 @@ class Red:
             celdas = np.array([off[pos[o[0]]] + (int(o[1]) if o[1] >= 0 else int(nx[pos[o[0]]]) + int(o[1])) for o in observar], np.int64)
         else:
             celdas = np.arange(off[-1], dtype=np.int64)
-        masa0 = self.masa({t["id"]: c0[:, :, off[i]:off[i + 1]] for i, t in enumerate(orden)})
+        c0d = {t["id"]: c0[:, :, off[i]:off[i + 1]] for i, t in enumerate(orden)}
+        masa0 = self.masa(c0d) + (self.masa(c0d, zona=True) if hay_alm else 0.0)
         # especies a transportar (m["especies"], nombres); las demás salen como NaN para que nadie las use por error
         activas = np.array([ESPECIES.index(e) for e in m["especies"]] if m.get("especies") else range(ns), np.int64)
-        salida, c, entra, sale, descarga, perdido = _nucleo(
+        salida, c, cs, entra, sale, descarga, perdido = _nucleo(
             c0, fondo_flat, nx, dx, off, hid["Q"], hid["U"], hid["K"], hid["A"], up_ptr, up_idx,
             tiene_ap, ap_Q, ap_c, i_desc, nseg, seg_ini, seg_fin, q_serie, comp_serie, q_hid, terminal,
             np.array(self.reg_ini, float), decae, hay_decaimiento or hay_sumidero, sumidero, hay_sumidero, dt_b, n_out, n_sub_b, celdas,
-            activas)
+            activas, alm_e, alm_r, hay_alm)
         if len(activas) < ns:
             fuera = np.setdiff1d(np.arange(ns), activas)
             salida[:, :, fuera] = np.nan
             c[:, fuera] = np.nan
+            cs[:, fuera] = np.nan
             for v in (entra, sale, descarga, perdido, masa0):
                 v[:, fuera] = np.nan
         # la red queda en el régimen del último paso
         self._regimen(max([r for r in range(R) if (n_out * n_sub - 1) * (dt_out / n_sub) / 3600.0 >= self.reg_ini[r]], default=0))
         cd = {t["id"]: c[:, :, off[i]:off[i + 1]] for i, t in enumerate(orden)}
-        balance = dict(entra=entra, sale=sale, descarga=descarga, perdido=perdido, masa0=masa0, masa=self.masa(cd))
+        masa = self.masa(cd)
+        if hay_alm:
+            masa = masa + self.masa({t["id"]: cs[:, :, off[i]:off[i + 1]] for i, t in enumerate(orden)}, zona=True)
+        balance = dict(entra=entra, sale=sale, descarga=descarga, perdido=perdido, masa0=masa0, masa=masa)
         tiempos = np.arange(n_out + 1) * dt_out / 3600.0
         if observar:
             return tiempos, salida.transpose(0, 3, 1, 2).copy(), dict(dt=dt, balance=balance)   # (nt, npuntos, B, ns)
@@ -382,9 +404,11 @@ class Red:
             balance = {k: v[0] for k, v in balance.items()}
         return tiempos, campos, dict(dt=dt, balance=balance)
 
-    def masa(self, c):
-        """Masa en la red por especie (unidad*m3), forma (B, especies)."""
-        return sum(c[t["id"]].sum(axis=2) * (self.h[t["id"]]["A"] * self.h[t["id"]]["dx"])[:, None] for t in self.tramos)
+    def masa(self, c, zona=False):
+        """Masa en la red por especie (unidad*m3), forma (B, especies). Con zona=True, `c` es la de la zona lenta
+        (área As = As_A·A)."""
+        f = (lambda t: self.alm_r[t["id"]]) if zona else (lambda t: 1.0)
+        return sum(c[t["id"]].sum(axis=2) * (f(t) * self.h[t["id"]]["A"] * self.h[t["id"]]["dx"])[:, None] for t in self.tramos)
 
 
 def comp_descarga(ph, mn=0.0, cu=0.0, so4=0.0, acidez_extra=0.0, alk=None):
@@ -399,7 +423,7 @@ def comp_descarga(ph, mn=0.0, cu=0.0, so4=0.0, acidez_extra=0.0, alk=None):
 @njit(cache=True)
 def _nucleo(c, fondo, nx, dx, off, Qh, Uh, Kh, Ah, up_ptr, up_idx, tiene_ap, ap_Q, ap_c, i_desc, nseg,
             seg_ini, seg_fin, q_serie, comp_serie, q_hid, terminal, reg_ini, decae, hay_decaimiento,
-            sumidero, hay_sumidero, dt, n_out, n_sub, celdas, activas):
+            sumidero, hay_sumidero, dt, n_out, n_sub, celdas, activas, alm_e, alm_r, hay_alm):
     """El bucle de tiempo de Red.simular (numba; sin compilar con NUMBA_DISABLE_JIT=1). Estado c
     (B, especies, celdas de todos los tramos seguidas). Devuelve las
     celdas pedidas en cada salida, el estado final y el balance (entra, sale, descarga, perdido).
@@ -419,6 +443,7 @@ def _nucleo(c, fondo, nx, dx, off, Qh, Uh, Kh, Ah, up_ptr, up_idx, tiene_ap, ap_
     perdido = np.zeros((B, ns))
     st = np.empty((2, B, ns, ncel))               # dos búferes por miembro: actual y nuevo, alternados
     st[0] = c
+    cs = c.copy()                                  # zona lenta del almacenamiento: parte con el fondo inicial
     mx = 0
     for i in range(nt):
         mx = max(mx, nx[i])
@@ -500,6 +525,12 @@ def _nucleo(c, fondo, nx, dx, off, Qh, Uh, Kh, Ah, up_ptr, up_idx, tiene_ap, ap_
                                 tras -= dtb * sumidero[reg, b, s, o + j]
                             suma += v - tras
                             v = tras
+                        if hay_alm and alm_r[i, b] > 0:
+                            w, e = alm_r[i, b], alm_e[i, b]
+                            z = cs[b, s, o + j]
+                            ce = (v + w * z) / (1.0 + w)
+                            v = ce + (v - ce) * e
+                            cs[b, s, o + j] = ce + (z - ce) * e
                         st[1 - cu, b, s, o + j] = v
                     if hay_decaimiento:
                         perdido[b, s] += suma * (A * dxi)
@@ -525,4 +556,4 @@ def _nucleo(c, fondo, nx, dx, off, Qh, Uh, Kh, Ah, up_ptr, up_idx, tiene_ap, ap_
                 s = activas[si]
                 for j in range(ncel):
                     st[0, b, s, j] = st[1, b, s, j]
-    return salida, st[0], entra, sale, descarga, perdido
+    return salida, st[0], cs, entra, sale, descarga, perdido

@@ -193,3 +193,24 @@ def test_transportar_solo_algunas_especies_da_lo_mismo_bit_a_bit(maipo):
     for v in ("entra", "sale", "descarga", "perdido", "masa0", "masa"):
         assert np.array_equal(i1["balance"][v][sel], i2["balance"][v][sel]), v
         assert np.isnan(i2["balance"][v][fuera]).all(), v
+
+
+def test_almacenamiento_conserva_masa_y_alarga_el_pulso(maipo):
+    """Con zona lenta (#162): entra − sale − perdido = Δmasa (cauce + zona), y en el último tramo el pulso llega más
+    bajo y su masa se reparte en más tiempo; sin descarga, el río no se mueve del fondo."""
+    m = _modelo_serie(maipo)
+    con = dict(m, tramos=[dict(t, almacenamiento=dict(alfa=0.5, As_A=0.5)) for t in m["tramos"]])
+    t, c0, _ = Red(m).simular()
+    _, c1, info = Red(con).simular()
+    b = info["balance"]
+    assert np.allclose(b["entra"] - b["sale"] - b["perdido"], b["masa"] - b["masa0"], rtol=1e-9, atol=1e-6)
+    i = ESPECIES.index("so4")
+    ult = next(t["id"] for t in m["tramos"] if t["de"] == m["descarga"]["nodo"])   # el tramo que recibe la descarga
+    s0, s1 = c0[ult][:, i, -1] - c0[ult][0, i, -1], c1[ult][:, i, -1] - c1[ult][0, i, -1]
+    assert s1.max() < s0.max()
+    ancho = lambda s: np.ptp(t[s >= 0.1 * s.max()])   # noqa: E731
+    assert ancho(s1) > ancho(s0)
+    sin = dict(con, descarga=None)
+    _, cs, _ = Red(sin).simular()
+    for k, v in cs.items():
+        assert np.allclose(v, v[:1], rtol=1e-12, atol=1e-12), k
