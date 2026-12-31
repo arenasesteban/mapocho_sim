@@ -237,6 +237,11 @@ conjunto; se publica en los mismos términos. Trae sus propias dependencias con 
 (`panel/analisis/data/`) y el trazado de canales de la Asociación de Canalistas de Mallarauco
 conservan las condiciones de su fuente.
 
+Cada imagen de las fichas conserva los términos de su autor o de su fuente. Consulta
+[el registro de créditos por imagen](panel/biodiversidad/CREDITOS.csv) y
+[las condiciones y el alcance de la revisión](panel/biodiversidad/IMAGENES.md).
+Los detalles sobre el corte documental y las mediciones están en [Fuentes del 30 de diciembre](panel/analisis/FUENTES30.md).
+
 Los datos de `data/` conservan las condiciones de su fuente y se citan como tales:
 
 - `data/dga_mapocho_alto.csv`: Dirección General de Aguas (MOP), datos públicos.

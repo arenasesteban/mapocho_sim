@@ -17,11 +17,32 @@ const menus=all('.mc-group',nav).map(box=>({box,button:box.querySelector('.mc-tr
 function closeMenus(keep){
  for(const {button,popup} of menus)if(popup!==keep){button.setAttribute('aria-expanded','false');popup.hidden=true}
 }
+// Las flechas horizontales cambian de grupo sin abrir una página.
+nav.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey)return;
+ const horizontal=['ArrowLeft','ArrowRight'].includes(e.key);
+ const edge=['Home','End'].includes(e.key);
+ if(!horizontal&&!edge)return;
+ const items=all(':scope>button,:scope>.mc-group>.mc-trigger',nav);
+ const group=e.target.closest('.mc-group');
+ const i=items.indexOf(group?.querySelector('.mc-trigger')||e.target);
+ if(i<0)return;
+ e.preventDefault();
+ closeMenus();
+ const index=edge?(e.key==='Home'?0:items.length-1):(i+(e.key==='ArrowLeft'?-1:1)+items.length)%items.length;
+ items[index].focus();
+});
 for(const {box,button,popup} of menus){
  const open=()=>{closeMenus(popup);if(!$('#exports').hidden)$('#csv').click();button.setAttribute('aria-expanded','true');popup.hidden=false};
  button.onclick=()=>{if(popup.hidden)open();else closeMenus()};
  box.onkeydown=e=>{
-  if(e.key==='Escape'){button.focus();closeMenus();return}
+  if(e.key==='Escape'){
+    if(!popup.hidden){
+    e.preventDefault();e.stopPropagation();closeMenus();button.focus({preventScroll:true});
+   }
+   return;
+  }
+  if((e.key==='Home'||e.key==='End')&&popup.hidden)return;
   if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
   e.preventDefault();open();
   const a=all('button',popup),i=a.indexOf(e.target);
@@ -81,7 +102,21 @@ scope.prepend(icon('pin'));ux.append(scope);
 function showLayers(yes){layer.setAttribute('aria-expanded',String(yes));wrap.classList.toggle('mc-open',yes)}
 showLayers(false);
 layer.onclick=()=>showLayers(layer.getAttribute('aria-expanded')!=='true');
-function syncLayers(){count.textContent=gw.querySelectorAll('[data-gw]:checked').length;wrap.hidden=gw.hidden}
+wrap.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||document.querySelector('dialog[open]'))return;
+ if(e.key==='Escape'&&layer.getAttribute('aria-expanded')==='true'){
+  e.preventDefault();e.stopPropagation();showLayers(false);layer.focus({preventScroll:true});
+ }else if(e.target===layer&&['ArrowDown','ArrowUp'].includes(e.key)){
+  e.preventDefault();showLayers(true);
+  const choices=all('input[data-gw]:enabled',gw);
+  choices[e.key==='ArrowDown'?0:choices.length-1]?.focus();
+ }
+});
+function syncLayers(){
+ count.textContent=gw.querySelectorAll('[data-gw]:checked').length;
+ wrap.hidden=gw.hidden;
+ if(gw.hidden)showLayers(false);
+}
 new MutationObserver(syncLayers).observe(gw,{attributes:true,attributeFilter:['hidden'],childList:true,subtree:true});
 document.addEventListener('change',syncLayers);syncLayers();
 
@@ -95,8 +130,15 @@ document.addEventListener('click',e=>{
  if(!e.target.closest('.mc-group'))closeMenus();
  if(!e.target.closest('#mc-wrap'))showLayers(false);
 });
-document.addEventListener('focusin',e=>{if(!e.target.closest('.mc-group'))closeMenus();if(!e.target.closest('#mc-wrap'))showLayers(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus();if(!gw.hidden&&layer.getAttribute('aria-expanded')==='true'){showLayers(false);layer.focus()}}});
+document.addEventListener('focusin',e=>{
+ closeMenus(e.target.closest('.mc-group')?.querySelector('.mc-menu'));
+ if(!e.target.closest('#mc-wrap'))showLayers(false);
+});
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open]'))return;
+ const menu=menus.find(m=>!m.popup.hidden);
+ if(menu){e.preventDefault();closeMenus();menu.button.focus({preventScroll:true})}
+});
 
 // Ficha del punto: estación anterior y siguiente sin desplegar la tabla.
 const stepper=mk('div','mc-stepper',$('.reading .pt-top'));
@@ -134,7 +176,7 @@ function fold(target,title){
  const n=$(target);if(!n)return;
  const d=mk('details','fila-mas mc-fold');n.before(d);
  mk('summary','',d,title);mk('div','detalle-interior',d).append(n);
- if(location.hash&&n.contains(document.getElementById(decodeURIComponent(location.hash.slice(1)))))d.open=true;
+ if(location.hash&&n.contains(document.getElementById(location.hash.slice(1).split('?')[0])))d.open=true;
 }
 fold('#gw-waternews','Aguas subterráneas');
 fold('#datos-terceros','Mediciones de otras instituciones');

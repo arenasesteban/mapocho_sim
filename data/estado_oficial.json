@@ -172,5 +172,168 @@
    "caudal_L_s": 200
   },
   "nota": "Dato del 26 de diciembre en el Reporte Mapocho, sin hora. Repite el valor que la página publicó el 25-12 a las 19:00, así que se cuenta como una sola lectura. El modelo no usó esta información para ajustar sus parámetros."
+ },
+ "reporte_anterior": {
+  "fecha": "2026-12-29",
+  "hora": "07:00",
+  "zona_horaria": "America/Santiago",
+  "lugar": "Captación San Enrique",
+  "quien": "Aguas Andinas",
+  "medio": "Agua de río antes del tratamiento",
+  "mn_mg_L": 0.582,
+  "fraccion": null,
+  "linea_captacion_mg_L": 0.6,
+  "requiere_valores_sostenidos": true,
+  "bocatomas_riego": {
+   "abiertas": 19,
+   "total": 19
+  },
+  "campanas_dga": 14,
+  "agua_potable": {
+   "comunas_con_suministro_normal": 3,
+   "comunas_total": 3,
+   "analisis_sin_incumplimientos": 2402,
+   "maipo_pct": 60,
+   "pozos_pct": 40
+  },
+  "estero": {
+   "nuevas_descargas_informadas": false,
+   "aportes_por_filtraciones": true,
+   "fuente": "Sernageomin"
+  },
+  "faena": {
+   "fecha": "2026-12-28",
+   "hora": "20:00",
+   "piscinas_pls_pct": {
+    "2": 60,
+    "3": 55
+   },
+   "bombas_romana": {
+    "disponibles": 4,
+    "operando": 2
+   },
+   "perez_caldera_sin_ingresos": true,
+   "paralizacion_hasta": "2027-01-15",
+   "fuente": "Sernageomin"
+  },
+  "plan_mma": {
+   "fecha_anuncio": "2026-12-29",
+   "estaciones_activas": 9,
+   "estaciones_previstas_adicionales": 2,
+   "frecuencia": "Semanal o quincenal",
+   "primera_evaluacion_prevista_fin_de_mes": "2027-03",
+   "repositorio_anunciado": true
+  },
+  "nota": "Lectura puntual en agua cruda. Los análisis de agua potable cubren el suministro en las comunas y se informan por separado. El plan del MMA anuncia una evaluación futura. Este parte posterior a la simulación se publica únicamente como antecedente.",
+  "fuentes": [
+   {
+    "fuente": "Gobierno de Chile · Reporte Mapocho",
+    "url": "https://www.gob.cl/reportemapocho/",
+    "aporta": "Manganeso en San Enrique, filtraciones, riego, suministro y estado de la faena.",
+    "periodo": "29/12/2026",
+    "registros": null,
+    "consultado": "2026-12-29",
+    "tipo": "Informe oficial",
+    "sha256": "6feaac3a2c0d2aaf998c5674e15f0adc75921e6d49340c773ea7bba1d1681bfa"
+   },
+   {
+    "fuente": "Ministerio del Medio Ambiente",
+    "url": "https://mma.gob.cl/ministra-toledo-anuncia-plan-de-monitoreo-y-recuperacion-ambiental-para-la-cuenca-mapocho-maipo-tras-derrames-de-los-bronces/",
+    "aporta": "Plan de monitoreo y recuperación ambiental de la cuenca Mapocho-Maipo.",
+    "periodo": "29/12/2026",
+    "registros": null,
+    "consultado": "2026-12-29",
+    "tipo": "Informe oficial",
+    "sha256": "7765bc33bfa418373be0ed9d46970edb2e9108edb567ff33fa56170a00b8f24d"
+   }
+  ]
+ },
+ "reporte": {
+  "fecha": "2026-12-30",
+  "hora": "07:00",
+  "zona_horaria": "America/Santiago",
+  "lugar": "Captación San Enrique",
+  "quien": "Aguas Andinas",
+  "medio": "Agua de río antes del tratamiento",
+  "mn_mg_L": 0.485,
+  "fraccion": null,
+  "linea_captacion_mg_L": 0.6,
+  "requiere_valores_sostenidos": true,
+  "bocatomas_riego": {
+   "abiertas": 19,
+   "total": 19
+  },
+  "campanas_dga": 14,
+  "agua_potable": {
+   "comunas_con_suministro_normal": 3,
+   "comunas_total": 3,
+   "analisis_sin_incumplimientos": 2402,
+   "maipo_pct": 60,
+   "pozos_pct": 40
+  },
+  "estero": {
+   "nuevas_descargas_informadas": false,
+   "aportes_por_filtraciones": false,
+   "fuente": "Sernageomin",
+   "filtraciones_ayer_L_s": 1,
+   "contacto_con_apozamientos": true,
+   "medidas_sma": [
+    "aguas superficiales y subterráneas",
+    "suelo",
+    "sedimentos",
+    "filtraciones"
+   ]
+  },
+  "faena": {
+   "fecha": "2026-12-28",
+   "hora": "20:00",
+   "bombas_romana": {
+    "disponibles": 4,
+    "operando": 2
+   },
+   "perez_caldera_sin_ingresos": true,
+   "paralizacion_hasta": "2027-01-15",
+   "fuente": "Sernageomin",
+   "capacidad_libre_pls_2_3_pct": 48,
+   "retiro_perez_caldera_L_s": 70,
+   "deshielo_m3_h": 4660,
+   "clausura_temporal_produccion": true,
+   "excepciones": [
+    "gestión de agua",
+    "mitigación de la emergencia",
+    "estabilidad del tranque"
+   ]
+  },
+  "plan_mma": {
+   "fecha_anuncio": "2026-12-29",
+   "estaciones_activas": 9,
+   "estaciones_previstas_adicionales": 2,
+   "frecuencia": "Semanal o quincenal",
+   "primera_evaluacion_prevista_fin_de_mes": "2027-03",
+   "repositorio_anunciado": true
+  },
+  "nota": "Lectura puntual en agua cruda. Los análisis de agua potable cubren el suministro en las comunas y se informan por separado. El plan del MMA anuncia una evaluación futura. Este parte posterior a la simulación se publica únicamente como antecedente.",
+  "fuentes": [
+   {
+    "fuente": "Gobierno de Chile · Reporte Mapocho",
+    "url": "https://www.gob.cl/reportemapocho/",
+    "aporta": "Manganeso en San Enrique, filtraciones, riego, suministro y estado de la faena.",
+    "periodo": "30/12/2026",
+    "registros": null,
+    "consultado": "2026-12-30",
+    "tipo": "Informe oficial",
+    "sha256": "525109584287ad627eac947f6a1b28b91acb261bda97bacd51ac8a4953456cfe"
+   },
+   {
+    "fuente": "Ministerio del Medio Ambiente",
+    "url": "https://mma.gob.cl/ministra-toledo-anuncia-plan-de-monitoreo-y-recuperacion-ambiental-para-la-cuenca-mapocho-maipo-tras-derrames-de-los-bronces/",
+    "aporta": "Plan de monitoreo y recuperación ambiental de la cuenca Mapocho-Maipo.",
+    "periodo": "29/12/2026",
+    "registros": null,
+    "consultado": "2026-12-29",
+    "tipo": "Informe oficial",
+    "sha256": "7765bc33bfa418373be0ed9d46970edb2e9108edb567ff33fa56170a00b8f24d"
+   }
+  ]
  }
 }

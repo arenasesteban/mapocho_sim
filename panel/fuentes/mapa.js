@@ -143,7 +143,7 @@ let frameMap, legendBox;
 const centers={'Santiago':[2578.88,1034.88],'Colina':[2544.25,625],'Curacaví':[1882.38,973],'Casablanca':[1473.5,830.62],'Melipilla':[1758.25,1468],'Talagante':[2172.25,1431.12],'San Antonio':[1177.62,1285],'San José de Maipo':[3013.38,1389.12],'Buin':[2446.5,1549.38],'Lampa':[2255.75,771.12],'Peñaflor':[2247.62,1328.75],'Algarrobo':[1097.88,915.38],'María Pinto':[1896,1171.62],'Isla de Maipo':[2210.62,1587.5],'Valparaíso':[1168.25,352.62],'Paine':[2450.88,1686.25]};
 const fixed=points.map(p=>p.km);
 window.mnEnRio=(r,k,s)=>mnAt(r,k,s,'mn');
-window.aguaRio=(p,h,k)=>mnAt({h},k,'mejor',p);
+window.aguaRio=(p,h,k,s='mejor')=>mnAt({h},k,s,p);
 // Río sin la descarga, con los caudales de cada día. Contra esta serie se mide lo que aportó el derrame.
 const sinDerrame={};
 window.aguaFondo=(p,h,k)=>{
@@ -270,9 +270,15 @@ function verResumenCanal(r){
  realceCanal.selectAll('*').remove();
  for(const [color,w] of [['white',7],[tonoToma(r),4.8]])node(realceCanal,'path',{d:trazo,stroke:color,'stroke-dasharray':color==='white'?null:'6 4',class:color==='white'?'fondo':'canal-referencia',fill:'none','stroke-width':w,'vector-effect':'non-scaling-stroke','pointer-events':'none','stroke-linejoin':'round'}).datum(r);
 }
-$('#rc-cerrar').onclick=ocultarCanal;
+function cerrarFichaCanal(ev){
+ if(!canalAbierto)return;
+ ev.preventDefault();ev.stopPropagation();
+ ocultarCanal();$('#cuenca').focus({preventScroll:true});
+}
+$('#rc-cerrar').onclick=cerrarFichaCanal;
+sobreCanal.addEventListener('keydown',ev=>{if(ev.key==='Escape')cerrarFichaCanal(ev)});
 $('#cuenca').addEventListener('keydown',ev=>{
- if(ev.key==='Escape'){ocultarCanal();return}
+ if(ev.key==='Escape'){cerrarFichaCanal(ev);return}
  if(ev.altKey||ev.ctrlKey||ev.metaKey||vista==='red')return;
  const b=ev.key==='ArrowLeft'?anteriorP:ev.key==='ArrowRight'?siguienteP:null;
  if(!b)return;
@@ -296,6 +302,9 @@ function promedio(row,z){
 }
 const calcAgregados=()=>Object.fromEntries(Object.entries(vistas).map(([k,z])=>[k,data.map(r=>promedio(r,z))]));
 let agregados=calcAgregados();
+// El reporte usa exactamente los promedios iniciales de manganeso del mapa.
+// Cambiar el parámetro de la vista reemplaza agregados, sin alterar este perfil.
+window.perfilMnCuenca=agregados;
 D.perfil_fluvial=Object.values(agregados).flat();
 const listaCanal=$('#canal-vista'),filtroCanal=$('#filtrar-canal'),distancia=$('#perfil-pos'),marVista=$('#mar-vista'),kmLas=$('#km-las');
 const acentos=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -614,7 +623,27 @@ function pintarCanalesResumen(){
 }
 window.aguaEnMapa={valorCanal,kmCanal,cauceEnMapa,rotuloRio,tono:tone,tonoMn:v=>window.ESCALA.color('mn',v,.2),proyeccion,valorToma};
 // para el diagrama km–tiempo (hovmoller.js; window.hovmoller es el elemento #hovmoller)
-window.mapaRio={par:()=>PAR,paso:()=>step,datos:()=>data,puntos:points,tono:v=>tone(v),valor:(h,km)=>mnAt({h},km),ir:i=>go(i),estado:()=>({vista,punto:current,paso:step}),restaura:e=>{cambiarVista(e.vista,e.punto,false);go(e.paso)},unidad:()=>par().unidad,mediciones:()=>D.mediciones};
+window.mapaRio={
+ elegirKm:k=>{cambiarVista('todo');seleccionarKm(k)},
+ compartir:()=>({zona:vista,punto:vista==='red'?canal.codigo:current,
+   km:libre?+libre.km.toFixed(5):vista==='mar'?R.sol.mar:vista==='red'&&las(canal)?R.sol.km:null,
+   fecha:data[step].t,agua:PAR}),
+ abrir:({zona,punto,km,fecha})=>{
+   const c=canalPorId.get(punto);
+   if(zona==='red'&&c){canal=c;cambiarVista('red')}
+   else if(zona==='mar')cambiarVista('mar','MAR');
+   else if(Object.hasOwn(vistas,zona)){
+     const elegido=paradas.find(p=>p.id===punto&&contiene(p,vistas[zona]));
+     cambiarVista(zona,elegido?.id);
+     if(punto==='libre'&&Number.isFinite(km))seleccionarKm(km)
+   }
+   if((vista==='mar'||(vista==='red'&&las(canal)))&&Number.isFinite(km)){
+     const campo=vista==='mar'?'mar':'km',el=$('[data-ruta='+campo+']');
+     if(Array.from(el?.options||[]).some(o=>o.value===String(km)))controlRuta(campo,km)
+   }
+   const i=data.findIndex(r=>r.t===fecha);if(i>=0)go(i)
+ },
+ par:()=>PAR,paso:()=>step,datos:()=>data,puntos:points,tono:v=>tone(v),valor:(h,km)=>mnAt({h},km),ir:i=>go(i),estado:()=>({vista,punto:current,paso:step}),restaura:e=>{cambiarVista(e.vista,e.punto,false);go(e.paso)},unidad:()=>par().unidad,mediciones:()=>D.mediciones};
 
 // Cambiar de parámetro rehace lo que depende de los valores: la serie, los máximos de cada punto
 // (en pH, el mínimo medido), los trazos del mapa y la leyenda. La geometría,
@@ -673,11 +702,17 @@ function paint(){
  c.style.setProperty('--borde-y',Math.max(0,Y)+'px');
  const tr='translate('+X+' '+Y+') scale('+S+')';
  img.style.transform='translate('+X+'px,'+Y+'px) scale('+S+')';
+ window.AtlasCuenca?.encuadre('cuenca',img.style.transform);
  realceCanal.attr('transform',tr);tactil.attr('transform',tr);resaltado.attr('transform',tr).selectAll('*').remove();grupoRed.attr('transform',tr);cauce.attr('transform',tr);flow.attr('transform',tr);casing.attr('transform',tr);
  marks.selectAll('*').remove();labels.selectAll('*').remove();scale.selectAll('*').remove();
  const small=W<625, tiny=W<435;
- const avoid=[(innerWidth<=495?[W-84,H-95,W,H]:[(window.innerWidth<=690?W-86:W-60),4,W,(window.innerWidth<=690?86:196)]),[0,H-44,150,H],[W-Math.min(W,270),H-21,W,H]];
+ const avoid=[(innerWidth<=690?[W-89,H-106,W,H]:[(window.innerWidth<=690?W-86:W-60),4,W,(window.innerWidth<=690?86:196)]),[0,H-44,150,H],[W-Math.min(W,270),H-21,W,H]];
  if(legendBox)avoid.push(legendBox);
+ if(vista!=='mar'){
+   // Reservar también el espacio del salto al día o a la noche.
+   if(innerWidth<=690)avoid.push([0,0,228,46],[W-52,0,W,50]);
+   else avoid.push([W-272,H-80,W,H]);
+ }
  // Los puntos con mediciones se dibujan antes que los rótulos, para que ningún nombre quede debajo.
  window.obs24({project:r=>project(base(r)),w:W,h:H,sea:vista==='mar'},data[step].t);
  avoid.push(...window.GW.cajas(svg.node(),'#obs-puntos>*',W));
@@ -808,7 +843,7 @@ function paint(){
   node(g,'path',{d:'M0-10L9 6H-9Z',stroke:'#fff','stroke-width':2.4,fill:'#ac1736','stroke-linejoin':'round'});
  }
  avoid.push([x0-10,y0-9,x0+10,y0+8]);
- label(x0,y0,'Los Bronces',[[ -15,-16,'right'],[0,-24],[-16,0,'right'],[0,-27],[-14,13,'right'],[-17,18,'right'],[-16,25,'right']],current==='DESC'?'chosen':'origin',tiny?11:13,700,()=>change('DESC'));
+ label(x0,y0,'Los Bronces',[[ -15,-16,'right'],[0,-24],[-16,0,'right'],[0,-27],[-14,13,'right'],[-17,18,'right'],[-16,25,'right'],[-32,-18,'right'],[-45,-14,'right']],current==='DESC'?'chosen':'origin',tiny?11:13,700,()=>change('DESC'));
  }
  const [x,y]=active;
  if(fluvial()&&current!=='DESC')label(x,y,(select.selectedOptions[0]?.dataset.original||select.selectedOptions[0]?.textContent)||site().name,[[18,24,'left'],[tiny?14:0,34,'right'],[-16,-29,'right'],[-14,-35,'right'],[2,33],[1,-34],[-19,25,'right'],[17,-27,'left'],[-19,1,'right'],[-5,47,'right'],[-10,66,'right']],'chosen',tiny?11:13,700,()=>select.focus());
@@ -864,6 +899,7 @@ function paint(){
  node(compass,'text',{x:22+len/2,y:1,class:'map-label compass','text-anchor':'middle'}).text(nf(km,km<1?1:0)+' km');
  drawWater();
  window.GW.map(svg,r=>project(base(r)),W,H,vista==='mar',PAR,avoid);
+ window.Cercania?.marcar(svg,p=>project(base(p)),vista,vista==='red'?canal.codigo:null);
  if(!origenVista)origenVista=[X,Y];
  const enInicio=Math.abs(zoom-inicioVista)<.001&&Math.hypot(X-origenVista[0],Y-origenVista[1])<2;
  $('#toda-cuenca').hidden=vista==='todo'&&enInicio;
@@ -884,7 +920,7 @@ function baseLayout(force=false){
   xy=canal.trazos.flat().map(q=>proj(q));
   const p=principal(canal);if(p.lon!=null)xy.push(base(p));if(canal!==p)xy.push(...p.trazos.flat().map(q=>proj(q)));
   }else {const [u,v]=near(217).xy;xy=[[u-175,v-62],[u+46,v+62]]}
- if(vista==='todo'||vista==='maipo'){const [u,v]=near(217).xy;xy=[...xy,[u-850,v]]}
+ if(vista==='todo'||vista==='maipo'){const [u,v]=near(217).xy;xy=[...xy,[u-(vista==='todo'?(W<450?680:545):850),v]]}
  const [x0,x1]=d3.extent(xy,q=>q[0]),[y0,y1]=d3.extent(xy,q=>q[1]);
  const todo=vista==='todo'&&mostrarRed;
  const left=phone?32:55,right=phone?(W<450?18:39):67,top=todo?(phone?15:21):phone?32:42,bot=todo?(phone?22:22):phone?38:42;
@@ -906,7 +942,10 @@ function zoomTo(k,x=W/2,y=H/2){
 $('#zoomin').onclick=()=>zoomTo(zoom*1.45);
 $('#zoomout').onclick=()=>{if(vista==='todo'&&mostrarRed&&zoom/1.45<=inicioVista)baseLayout(true);else zoomTo(zoom/1.45)};
 $('#zoombase').onclick=()=>{ocultarCanal();baseLayout(true)};
-$('#toda-cuenca').onclick=()=>{if(vista==='todo'){ocultarCanal();menu();baseLayout(true)}else cambiarVista('todo')};
+$('#toda-cuenca').onclick=()=>{
+ if(!window.GW.flags.r)$('#gw-main [data-gw=r]').click();
+ if(vista==='todo'){ocultarCanal();menu();baseLayout(true)}else cambiarVista('todo');
+};
 const fluid=d3.zoom().filter(e=>e.type==='wheel'?(e.ctrlKey||e.metaKey):!e.button&&!e.target.closest('.mark,.hit-label')).touchable(()=>true)
  .on('start',()=>{hideTip();c.classList.add('panning')})
  .on('zoom',e=>{
@@ -934,7 +973,9 @@ function expand(yes){
  baseLayout(true);
 }
 $('#expand').onclick=()=>expand(!$('#explore').classList.contains('expanded'));
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#explain').open&&$('#explore').classList.contains('expanded'))expand(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!document.querySelector('dialog[open]')&&$('#explore').classList.contains('expanded')){
+  e.preventDefault();expand(false);$('#expand').focus({preventScroll:true})
+ }});
 document.addEventListener('leave-map',()=>{pause();if($('#explore').classList.contains('expanded'))expand(false)});
 function tip(p,x,y){
  const t=$('#tipMap');t.hidden=false;t.innerHTML='<b>'+p.name+'</b><br>km '+nf(p.km-(elegido()?.de||0),2)+' · '+fmtMn(mnAt(data[step],p.km))+'<br>'+(p.obs?'Punto de muestreo':PAR==='ph'?'Sin medición de pH':'Solo simulación');
@@ -1053,10 +1094,13 @@ listaCanal.onchange=()=>{canal=canalPorId.get(listaCanal.value);cambiarVista('re
 filtroCanal.oninput=()=>cargarCanales(true);
 $('#detalle-red').onclick=()=>window.elegirCanal(canal.codigo);
 window.verCanalMapa=codigo=>{
- canal=canalPorId.get(codigo);
- if(!canal)return;
+ const elegido=canalPorId.get(codigo);
+ if(!elegido)return;
+ canal=elegido;
+ if(!window.GW.flags.c)$('#gw-main [data-gw=c]').click();
  if($('#mapa-rio').hidden)document.querySelector('[data-tab="mapa-rio"]').click();
  cambiarVista('red');
+ if($('#ux-more').getAttribute('aria-expanded')==='false')$('#ux-more').click();
  $('#explore').scrollIntoView({block:'start'});
 };
 window.mostrarZona=id=>{
@@ -1064,7 +1108,7 @@ window.mostrarZona=id=>{
  if($('#mapa-rio').hidden)document.querySelector('[data-tab="mapa-rio"]').click();
  cambiarVista(id==='MAR'?'maipo':'mar','MAR');$('#explore').scrollIntoView({block:'start'});
 };
-document.querySelectorAll('[data-vista]').forEach(b=>b.onclick=()=>cambiarVista(b.dataset.vista));
+document.querySelectorAll('.tramo-menu button[data-vista]').forEach(b=>b.onclick=()=>cambiarVista(b.dataset.vista));
 $('#volver-final').onclick=()=>go(last);
 // Con pH, el mapa solo se colorea cerca de una medición: este botón lleva a la última hora que tiene una.
 $('#ir-ph').onclick=()=>{const h=Math.max(...Object.values(lecturasPH).flat().map(r=>r.h).filter(h=>h<=last));if(Number.isFinite(h))go(Math.ceil(h))};
@@ -1454,6 +1498,7 @@ function avisoDeSerie(){
  etiqueta.textContent=forecast?({en:'Projection · samples through Dec '+dia,pt:'Projeção · amostras até '+dia+' dez'}[$('#idioma').value]||'Proyección · muestras hasta el '+dia+' dic'):PAR==='ph' &&!mar?'Mediciones de la SMA y la DGA, sin simulación.':mar?'Simulación de deriva con OpenDrift.':enRed?'Escenario con la toma abierta.':'Modelo basado en muestras del río.';
 }
 function update(){
+ window.AtlasCuenca?.reloj('cuenca',Number(data[step].t.slice(11,13)));
  avisoDeSerie();
  window.GW.sync(false,data[step].h);window.pasoMapa=step;window.diagramaKmT?.hora(step);window.compararRio?.(site().km,data[step].h,PAR,vista);window.Litoral.hora(step);window.actualizarPlanos?.();window.obs24(null,data[step].t);
  marcarDescarga();
