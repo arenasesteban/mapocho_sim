@@ -967,10 +967,20 @@ class Evento:
                         if desde_h <= t <= self.cfg["horas"]:
                             out.append(("DGA-LA", t, e[parametro], False))
                 continue
+            # Desde el cese, el Mn se compara con el disuelto de la misma muestra (#183): lo que entra después es
+            # filtración, disuelta, y con el caudal alto del deshielo el total suma Mn particulado del sedimento,
+            # que el modelo no transporta. Antes del cese el particulado venía de la descarga, y se usa el total.
+            dis = {}
+            corte = self.cfg.get("mn_disuelto", {}).get("desde")
+            if parametro == "mn" and corte:
+                t_dis = horas(self.t0, *corte.split("T"))
+                dis = {(m["fecha"], m["hora"]): m for m in self.serie(pc["punto_sma"], "mn_dis")}
             for m in self.serie(pc["punto_sma"], parametro):
                 t = horas(self.t0, m["fecha"], m["hora"])
                 if desde_h <= t <= self.cfg["horas"] and m["hora"]:
-                    out.append((pc["punto_sma"], t, m["valor"], m["censurado"]))
+                    d = dis.get((m["fecha"], m["hora"])) if dis and t >= t_dis else None
+                    out.append((pc["punto_sma"], t, d["valor"], d["censurado"]) if d else
+                               (pc["punto_sma"], t, m["valor"], m["censurado"]))
         return out
 
 
