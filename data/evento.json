@@ -499,9 +499,11 @@
   "Q_col": 4.0,
   "Q_zan": 8.0,
   "Q_mai": 234.6,
-  "Q_pua": 14.3
+  "Q_pua": 14.3,
+  "k_co2_abajo": 10.0
  },
  "fijos_notas": {
+  "k_co2_abajo": "Escape del CO₂ en exceso bajo Los Almendros (1/h, #162). Con 10/h el CO₂ queda en equilibrio con el aire; desde ~10/h el pH ya no cambia. Elegido con días fuera sobre E9 (P2b de #170): pH aguas abajo 1,06 → 0,91 sin tocar Mn, Cu ni SO₄. La remoción de Cu según el pH y la zona de metales empeoraron el Cu en días no vistos y no se usan.",
   "Q_mai": "DGA en línea, medianas del 1 al 22-12-2026: Maipo en Cabimbao (280.6) menos Mapocho en Puente Rinconada de Maipú (31.7) menos Estero Puangue en Ruta 78 (14.3) m³/s (data/dga_linea). Antes, 30 m³/s ilustrativos.",
   "Q_pua": "DGA en línea, Estero Puangue en Ruta 78 (05746001-6): mediana 14.3 m³/s del 1 al 22-12-2026. Antes, 2 m³/s ilustrativos."
  },
