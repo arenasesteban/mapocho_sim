@@ -1,8 +1,8 @@
 {
  "fuente": "Laboratorio Ambiental DGA · seguimiento de Los Bronces y de la cuenca del Maipo",
  "sitio": "https://sniaqa.mop.gob.cl/informes-laboratorio-ambiental/",
- "consultado": "2026-12-30",
- "recopilacion": "Los 41 informes del catálogo DGA (2026-12-29), con sus PDF.",
+ "consultado": "2026-12-31",
+ "recopilacion": "Los 43 informes del catálogo DGA (2026-12-31), con sus PDF.",
  "nota": "Los valores se conservan como texto, tal como figuran en el informe, con coma decimal y el indicador «<» del límite de detección. Las muestras de canales no tienen caudal: no indican cuánto metal entró a cada canal. Las muestras «base» son del monitoreo de rutina anterior al evento y dan el nivel de fondo. Estas muestras no se usan en la calibración.",
  "informes": {
   "019/26": {
@@ -370,6 +370,24 @@
    "muestras": 4,
    "validacion": "https://firmador.mop.gob.cl/validar?d=UD5E4Q6taK64j7PeAwMENQ"
   },
+  "441/26": {
+   "url": "https://sniaqa.mop.gob.cl/informes-laboratorio-ambiental/api/informes/Informe%20de%20ensayo%20441-26.pdf",
+   "archivo": "informes/441-26.pdf",
+   "sha256": "217aff3e144a224a17b293828190d991f04f00b176fb197a99ec30d907fe89ea",
+   "emision": "2026-12-30",
+   "tipo": "INCIDENCIA AMBIENTAL",
+   "muestras": 3,
+   "validacion": "https://firmador.mop.gob.cl/validar?d=Gi3-3GdYT1KDV3YWXLPWBg"
+  },
+  "445/26": {
+   "url": "https://sniaqa.mop.gob.cl/informes-laboratorio-ambiental/api/informes/Informe%20de%20ensayo%20445-26.pdf",
+   "archivo": "informes/445-26.pdf",
+   "sha256": "dca8cacad56918451af94b5f730d8d518a557a997304045d407d828e7e56aaaa",
+   "emision": "2026-12-30",
+   "tipo": "INCIDENCIA AMBIENTAL",
+   "muestras": 1,
+   "validacion": "https://firmador.mop.gob.cl/validar?d=ivaLNT7Hcj4Jy3nLPMAPHA"
+  },
   "457/25": {
    "url": "https://sniaqa.mop.gob.cl/informes-laboratorio-ambiental/api/informes/Informe%20de%20ensayo%20457-25.pdf",
    "archivo": "informes/457-25.pdf",
@@ -381,15 +399,15 @@
   }
  },
  "filas": {
-  "muestras": 133,
-  "parametros": 3960
+  "muestras": 137,
+  "parametros": 4120
  },
  "catalogo": {
   "url": "https://sniaqa.mop.gob.cl/informes-laboratorio-ambiental/api/datos/informes.json",
   "formato": "LADGA-5.10-01-01",
-  "generado": "2026-12-29T21:32:20+00:00",
+  "generado": "2026-12-31T16:38:17+00:00",
   "archivo": "catalogo.json",
-  "sha256": "981eef6689c9785f200cb61721dd3d75f3b26b4fecf949a5f944d48427d398b3",
-  "informes": 41
+  "sha256": "7ec81cc4c2d246d26fc909e6be21635ffbbd47aecb37fb080ce139656d3ee6a6",
+  "informes": 43
  }
 }

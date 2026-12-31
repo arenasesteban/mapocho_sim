@@ -22,16 +22,17 @@ def test_la_lectura_del_27_se_dice_igual_en_todas_partes():
     assert [(r["hora"], r["MnP"]) for r in o] == [(v["hora"], v["mn_mg_L"])]
 
 
-def test_la_ventana_llega_al_28_y_el_panel_compara_la_lectura_con_el_modelo():
+def test_la_ventana_llega_al_30_y_el_panel_compara_la_lectura_con_el_modelo():
     import datetime as dt
     ev = json.loads(lee("data/evento.json"))
-    assert dt.datetime.fromisoformat(ev["t0"]) + dt.timedelta(hours=ev["horas"]) == dt.datetime(2026, 12, 28, 23)
+    assert dt.datetime.fromisoformat(ev["t0"]) + dt.timedelta(hours=ev["horas"]) == dt.datetime(2026, 12, 30, 23)
     assert "el modelo estima ${mod} mg/L" in lee("panel/fuentes/pozos.js") and "[O.vigente,O.ultima,O]" in lee("panel/fuentes/mapa.js")
     assert "posterior al fin de la simulación" not in lee("panel/fuentes/pozos.js") + lee("panel/fuentes/mapa.js")
-    # Caudales medidos hasta el 30-12 a las 11:44 (recopilación de Minería Transparente); desde ahí el modelo proyecta.
+    # Caudales medidos hasta el 31-12 a las 16:44 (DGASAT, consulta de Manuel Villalobos Cid); desde ahí el modelo proyecta.
     serie = list(csv.DictReader(open(RAIZ / "data/dga_linea/los_almendros.csv", encoding="utf-8")))
     meta = json.loads(lee("data/dga_linea/los_almendros.meta.json"))
-    assert serie[-1]["fecha_hora"] == "2026-12-30T11:44" and meta["agregado"]["lecturas"] == 56
+    assert serie[-1]["fecha_hora"] == "2026-12-31T16:44" and meta["agregado"]["lecturas"] == 58
+    assert meta["agregado_30"]["lecturas"] == 56
     assert meta["agregado_29"]["lecturas"] == 44
     assert meta["agregado_27"]["lecturas"] == 44 and meta["agregado_26"]["lecturas"] == 124
     empalme = next(r for r in serie if r["fecha_hora"] == "2026-12-26T10:44")

@@ -3836,6 +3836,166 @@ informe,emision,fecha,hora,lugar,grupo,parametro,resultado,unidad
 440/26,2026-12-28,2026-12-22,15:47,RIO MAIPO EN NALTAHUA,Metales y metaloides disueltos,Níquel disuelto,"< 0,007",mg/L
 440/26,2026-12-28,2026-12-22,15:47,RIO MAIPO EN NALTAHUA,Metales y metaloides disueltos,Plomo disuelto,"< 0,006",mg/L
 440/26,2026-12-28,2026-12-22,15:47,RIO MAIPO EN NALTAHUA,Metales y metaloides disueltos,Zinc disuelto,"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Parámetros de terreno,Temperatura,"13,20",°C
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Parámetros de terreno,pH,"7,65",a 25 °C
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Parámetros de terreno,Conductividad,"690,0",µS/cm a 25 °C
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Parámetros de terreno,Oxígeno disuelto (mg/L),"9,50",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Parámetros de terreno,Oxígeno disuelto (% Sat),"95,7",% Sat
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Parámetros de terreno,Turbiedad,"181,7",NTU
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Parámetros de terreno,Alcalinidad total,"86,0",
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Iones mayores,Calcio (Ca²⁺),"102,00",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Iones mayores,Potasio (K⁺),"2,90",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Iones mayores,Magnesio (Mg²⁺),"14,00",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Iones mayores,Sodio (Na⁺),"20,60",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Iones mayores,Cloruro (Cl⁻),*,mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Iones mayores,Sulfato (SO₄²⁻),*,mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides totales,Aluminio (Al),"8,780",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides totales,Arsénico (As) · SM 3120B,*,mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides totales,Cadmio (Cd),"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides totales,Cobalto (Co),"0,011",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides totales,Cromo (Cr),"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides totales,Cobre (Cu),"0,839",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides totales,Arsénico (As),*,mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides totales,Hierro (Fe),"7,910",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides totales,Manganeso (Mn),"0,819",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides totales,Molibdeno (Mo),"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides totales,Níquel (Ni),"0,010",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides totales,Plomo (Pb),"0,007",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides totales,Zinc (Zn),"0,165",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides totales,Mercurio (Hg),**,mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides totales,Selenio (Se),*,mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides disueltos,Aluminio disuelto,"0,147",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides disueltos,Arsénico disuelto · SM 3120B,*,mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides disueltos,Cadmio disuelto,"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides disueltos,Cobalto disuelto,"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides disueltos,Cromo disuelto,"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides disueltos,Cobre disuelto,"0,057",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides disueltos,Arsénico disuelto,*,mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides disueltos,Hierro disuelto,"0,080",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides disueltos,Manganeso disuelto,"0,388",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides disueltos,Molibdeno disuelto,"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides disueltos,Níquel disuelto,"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides disueltos,Plomo disuelto,"< 0,006",mg/L
+441/26,2026-12-30,2026-12-23,09:45,MP-2.2 NSCA Obs - Río Mapocho después de junta estero Colina (Bidón 3),Metales y metaloides disueltos,Zinc disuelto,"0,015",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Parámetros de terreno,Temperatura,"17,70",°C
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Parámetros de terreno,pH,"7,29",a 25 °C
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Parámetros de terreno,Conductividad,"1095,0",µS/cm a 25 °C
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Parámetros de terreno,Oxígeno disuelto (mg/L),"8,80",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Parámetros de terreno,Oxígeno disuelto (% Sat),"97,2",% Sat
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Parámetros de terreno,Turbiedad,"160,0",NTU
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Parámetros de terreno,Alcalinidad total,"162,0",
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Iones mayores,Calcio (Ca²⁺),"113,00",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Iones mayores,Potasio (K⁺),"7,69",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Iones mayores,Magnesio (Mg²⁺),"14,60",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Iones mayores,Sodio (Na⁺),"35,30",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Iones mayores,Cloruro (Cl⁻),*,mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Iones mayores,Sulfato (SO₄²⁻),*,mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides totales,Aluminio (Al),"5,320",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides totales,Arsénico (As) · SM 3120B,*,mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides totales,Cadmio (Cd),"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides totales,Cobalto (Co),"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides totales,Cromo (Cr),"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides totales,Cobre (Cu),"0,403",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides totales,Arsénico (As),*,mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides totales,Hierro (Fe),"5,210",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides totales,Manganeso (Mn),"0,529",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides totales,Molibdeno (Mo),"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides totales,Níquel (Ni),"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides totales,Plomo (Pb),"< 0,006",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides totales,Zinc (Zn),"0,084",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides totales,Mercurio (Hg),**,mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides totales,Selenio (Se),*,mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides disueltos,Aluminio disuelto,"0,057",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides disueltos,Arsénico disuelto · SM 3120B,*,mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides disueltos,Cadmio disuelto,"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides disueltos,Cobalto disuelto,"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides disueltos,Cromo disuelto,"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides disueltos,Cobre disuelto,"0,065",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides disueltos,Arsénico disuelto,*,mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides disueltos,Hierro disuelto,"0,042",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides disueltos,Manganeso disuelto,"0,242",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides disueltos,Molibdeno disuelto,"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides disueltos,Níquel disuelto,"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides disueltos,Plomo disuelto,"< 0,006",mg/L
+441/26,2026-12-30,2026-12-23,12:40,MP-2.3 NSCA Obs - Río Mapocho después de junta Zanjón de la Aguada (Bidón 33),Metales y metaloides disueltos,Zinc disuelto,"0,011",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Parámetros de terreno,Temperatura,"17,00",°C
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Parámetros de terreno,pH,"7,60",a 25 °C
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Parámetros de terreno,Conductividad,"964,0",µS/cm a 25 °C
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Parámetros de terreno,Oxígeno disuelto (mg/L),"8,63",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Parámetros de terreno,Oxígeno disuelto (% Sat),"92,7",% Sat
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Parámetros de terreno,Turbiedad,"161,8",NTU
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Parámetros de terreno,Alcalinidad total,"125,0",
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Iones mayores,Calcio (Ca²⁺),"118,00",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Iones mayores,Potasio (K⁺),"5,66",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Iones mayores,Magnesio (Mg²⁺),"15,40",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Iones mayores,Sodio (Na⁺),"30,40",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Iones mayores,Cloruro (Cl⁻),*,mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Iones mayores,Sulfato (SO₄²⁻),*,mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides totales,Aluminio (Al),"5,020",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides totales,Arsénico (As) · SM 3120B,*,mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides totales,Cadmio (Cd),"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides totales,Cobalto (Co),"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides totales,Cromo (Cr),"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides totales,Cobre (Cu),"0,419",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides totales,Arsénico (As),*,mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides totales,Hierro (Fe),"4,910",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides totales,Manganeso (Mn),"0,563",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides totales,Molibdeno (Mo),"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides totales,Níquel (Ni),"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides totales,Plomo (Pb),"0,011",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides totales,Zinc (Zn),"0,089",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides totales,Mercurio (Hg),**,mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides totales,Selenio (Se),*,mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides disueltos,Aluminio disuelto,"0,039",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides disueltos,Arsénico disuelto · SM 3120B,*,mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides disueltos,Cadmio disuelto,"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides disueltos,Cobalto disuelto,"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides disueltos,Cromo disuelto,"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides disueltos,Cobre disuelto,"0,052",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides disueltos,Arsénico disuelto,*,mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides disueltos,Hierro disuelto,"< 0,030",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides disueltos,Manganeso disuelto,"0,282",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides disueltos,Molibdeno disuelto,"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides disueltos,Níquel disuelto,"< 0,007",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides disueltos,Plomo disuelto,"< 0,006",mg/L
+441/26,2026-12-30,2026-12-23,13:35,MP-2 NSCA Control - Río Mapocho en el Monte (Bidón 5),Metales y metaloides disueltos,Zinc disuelto,"0,008",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Parámetros de terreno,Temperatura,"16,40",°C
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Parámetros de terreno,pH,"7,00",a 25 °C
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Parámetros de terreno,Conductividad,"1417,0",µS/cm a 25 °C
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Iones mayores,Calcio (Ca²⁺),"223,00",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Iones mayores,Potasio (K⁺),"4,75",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Iones mayores,Magnesio (Mg²⁺),"25,80",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Iones mayores,Sodio (Na⁺),"35,30",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Iones mayores,Cloruro (Cl⁻),*,mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Iones mayores,Sulfato (SO₄²⁻),*,mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides totales,Aluminio (Al),"< 0,030",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides totales,Arsénico (As) · SM 3120B,*,mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides totales,Cadmio (Cd),"< 0,007",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides totales,Cobalto (Co),"< 0,007",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides totales,Cromo (Cr),"< 0,007",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides totales,Cobre (Cu),"< 0,007",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides totales,Arsénico (As),*,mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides totales,Hierro (Fe),"< 0,030",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides totales,Manganeso (Mn),"< 0,007",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides totales,Molibdeno (Mo),"< 0,007",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides totales,Níquel (Ni),"< 0,007",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides totales,Plomo (Pb),"< 0,006",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides totales,Zinc (Zn),"< 0,007",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides totales,Mercurio (Hg),**,mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides totales,Selenio (Se),*,mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides disueltos,Aluminio disuelto,"< 0,030",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides disueltos,Arsénico disuelto · SM 3120B,*,mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides disueltos,Cadmio disuelto,"< 0,007",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides disueltos,Cobalto disuelto,"< 0,007",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides disueltos,Cromo disuelto,"< 0,007",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides disueltos,Cobre disuelto,"< 0,007",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides disueltos,Arsénico disuelto,*,mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides disueltos,Hierro disuelto,"< 0,030",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides disueltos,Manganeso disuelto,"< 0,007",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides disueltos,Molibdeno disuelto,"< 0,007",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides disueltos,Níquel disuelto,"< 0,007",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides disueltos,Plomo disuelto,"< 0,006",mg/L
+445/26,2026-12-30,2026-12-24,08:30,APR LABRADOR - CASTILLO,Metales y metaloides disueltos,Zinc disuelto,"< 0,007",mg/L
 457/25,2026-02-03,2025-12-15,10:00,FRA OBS - RÍO SAN FRANCISCO ANTES ESTERO YERBA LOCA,Parámetros de terreno,Temperatura,"9,20",°C
 457/25,2026-02-03,2025-12-15,10:00,FRA OBS - RÍO SAN FRANCISCO ANTES ESTERO YERBA LOCA,Parámetros de terreno,pH,"7,33",a 25 °C
 457/25,2026-02-03,2025-12-15,10:00,FRA OBS - RÍO SAN FRANCISCO ANTES ESTERO YERBA LOCA,Parámetros de terreno,Conductividad,"961,0",µS/cm a 25 °C
