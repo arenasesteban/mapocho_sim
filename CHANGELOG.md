@@ -1,5 +1,40 @@
 # Cambios
 
+## 2026.12.31.1 · 31-12-2026, 15:30 de Santiago
+
+Base: `master` de `miguelcarcamov/mapocho_sim` en `ec29b2e`. Calibración nueva (E9, #170, PR #178). Incluye las versiones 2026.12.30.1 a 2026.12.30.6 del panel (PR #164, Manuel Villalobos Cid), que no tenían entrada aquí.
+
+### Modelo
+- E9 reemplaza a E7. Quita los 13 factores diarios del aporte residual (`residual_m05`–`m17`, #159), así que deja 17 parámetros libres en vez de 30. Después del cese, el residual es una mezcla de agua neutralizada y solución ácida (#166). Cada muestra se compara con el modelo dentro de ±2 h de su hora (#167). Bajo Los Almendros, el CO₂ en exceso escapa al aire (`k_co2_abajo` 10/h, #162).
+- Datos: muestras de la SMA hasta el 28-12 a las 11:10, caudales de la DGA en Los Almendros hasta el 30-12 a las 11:44 y simulación hasta el 28-12 a las 23:00. Mar con HYCOM hasta el 27-12 (el 28 no estaba publicado) y con SMOC y viento hasta el 28-12.
+- Comparación con E7 en días no usados para ajustar (bootstrap pareado por días, 50 simulaciones, #177):
+  - pH aguas arriba del 21 al 28-12: el error baja de 0,73 a 0,45;
+  - pH aguas abajo: de 1,09 a 0,93;
+  - Mn aguas abajo: de ×2,05 a ×2,23, apenas significativo;
+  - Cu: sin diferencia.
+- Dentro de la ventana, el error típico de Mn sube de ×1,56 a ×1,72, porque ya no hay un factor por día. Con el error del modelo, el rango probable sigue conteniendo el 94 % de las muestras de Mn.
+- Cifras principales, mediana y rango:
+  - Mn descargado: 349 t;
+  - Mn al mar: 64 t (29–104), antes 75 t;
+  - Cu al mar: 110 t (46–182), antes 206 t.
+- E10 se probó y no se adoptó. Hacía que el caudal del San Francisco siguiera la serie DGA diaria. Ajusta mejor dentro de la ventana, pero predice peor el pH aguas arriba (#173).
+
+### Datos
+- Datos al 30-12 (#171): informes 439/26 y 440/26 del laboratorio de la DGA, y caudales de Los Almendros. Las celdas `*` (no informado) del laboratorio se omiten (#175).
+
+### Página
+- Panel 2026.12.30.1–30.6 (PR #164):
+  - recorrido «Paso a paso» y búsqueda del curso de agua más cercano;
+  - tabla «Muestras por día» y franja posterior al cierre en el diagrama km–tiempo;
+  - «Seres vivos y efectos», con una guía de 672 imágenes con autor y licencia;
+  - corte del 30-12 con la ficha 538 de la SNIFA y la vigilancia del Minsal;
+  - reporte por fecha.
+- Textos de Metodología y del simulador según E9: sin factores diarios, con la tolerancia de hora y con el escape de CO₂ (es/en/pt).
+- La frase de nautilus cuenta la muestra ponderada que guardó, no las combinaciones evaluadas.
+- La dureza del Mapocho en la comparación con el CCME se lee de `data/vida_acuatica.json`.
+- «Qué ha cambiado» incluye E9 (`historial_publicado.json`).
+- `data/contraste_terceros_abajo.json` vuelve a la versión calculada con E9. La unión del #164 le había sumado bloques calculados con E7.
+
 ## 2026.12.29.2 · 29-12-2026, 14:00 de Santiago
 
 Base: `master` de `miguelcarcamov/mapocho_sim` en `574dfec` (E7). El modelo, la calibración y los datos no cambian.

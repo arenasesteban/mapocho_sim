@@ -10,6 +10,7 @@ Uso: filas(db, E) desde recalcular.py, cuando ya están todas las tablas.
 from __future__ import annotations
 
 import datetime as dt
+import json
 import math
 import statistics as st
 
@@ -251,6 +252,8 @@ def _metodo(db: dict, E: dict, fila, hechas: list[dict]) -> None:
         fila("err_cu", inc["cu"]["factor"], "factor de error del modelo para el exceso de Cu", "veces")
 
     # --- Calibración (nautilus o GLUE) y simulación representativa
+    fila("vida_dureza", json.loads((RAIZ / "data/vida_acuatica.json").read_text())["dureza_sitio"],
+         "dureza del Mapocho en Los Almendros con que se llevan los valores del CCME (mg/L CaCO₃, DGA 2016–2025)", "mg/L")
     fila("cal_m", C["aceptados"], "simulaciones del conjunto con que se calculan las bandas")
     if C.get("nautilus"):
         N, ob = C["nautilus"], C["objetivo"]
