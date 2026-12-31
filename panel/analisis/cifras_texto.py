@@ -256,6 +256,7 @@ def _metodo(db: dict, E: dict, fila, hechas: list[dict]) -> None:
         N, ob = C["nautilus"], C["objetivo"]
         fila("naut_libres", sum(r["max"] > r["min"] for r in C["rangos_usados"].values()), "parámetros libres de la calibración")
         fila("naut_dias", sum(k.startswith("residual_m") for k in C["rangos_usados"]), "días con su propio factor del residual")
+        fila("naut_tol_h", ob.get("tol_h", 0.0), "tolerancia de hora con que se compara cada muestra (±h, #167)", "h")
         fila("naut_vivos", ob["n_vivos"], "puntos vivos de nautilus")
         fila("naut_flive", 100 * ob["f_live"], "fracción de la evidencia en los puntos vivos al detenerse", "%")
         fila("naut_logz", N["log_z"], "logaritmo de la evidencia (log Z) de la calibración usada")
