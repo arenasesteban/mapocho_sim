@@ -20,7 +20,9 @@ def iso(t):return dt.datetime.fromisoformat(t)
 assert E['ficha']['n_documentos']>=49 and E['horas']==len(E['calibracion']['t_h'])-1
 import csv
 DOC_BAL=str(E['descarga']['doc'])
-balance=[r for r in csv.DictReader(open('data/sma/descargas.csv',encoding='utf-8')) if r['documento']==DOC_BAL and r['resumen']=='0']
+FICHA_BAL=str(E['descarga'].get('ficha_doc',536))
+balance=[r for r in csv.DictReader(open('data/sma/descargas.csv',encoding='utf-8'))
+         if r['documento']==DOC_BAL and (r.get('ficha') or '536')==FICHA_BAL and r['resumen']=='0']
 assert balance and balance[-1]['fin']==E['descarga']['ultima'][-1]['fin']
 v_total=round(sum(float(r['horas'])*float(r['descarga_sf'] or 0)*3.6 for r in balance))
 # Keep the source's timestamps and values alongside the 3-hour aggregates.
