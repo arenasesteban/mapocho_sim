@@ -5,7 +5,9 @@
     python scripts/comparar_calibraciones.py --caso E7=data/experimentos/E7_ventana_28dic.json:0 \\
         --caso E9=data/experimentos/E9_fisica.json:1
 
-Cada caso es NOMBRE=JSON:POST_CESE. El json es la salida de P2 (calibrar_nautilus.py), no la calibración
+Cada caso es NOMBRE=JSON:POST_CESE[:CLAVE=VALOR,...]. Lo opcional fija valores de `fijos` de evento.json solo
+para ese caso, para comparar cada calibración con el modelo con que se publicó (p. ej. E7 sin el escape de CO₂
+aguas abajo de E9: E7=...json:0:k_co2_abajo=0). El json es la salida de P2 (calibrar_nautilus.py), no la calibración
 publicada: esa trae además los ajustes de P4–P5, y la comparación es de P2 contra P2. POST_CESE (0/1) fija el
 residual después del cese como lo usó esa calibración (#166): E7 sin la mezcla neutralizada/PLS, E9 con ella.
 
@@ -60,8 +62,12 @@ MISMAS = ("abajo", "k_abajo", "pendiente", "dga_lab", "sin_prensa", "corte", "ca
 
 def caso(texto):
     nombre, resto = texto.split("=", 1)
-    ruta, post = resto.rsplit(":", 1)
-    return nombre, Path(ruta), bool(int(post))
+    partes = resto.split(":")
+    fijos = {}
+    if len(partes) > 2 and "=" in partes[-1]:
+        fijos = {k: float(v) for k, v in (x.split("=") for x in partes.pop().split(","))}
+    post = partes.pop()
+    return nombre, Path(":".join(partes)), bool(int(post)), fijos
 
 
 def miembros(cal, ev, n):
@@ -175,10 +181,10 @@ def main():
     ap.add_argument("--salida", default=None)
     ap.add_argument("--bootstrap", type=int, default=0, help="remuestreos por días fuera de la calibración (dos casos)")
     a = ap.parse_args()
-    casos = a.caso or [("E7", RAIZ / "data/experimentos/E7_ventana_28dic.json", False),
-                       ("E9", RAIZ / "data/experimentos/E9_fisica.json", True)]
+    casos = a.caso or [("E7", RAIZ / "data/experimentos/E7_ventana_28dic.json", False, {}),
+                       ("E9", RAIZ / "data/experimentos/E9_fisica.json", True, {})]
     t_ini = time.time()
-    cals = {n: json.loads(r.read_text()) for n, r, _ in casos}
+    cals = {n: json.loads(r.read_text()) for n, r, _, _ in casos}
     ref = casos[0][0]
     for n, cal in cals.items():
         dif = [k for k in MISMAS if cal["objetivo"].get(k) != cals[ref]["objetivo"].get(k)]
@@ -188,13 +194,15 @@ def main():
         raise SystemExit("--bootstrap compara exactamente dos casos")
     out = dict(miembros=a.miembros, tolerancias=list(TOLERANCIAS), casos={})
     crudos = {}
-    for nombre, ruta, post in casos:
+    for nombre, ruta, post, fijos in casos:
         ev = Evento(RAIZ)
         ev.cfg["residual_post_cese"]["activa"] = post
+        ev.cfg["fijos"].update(fijos)
         p, m = miembros(cals[nombre], ev, a.miembros)
         prob = Problema(ev)
-        print(f"\n{nombre}: {ruta.name}, residual post-cese {'sí' if post else 'no'}, {m} miembro(s)", flush=True)
-        out["casos"][nombre] = dict(json=str(ruta), post_cese=post, ventana=en_ventana(ev, prob, p, m),
+        print(f"\n{nombre}: {ruta.name}, residual post-cese {'sí' if post else 'no'}, {m} miembro(s)"
+              + (f", fijos {fijos}" if fijos else ""), flush=True)
+        out["casos"][nombre] = dict(json=str(ruta), post_cese=post, fijos=fijos, ventana=en_ventana(ev, prob, p, m),
                                     fuera=fuera(ev, p, m, crudo=crudos.setdefault(nombre, {})))
     nombres = list(out["casos"])
 
