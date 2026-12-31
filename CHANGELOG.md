@@ -1,5 +1,27 @@
 # Cambios
 
+## 2026.12.31.2 · 31-12-2026, 20:00 de Santiago
+
+Base: `master` de `miguelcarcamov/mapocho_sim` en `242a2ed`. Misma calibración E9, sin recalibrar: bandas y masa al mar rehechas con la ventana nueva (P6).
+
+### Datos
+- Muestras de la SMA del 29 y 30-12, que ahora llegan en la ficha 538 (MP-018-2026): el 28-12 terminaron las medidas urgentes de la 536 y el monitoreo diario siguió en la 538 (Res. Ex. N°3562, #163, PR #182).
+- Informes 441/26 (23-12: Mapocho después del estero Colina, después del Zanjón de la Aguada y en El Monte) y 445/26 (24-12, APR Labrador–Castillo) del laboratorio de la DGA.
+- Caudales de Los Almendros hasta el 31-12 a las 16:44: 58 lecturas de DGASAT consultadas por Manuel Villalobos Cid; las anteriores coinciden con nuestra serie.
+- Simulación hasta el 30-12 a las 23:00 (`horas` 873).
+
+### Modelo
+- Mismos parámetros de E9. La verosimilitud de P2 cambió con las muestras nuevas (`comprobar_p2.py`: tamaño efectivo relativo 0,15 al repesar), pero no se recalibró con ellas:
+  - el 29 y 30-12 el Mn total subió en Junta Molina (1,16 → 1,78 → 2,27 mg/L) mientras el disuelto siguió bajando (1,11 → 1,29 → 1,06);
+  - el aumento vino con Fe particulado y turbiedad durante el deshielo, también en Yerba Loca, que no recibió la descarga (#183);
+  - con el Mn disuelto, todas las muestras del 29 y 30-12 quedan dentro de las bandas; con el total, Junta Molina queda sobre ellas.
+- El cambio del operador (comparar con el disuelto desde el cese) va en el PR #184 y requiere un P2 completo.
+- Mn descargado 349,6 t (305,6–400,9), Mn al mar 64,2 t (29,4–104,0) y Cu al mar 110,8 t (45,7–182,6), casi iguales a la versión anterior.
+- Mar: HYCOM no está publicado después del 27-12 a las 12 UTC, así que la deriva llega al 27-12 a las 09:00. P7 se rehace cuando HYCOM llegue al 30-12. La página lo dice en Metodología.
+
+### Página
+- Frase nueva en Metodología con el fin de la deriva en el mar, leído de los archivos de respuesta (`mar_fin_dia`, `mar_fin_hora`).
+
 ## 2026.12.31.1 · 31-12-2026, 15:30 de Santiago
 
 Base: `master` de `miguelcarcamov/mapocho_sim` en `ec29b2e`. Calibración nueva (E9, #170, PR #178). Incluye las versiones 2026.12.30.1 a 2026.12.30.6 del panel (PR #164, Manuel Villalobos Cid), que no tenían entrada aquí.
