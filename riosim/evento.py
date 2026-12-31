@@ -22,6 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .fichas import clave_doc, ficha_de, orden_doc
 from .quimica import alk_dic_desde_ph_pco2, alk_mineral_meq, ph_desde_alk_dic, ph_mineral
 from .red import ESPECIES, comp_descarga, largo_m
 
@@ -94,14 +95,15 @@ class Evento:
             cens = any(r["indicador"] != "=" for r in rs)
             v = st.mean(float(r["valor"]) for r in rs)
             m = dict(punto=pu, fecha=f, hora=h, parametro=pa, grupo=gr, valor=v, censurado=cens,
-                     n=len(rs), documento=rs[0]["documento"], informe=rs[0]["informe"])
+                     n=len(rs), documento=rs[0]["documento"], ficha=ficha_de(rs[0]), informe=rs[0]["informe"])
             motivo = self._control(m)
             # Dos documentos que informan valores distintos para la misma muestra: no se promedian (el promedio
             # no figura en ninguno). Las réplicas de un mismo documento sí se promedian.
-            docs = {r["documento"] for r in rs}
+            docs = {(ficha_de(r), r["documento"]) for r in rs}
             vs = [float(r["valor"]) for r in rs]
             if not motivo and len(docs) > 1 and max(vs) - min(vs) > 0.05 * max(abs(x) for x in vs):
-                motivo = "documentos discrepan: " + ", ".join(f"{float(r['valor']):g} (doc. {r['documento']})" for r in rs)
+                motivo = "documentos discrepan: " + ", ".join(
+                    f"{float(r['valor']):g} (doc. {clave_doc(ficha_de(r), r['documento'])})" for r in rs)
             if motivo:
                 self.qc.append(dict(m, motivo=motivo))
                 m["qc"] = motivo
@@ -124,9 +126,11 @@ class Evento:
         with open(self.raiz / "data" / "sma" / "descargas.csv") as fh:
             filas = list(csv.DictReader(fh))
         self.descargas_todas = filas
-        ult = max(int(r["documento"]) for r in filas)
-        self.doc_descarga = ult
-        self.descargas = [r for r in filas if int(r["documento"]) == ult and r["resumen"] == "0"]
+        # el último balance entre fichas: primero la ficha, después el número (#163)
+        orden = lambda r: orden_doc(ficha_de(r), r["documento"])
+        ult = max(filas, key=orden)
+        self.doc_descarga, self.ficha_descarga = int(ult["documento"]), ficha_de(ult)
+        self.descargas = [r for r in filas if orden(r) == orden(ult) and r["resumen"] == "0"]
         # El balance del 23-12 dejó en blanco descargas históricas y necesitaba un parche; desde el del 24-12 cada
         # balance trae la historia completa (el del 27-12 coincide con el del 22-12), así que se usa siempre el último
         # (#114). Se citan por fecha: el SNIFA renumera el expediente cuando inserta documentos (#122).

@@ -1,5 +1,20 @@
 from pathlib import Path
 import base64,json,re,zipfile
+
+def clave_doc(r):
+    """Documento de una fila de mediciones: «64» en la ficha 536, «538-16» en otra (riosim/fichas.py, #163)."""
+    f=r.get('ficha') or '536'
+    return r['documento'] if f=='536' else f+'-'+r['documento']
+
+
+def urls_docs(z):
+    """URL de cada documento de las fichas guardadas en el zip, con la misma clave que clave_doc."""
+    out={}
+    for nombre in sorted(n for n in z.namelist() if re.fullmatch(r'documentos(_[0-9]+)?\.json',n)):
+        ind=json.loads(z.read(nombre))
+        out.update({clave_doc(dict(ficha=str(ind.get('ficha',536)),documento=str(r['n']))):r['url'] for r in ind['documentos']})
+    return out
+
 dest=Path(__file__).resolve().parent
 d=dest/'fuentes'
 
@@ -81,7 +96,7 @@ def series_minuta():
     from io import TextIOWrapper
     with zipfile.ZipFile(dest/'analisis/data/medidas30.zip') as z:
         docs=json.loads(z.read('documentos.json'))
-        urls={str(r['n']):r['url'] for r in docs['documentos']}
+        urls=urls_docs(z)
         filas=[]
         for r in csv.DictReader(TextIOWrapper(z.open('mediciones.csv'),encoding='utf-8-sig')):
             if r['punto'] not in ('SF-VTO','SF-PMS','SF-AYL','RM-LA') or r['parametro'] not in ('mn','cu','so4'):
@@ -89,7 +104,7 @@ def series_minuta():
             if r['grupo']!='laboratorio' or r['unidad']!='mg/L' or not r['valor']:
                 continue
             filas.append([r['punto'],r['parametro'],r['fecha']+('T'+r['hora'] if r['hora'] else ''),
-                          float(r['valor']),r['indicador'],int(r['conflicto']),r['documento'],r['informe']])
+                          float(r['valor']),r['indicador'],int(r['conflicto']),clave_doc(r),r['informe']])
     return json.dumps(dict(filas=filas,urls=urls,ficha=docs['url']),ensure_ascii=False,
                       allow_nan=False,separators=(',',':')).replace('<',r'\u003c')
 
@@ -121,10 +136,10 @@ def muestras_grilla():
                 continue
             marca='' if r['indicador']=='=' else r['indicador']
             t=r['fecha']+('T'+r['hora'] if r['hora'] else '')
-            sma.append([r['punto'],t,r['documento'],r['parametro'],marca+r['valor'],r['informe'],r['grupo']=='terreno'])
+            sma.append([r['punto'],t,clave_doc(r),r['parametro'],marca+r['valor'],r['informe'],r['grupo']=='terreno'])
         dga=[[r['fecha_hora'],r['ph'],r['ce_uScm']] for r in filas('los_almendros.csv')
              if r['fecha_hora']>=desde and (r['ph'] or r['ce_uScm'])]
-        datos=dict(sma=sma,documentos={str(r['n']):r['url'] for r in docs['documentos']},
+        datos=dict(sma=sma,documentos=urls_docs(z),
                    estaciones=ubicaciones,consulta=docs['consultado'],telemetria=dga,
                    ficha=docs['url'],sensor=json.loads(z.read('los_almendros.meta.json')))
     return json.dumps(datos,ensure_ascii=False,allow_nan=False,separators=(',',':')).replace('<',r'\u003c')
