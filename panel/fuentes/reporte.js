@@ -12,7 +12,7 @@ const mover=(dia,n)=>new Date(Date.parse(dia+'T12:00Z')+n*86400000).toISOString(
 const fecha=(d,breve=false)=>new Date(d+'T12:00Z').toLocaleDateString(locale(),{
  day:'numeric',month:breve?'short':'long',year:breve?undefined:'numeric',timeZone:'UTC'
 }).replace(/\./g,'');
-const partes=[oficial.reporte_anterior,oficial.reporte].filter(p=>p?.fecha);
+const partes=[...(oficial.reportes_previos||[]),oficial.reporte_anterior,oficial.reporte].filter(p=>p?.fecha);
 const inicio=diaDe(D.pluma[0]),finModelo=D.pluma.at(-1);
 const sensor=D.dga_publica||[];
 const lab=window.Grilla.muestras.filter(r=>r.punto==='RM-LA'&&r.param==='mn'&&r.tipo==='lab'&&r.fuente.startsWith('SNIFA '));
@@ -127,7 +127,21 @@ function csvAreas(){
   rows.push([dia,x[0],x[1],x[9],x[3],x[2],'',x[4],x[5],'cuantificado',+x[6],'',x[7],'','',x[10]]);
  for(const r of D.muestras_dga.filter(r=>r.ambito==='rio'&&r.punto==='MAR'&&r.emision<=dia&&diaDe(r)<=dia))
   for(const k of ['mn','mn_dis','cu'])rows.push([dia,diaDe(r),horaDe(r),'DGA '+r.informe,'Río',r.lugar,'',k.split('_')[0],k.endsWith('_dis')?'disuelto':'total','cuantificado',r[k],'','mg/L','','',r.url]);
- descargarTabla(cab,rows,'Agua_riego_y_suelo_');
+ if(dia>=campanas.publicado){
+  const c=campanas;
+  for(const [p,[sobre,total]] of Object.entries(c.acumulado))
+   rows.push([dia,c.desde+' / '+c.hasta,'','ACHIPIA 15','Campañas','Conjunto','C35–C41',p,p==='so4'?'no aplica':'total','sobre referencia',sobre,'','de '+total+' cuantificados','NCh 1333',refRiego[p],c.url+'#page=12']);
+  for(const [sitio,mn,cu] of c.sectores)for(const [p,valor] of Object.entries({mn,cu}))
+   rows.push([dia,c.reapertura+' / '+c.hasta,'','ACHIPIA 15','Campañas',sitio.replace('¹',' (bocatoma Romero)'),'C38–C41',p,'total','sobre referencia',valor,'','%','NCh 1333',refRiego[p],c.url+'#page=11']);
+ }
+ const extra=exportarLocales();
+ cab.push('observacion');
+ for(const r of rows)r.push('');
+ for(const src of D.sanitarias)if(dia>=src.publicado)for(const r of src.filas)if(r.fecha<=dia){
+  rows.push([dia,r.fecha,r.hora,'Planilla SISS · '+src.prestador,r.matriz,r.lugar,r.muestra,r.parametro,r.fraccion,r.marca,r.valor,r.limite,r.unidad,'','',src.url_xlsx,
+   r.hoja+' '+r.celda+' · '+r.origen_unidad+' · Posible solapamiento con DEIS']);
+ }
+ descargarTabla(cab,hoja===7?extra:rows.concat(extra),hoja===7?'Monitoreo_local_':'Agua_riego_y_suelo_');
 }
 function descargarTabla(cab,filas,prefijo){
  const csv=[cab,...filas].map(f=>f.map(x=>'"'+fm(x).replaceAll('"','""')+'"').join(';')).join('\r\n');
@@ -136,8 +150,8 @@ function descargarTabla(cab,filas,prefijo){
  aDesc.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 
-const tabs=()=>[t('Global','Overview','Global'),t('Abastecimiento','Supply','Abastecimento'),t('Salud y pozos','Health & wells','Saúde e poços'),t('Canales','Canals','Canais'),t('Agricultura','Agriculture','Agricultura'),t('Fauna y mar','Wildlife & sea','Fauna e mar'),t('DGA','DGA','DGA'),t('Estaciones','Stations','Estações'),t('Modelo','Model','Modelo')];
-const indice=i=>String(i+1).padStart(2,'0');
+const tabs=()=>[t('Global','Overview','Global'),t('Abastecimiento','Supply','Abastecimento'),t('Salud y pozos','Health & wells','Saúde e poços'),t('Canales','Canals','Canais'),t('Agricultura','Agriculture','Agricultura'),t('Fauna y mar','Wildlife & sea','Fauna e mar'),t('DGA','DGA','DGA'),t('Locales','Local','Locais'),t('Estaciones','Stations','Estações'),t('Modelo','Model','Modelo'),t('Comunidad','Community','Comunidade')];
+const indice=i=>String(i===10?9:i+1).padStart(2,'0');
 const pagina=(i,titulo,bajada,cuerpo,fuentes)=>`<section data-pagina="${i}" aria-label="${tabs()[i]}">
  <div class="re-portada">
  <div class="re-tit"><div class="re-ceja">${i?'Mapocho–Maipo':rotulo()} <i></i> ${i?tabs()[i]:'DIINF USACH'}</div>
@@ -159,7 +173,7 @@ const filasTabla=(columnas,filas,etiqueta)=>`<table aria-label="${etiqueta}"><th
  <tbody>${filas.map(f=>typeof f==='string'?`<tr class="re-grupo"><th colspan="${columnas.length}">${f}</th></tr>`:
  `<tr><th scope="row">${f[0]}</th>${f.slice(1).map((v,i)=>`<td data-label="${escapar(columnas[i+1])}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 const linkDoc=r=>link(base.urls[r.doc],momento(r));
-const snifa=()=>link(base.ficha,'SMA · SNIFA');
+const snifa=()=>link(base.ficha,'SMA 536')+(dia>='2026-12-29'?' · '+link(D.documentos_538.url,'SMA 538'):'');
 const horaCorte=()=>corto(dia)+' · '+t('hora de Santiago','Santiago time','hora de Santiago');
 function estaciones(a){
  const palabras=sustancias(),ref=t('Base','Baseline','Base'),ant=t('Anterior','Previous','Anterior'),act=t('Actual','Current','Atual');
@@ -181,7 +195,7 @@ function estaciones(a){
  'n counts samples. Dashes mark missing data. Conflicting and censored results are excluded. Last samples may predate the current period. Dates link to source records.',
  'n indica amostras. O traço indica ausência de dados. Excluem-se conflitos e resultados sem valor exato. A última coleta pode anteceder o período atual. As datas levam aos registros.');
  const detalle=t('Medianas por estación','Station medians','Medianas por estação');
- return pagina(7,detalle,t('Resultados de laboratorio · Agua superficial','Laboratory results · Surface water','Resultados laboratoriais · Água superficial'),
+ return pagina(8,detalle,t('Resultados de laboratorio · Agua superficial','Laboratory results · Surface water','Resultados laboratoriais · Água superficial'),
  `<div class="re-periodos">${periodos}</div>${filasTabla(cols,filas,detalle)}
  ${pie(nota)}<p class="re-criterio">${criterio}</p>`,
  [snifa(),t('Informes de laboratorio publicados por el titular','Laboratory reports filed by the operator','Relatórios publicados pelo operador'),'DIINF USACH · v'+version]);
@@ -239,7 +253,7 @@ function contraste(a){
  const cifras=`<div class="re-indices"><div><b>${a.pares}</b> ${t('pares disponibles','available pairs','pares disponíveis')}</div>
  <div><b>${a.dentro}</b> ${t('dentro de la banda','within the band','dentro da faixa')}</div>
  <div><b>${a.pares-a.dentro}</b> ${t('fuera de la banda','outside the band','fora da faixa')}</div></div>`;
- return pagina(8,nom,t('Mismo punto, parámetro y hora','Same location, parameter and time','Mesmo local, parâmetro e hora')+' · '+intervalo(a.desde,dia),
+ return pagina(9,nom,t('Mismo punto, parámetro y hora','Same location, parameter and time','Mesmo local, parâmetro e hora')+' · '+intervalo(a.desde,dia),
  cifras+filasTabla(cols,filas,nom)+bandasJunta(a)+pie(notas)+`<p class="re-criterio">${metodo}</p>`,
  [snifa(),t('Simulación horaria DIINF USACH','DIINF USACH hourly model','Simulação horária DIINF USACH')+' · v'+version]);
 }
@@ -388,8 +402,8 @@ function lecturaRapida({parte,gob,pot,reg,s,marina,numAbiertas,tomas,suma}){
  const sobre=d3.sum(pot.filas,f=>f.sobre);
  const campos=[
  [t('Agua de la llave','Tap water','Água da torneira'),ap?ap.comunas_con_suministro_normal+'/'+ap.comunas_total+t(' comunas del parte con servicio normal.',' municipalities with regular service.',' municípios com serviço normal.')+' '+ap.maipo_pct+' % Maipo · '+ap.pozos_pct+t(' % pozos.','% wells.',' % poços.'):t('Revisar el parte del prestador y la fuente de abastecimiento.','Check supplier updates and water sources.','Consultar boletim da operadora e origem da água.')],
- [t('Agua y salud','Water and health','Água e saúde'),pot.n?pot.n+t(' muestras de agua potable en ',' drinking water samples at ',' amostras de água potável em ')+pot.puntos+t(' puntos. ',' sites. ',' pontos. ')+sobre+t(' resultados sobre referencia.',' results above reference.',' resultados acima da referência.'):t('Faltan resultados de agua tratada para este período.','Treated water results are unavailable for this period.','Faltam resultados de água tratada neste período.')],
- [t('Canales de riego','Irrigation','Canais de irrigação'),(tomas?numAbiertas+t(' bocatomas abiertas. ',' intakes open. ',' captações abertas. '):'')+(reg.canales.length?suma('mn')+'/'+suma('n')+t(' muestras sobre la referencia de manganeso',' samples above the manganese reference',' amostras acima da referência de manganês')+' ('+intervalo(reg.desde,reg.hasta)+').':t('Verificar fechas de apertura y de muestreo.','Verify intake opening and sampling dates.','Verificar datas de abertura e coleta.'))],
+ [t('Salud · Seremi','Health · Seremi','Saúde · Seremi'),pot.n?pot.n+t(' muestras de agua potable en ',' drinking water samples at ',' amostras de água potável em ')+pot.puntos+t(' puntos. ',' sites. ',' pontos. ')+sobre+t(' resultados sobre referencia.',' results above reference.',' resultados acima da referência.'):t('Faltan resultados de agua tratada para este período.','Treated water results are unavailable for this period.','Faltam resultados de água tratada neste período.')],
+ [t('Canales de riego','Irrigation','Canais de irrigação'),(tomas?numAbiertas+t(' bocatomas abiertas. ',' intakes open. ',' captações abertas. '):'')+(dia>=campanas.publicado?campanas.acumulado.mn.join('/')+t(' resultados sobre la referencia de manganeso',' results above the manganese reference',' resultados acima da referência de manganês')+' ('+intervalo(campanas.desde,campanas.hasta)+').':reg.canales.length?suma('mn')+'/'+suma('n')+t(' muestras sobre la referencia de manganeso',' samples above the manganese reference',' amostras acima da referência de manganês')+' ('+intervalo(reg.desde,reg.hasta)+').':t('Verificar fechas de apertura y de muestreo.','Verify intake opening and sampling dates.','Verificar datas de abertura e coleta.'))],
  [t('Agricultura','Agriculture','Agricultura'),s?t('Cobre en suelo','Copper in soil','Cobre no solo')+' · '+num(s.min)+'–'+num(s.max)+' mg/kg ('+intervalo(s.inicio,s.fin)+').':t('Verificar riego efectivo, suelo y cosecha por predio.','Verify irrigation, soil and crops on each farm.','Verificar irrigação, solo e colheita em cada propriedade.')],
  [t('Costa y fauna','Coast and wildlife','Costa e fauna'),marina?t('Manganeso disuelto adicional en el mar','Additional dissolved manganese in the sea','Manganês dissolvido adicional no mar')+' · '+num(marina.valor,1,1)+t(' t simuladas al ',' t modelled on ',' t simuladas em ')+corto(marina.fecha.slice(0,10))+'.':t('Revisar el monitoreo del estuario.','Review estuary monitoring.','Revisar monitoramento do estuário.')]
  ];
@@ -631,25 +645,132 @@ function mapaTomas(){
  </svg>`;
 }
 
+// Las fechas del Observatorio corresponden a la visita. Para INTA se exige la publicación.
+const {inta,onu,fauna:aves,campanas}=D.territorio;
+const visitas=()=>D.locales.filter(x=>x.fecha<=dia);
+const matrizLocal=x=>x.matriz==='Canal de riego'?t('Canal','Canal','Canal'):
+ x.matriz==='Laguna o humedal'?t('Humedal','Wetland','Área úmida'):t('Río','River','Rio');
+const filasInta=()=>{
+ const [c,a,b]=inta.agua_mn_ug_l;
+ const valores=xs=>xs.map(x=>num(x,3,3)).join(' / ');
+ return [
+  [t('Riego · Mn','Irrigation · Mn','Irrigação · Mn'),num(c/1000,3,3),valores([a/1000,b/1000]),'mg/L'],
+  ...['Mn','Cu'].map((k,i)=>[t('Suelo','Soil','Solo')+' · '+k,num(inta.suelo_mg_kg[0][i],3,3),valores(inta.suelo_mg_kg.slice(1).map(r=>r[i])),'mg/kg']),
+  [t('Lechuga · Mn','Lettuce · Mn','Alface · Mn'),...inta.lechuga_mn_mg_kg.slice(0,2).map(x=>num(x,2,2)),'mg/kg']
+ ];
+};
+function locales(){
+ const xs=visitas(),hay=dia>=inta.publicado;
+ let body='';
+ if(xs.length){
+  const tit=t('Talagante · Mediciones en terreno','Talagante · Field readings','Talagante · Medições de campo');
+  body+=subt(tit,'Fundación Frente de RIO')+
+   '<div class="loc-scroll" tabindex="0">'+filasTabla([t('Sitio','Site','Local'),t('Día y hora','Date and time','Data e hora'),'pH','µS/cm','mg/L','°C',t('Folio','Record','Fólio')],
+    xs.map(x=>[matrizLocal(x),corto(x.fecha)+' · '+x.hora+(x.aprox?' *':''),num(x.ph),num(x.ce),num(x.sdt),num(x.temp),link(x.url,x.folio)]),tit)+'</div>'+
+   notaSector(t('Conductividad en µS/cm y sólidos disueltos totales en mg/L. Las lecturas ciudadanas no miden metales ni acreditan potabilidad.',
+    'Conductivity in µS/cm and total dissolved solids in mg/L. These community readings do not measure metals or certify drinking water quality.',
+    'Condutividade em µS/cm e sólidos dissolvidos totais em mg/L. As leituras comunitárias não medem metais nem garantem potabilidade.')+
+    (xs.some(x=>x.aprox)?t(' * Fecha aproximada y método por confirmar.',' * Approximate date and unconfirmed method.',' * Data aproximada e método a confirmar.'):''));
+ }
+ const previas=D.observatorio_local.filter(r=>r.fecha<'2026-12-25'&&r.fecha<=dia);
+ if(previas.length)body+=notaSector(link(previas[0].url,t('Otras visitas','Other visits','Outras visitas'))+' · '+t('El CSV incluye las lecturas previas de Vitacura y Talagante disponibles a esta fecha.','The CSV includes earlier readings in Vitacura and Talagante available by this date.','O CSV inclui as leituras anteriores de Vitacura e Talagante disponíveis nesta data.'));
+ if(hay){
+  const tit=t('Muestras agrícolas · INTA','Farm samples · INTA','Amostras agrícolas · INTA');
+  body+=subt(tit,corto(inta.fecha)+' · '+t('publicadas el ','published ','publicadas em ')+corto(inta.publicado))+
+   filasTabla([t('Muestra','Sample','Amostra'),'Curacaví','María Pinto',t('Unidad','Unit','Unidade')],filasInta(),tit)+
+   notaSector(t('Mn es manganeso y Cu es cobre. El INTA midió dos aguas de riego en María Pinto. En suelo se indica la fracción soluble en agua, primero con riego y luego sin riego. La lechuga se midió en peso fresco. Control comercial de Mn ',
+    'Mn means manganese and Cu means copper. Two irrigation sites in María Pinto. Water-soluble soil results list irrigated then unirrigated land. Lettuce is reported by fresh weight. Commercial Mn control ',
+    'Mn indica manganês e Cu, cobre. Duas águas de irrigação em María Pinto. No solo, fração solúvel em água com e sem irrigação, nessa ordem. Alface em peso fresco. Controle comercial de Mn ')+num(inta.lechuga_mn_mg_kg[2],2,2)+' mg/kg.')+
+   textoSector(t('El muestreo fue anterior a la reapertura de las bocatomas. Falta repetirlo después del riego.','Samples predate the reopening of canal intakes. Follow-up after irrigation is needed.','A coleta antecedeu a reabertura das captações. Falta repeti-la após a irrigação.'));
+ }
+ return sector(7,t('Monitoreo local','Local monitoring','Monitoramento local'),
+  t('Observatorio Ciudadano Río Mapocho y Universidad de Chile','Observatorio Ciudadano Río Mapocho and Universidad de Chile','Observatorio Ciudadano Río Mapocho e Universidad de Chile'),
+  body||faltan(),[
+   t('Tomar muestras de metales en el río, el canal y el humedal a la misma hora. Registrar el caudal y el método en cada sitio.','Test metals in the river, canal and wetland at the same time. Record flow and method at each site.','Medir metais no rio, canal e área úmida ao mesmo tempo. Registrar vazão e método em cada local.'),
+   t('Repetir las mediciones de agua, suelo y hortalizas en los mismos predios. Registrar los turnos de riego y el origen del agua.','Repeat water, soil and crop tests on the same farms. Record irrigation dates and water source.','Repetir as análises de água, solo e hortaliças nas mesmas áreas. Registrar os turnos e a origem da água.')
+  ],[xs.length&&link(xs[0].url,'Observatorio Ciudadano Río Mapocho'),hay&&link(inta.url,inta.fuente)]);
+}
+function exportarLocales(){
+ const filas=[];
+ for(const x of D.observatorio_local.filter(z=>z.fecha<=dia)){
+  for(const [k,param,u] of [['ph','pH','1'],['ce','Conductividad','µS/cm'],['sdt','Sólidos disueltos totales','mg/L'],['temp','Temperatura','°C'],['turb','Turbiedad','NTU']])
+   if(x[k]!=null)filas.push([dia,x.fecha,x.hora,x.fuente,x.matriz,x.lugar,x.folio,param,'no aplica','terreno',x[k],'',u,'','',x.url,x.nota]);
+ }
+ if(dia>=inta.publicado){
+  const add=(tipo,lugar,k,f,v,u,nota)=>filas.push([dia,inta.fecha,'',inta.fuente,tipo,lugar,'',k,f,'laboratorio',v,'',u,'','',inta.url,nota]);
+  const mp='María Pinto',cur='Curacaví';
+  inta.agua_mn_ug_l.forEach((v,i)=>add('Riego',i?mp:cur,'Mn','sin indicar',v,'µg/L',i?'Dos sitios sin asignación a parcela':''));
+  inta.suelo_mg_kg.forEach((x,i)=>x.forEach((v,j)=>add('Suelo',i?mp:cur,j?'Cu':'Mn','soluble en agua',v,'mg/kg',['','Con riego','Sin riego'][i])));
+  inta.lechuga_mn_mg_kg.forEach((v,i)=>add('Lechuga',[cur,mp,'Control comercial'][i],'Mn','peso fresco',v,'mg/kg',''));
+ }
+ return filas;
+}
+function sissDia(){
+ const v=D.vigilancia;
+ const red=v.R.filter(([m,s])=>{
+  const [inst,,,,,,fecha]=v.M[m], [k,fr,,uso,norma]=v.S[s];
+  return inst==='SISS'&&fecha<=dia&&uso==='Agua potable'&&k==='Manganeso'&&fr==='total'&&norma==='NCh 409';
+ });
+ if(!red.length)return '';
+ const ult=d3.max(red,r=>v.M[r[0]][6]),ref=v.S[red[0][1]][6];
+ const bajo=red.filter(([m,s,e])=>v.E[e]==='bajo el límite').length;
+ const sobre=red.filter(([m,s,e,x])=>v.E[e]==='cuantificado'&&x>ref).length;
+ return notaSector('<b>'+link(v.url,'SISS · DEIS')+' · '+corto(ult)+'.</b> '+
+  t(`Agua potable, manganeso total. De ${red.length} resultados, ${bajo} bajo el límite de cuantificación y ${sobre} sobre ${num(ref)} mg/L. Serie independiente del parte.`,
+    `Total manganese in drinking water. Of ${red.length} results, ${bajo} below quantification and ${sobre} above ${num(ref)} mg/L. Separate bulletin coverage.`,
+    `Manganês total na água potável. Dos ${red.length} resultados, ${bajo} abaixo da quantificação e ${sobre} acima de ${num(ref)} mg/L. Série separada do boletim.`));
+}
+
+
+function paginaComunidad(){
+ const {filas}=window.datosComunidad;
+ const todas=filas.filter(x=>x.dia&&x.dia>=inicioEvento&&x.dia<=dia);
+ const vecinos=todas.filter(x=>x.origen==='ocd'), redes=todas.filter(x=>x.origen==='red'),medios=todas.filter(x=>x.origen==='medio');
+ let html=datosClave([[vecinos.length,t('folios ciudadanos','community records','relatos de moradores')],[redes.length,t('publicaciones en redes','social media posts','publicações nas redes')],[new Set(medios.map(x=>x.url)).size,t('notas de prensa','press articles','matérias de imprensa')]]);
+ const tabla=(xs,nombre)=>{
+  if(!xs.length)return '';
+  return subt(nombre,t('Registros recientes','Recent records','Registros recentes'))+filasTabla([t('Fecha','Date','Data'),t('Lugar','Place','Local'),t('Registro','Report','Registro'),t('Fuente','Source','Fonte')],xs.map(r=>[corto(r.dia)+(r.aprox?' *':''),escapar(r.lugar),escapar(r.resumen),link(r.via||r.url,r.folio||(r.via?'Alerta Mapocho':r.medio))]),nombre);
+ };
+ html+=tabla(vecinos.slice(0,3),t('Avisos por fecha de observación','Reports by observation date','Relatos por data de observação'));
+ html+=tabla([...medios.slice(0,1),...medios.filter(x=>x.tipo==='Testimonio de pescadores'&&x!==medios[0]),...redes.slice(0,1)],t('Prensa y redes por fecha de publicación','Media by publication date','Mídia por data de publicação'));
+ html+=notaSector(t('Los folios pueden referirse al mismo hecho. Las entradas de Instagram citadas por Alerta Mapocho son referencias indirectas. El asterisco indica una fecha aproximada. Las publicaciones pueden describir hechos anteriores. El CSV incluye las fuentes y los demás registros del período.','Records may overlap. An asterisk denotes approximate dates. Posts may discuss earlier events. See the CSV for all records and sources.','Os relatos podem se repetir. O asterisco indica data aproximada. A publicação pode relatar fatos anteriores. O CSV reúne os registros e as fontes.'));
+ return sector(10,t('Reportes ciudadanos y redes','Community and social media','Relatos e redes sociais'),t('Desde el 25 de noviembre. Avisos sin atribución de causa.','Since November 25. These reports do not establish causation.','Desde 25 de novembro. Relatos sem atribuição de causa.'),html,
+ [t('Contrastar los avisos con inspecciones y muestras del mismo lugar y fecha.','Check reports against inspections and samples from the same place and date.','Verificar relatos com inspeções e amostras do mesmo local e data.'),t('Distinguir publicaciones repetidas antes de contar incidentes.','Identify duplicate reports before counting incidents.','Identificar duplicações antes de contar incidentes.')],[link(D.vecinos.url,'Observatorio Ciudadano Río Mapocho'),link('https://alertamapocho.cl/#instagram','Alerta Mapocho')]);
+}
 function suministro({parte,gob,lecturas}){
  const ap=parte?.agua_potable,actual=lecturas.at(-1);
+ const siss=D.territorio.siss,publicado=siss&&dia>=siss.fecha;
+ const rm=publicado&&num(siss.analisis_rm_mas_de),litoral=publicado&&num(siss.analisis_litoral_mas_de);
  const serie=Array.from({length:dias},(_,i)=>mover(dia,i-dias+1)).filter(fd=>fd>=inicio).map(fd=>lecturas.find(x=>x.fecha===fd)||{fecha:fd}),max=d3.max(serie,r=>r.mn);
  const curva=max>0?`<div class="rg-serie">${serie.map(r=>`<div class="rg-dia"><div><i style="min-height:0;height:${r.mn==null?0:100*r.mn/max}%"></i></div><b>${r.mn==null?'—':link(r.url,num3(r.mn))}</b><small>${corto(r.fecha)}</small></div>`).join('')}</div>`:faltan();
  const resumen=ap?datosClave([
  [ap.comunas_con_suministro_normal+'/'+ap.comunas_total,t('comunas con suministro normal','municipalities with normal service','municípios com serviço normal')],
  [ap.maipo_pct+' % / '+ap.pozos_pct+' %',t('río Maipo / pozos','Maipo River / wells','rio Maipo / poços')],
  [num(ap.analisis_sin_incumplimientos),t('análisis sin incumplimientos según el parte','tests compliant per bulletin','análises conformes segundo o boletim')]
- ])+notaSector(t('El parte cubre Lo Barnechea, Vitacura y Las Condes. El total de análisis informado es acumulado.','The bulletin covers Lo Barnechea, Vitacura and Las Condes. The test count is cumulative.','O boletim cobre Lo Barnechea, Vitacura e Las Condes. O total de análises é acumulado.')):
+ ])+notaSector(publicado?t(
+ `Desde noviembre, la SISS informó más de ${rm} análisis en Las Condes, Vitacura y Lo Barnechea y más de ${litoral} entre San Antonio y Algarrobo Norte. No se suman al parte urbano.`,
+ `Since November, SISS reported over ${rm} tests in Las Condes, Vitacura and Lo Barnechea and over ${litoral} from San Antonio to Algarrobo Norte. Do not add these to the city bulletin.`,
+ `Desde novembro, a SISS informou mais de ${rm} análises em Las Condes, Vitacura e Lo Barnechea e mais de ${litoral} de San Antonio a Algarrobo Norte. Não se somam ao boletim urbano.`):t('El parte cubre Lo Barnechea, Vitacura y Las Condes. El total de análisis informado es acumulado.','The bulletin covers Lo Barnechea, Vitacura and Las Condes. The test count is cumulative.','O boletim cobre Lo Barnechea, Vitacura e Las Condes. O total de análises é acumulado.')):
  notaSector(t('La base no incluye un parte de suministro para la fecha elegida.','No service bulletin for this date is available in the dataset.','A base não inclui boletim de abastecimento para a data escolhida.'));
- const contexto=parte?t('Se exigen lecturas sostenidas bajo ','The intake criterion requires repeated readings below ','O critério para captação exige leituras sustentadas abaixo de ')+num(parte.linea_captacion_mg_L)+t(' mg/L. El guion indica que falta la lectura de las 07:00. El valor por sí solo no confirma que se haya captado agua.',' mg/L. One reading cannot confirm intake operation.',' mg/L. Uma leitura isolada não confirma a operação da captação.'):t('Se muestran solo las lecturas disponibles de las 07:00.','Only available 07:00 readings are shown.','Apenas leituras disponíveis das 07:00.');
- const cuerpo=resumen+subt(t('Captación San Enrique','San Enrique intake','Captação San Enrique'),t('Manganeso en el río antes de tratar · 07:00 · mg/L','Manganese in raw water · 07:00 · mg/L','Manganês na água bruta · 07:00 · mg/L'))+
+ const contexto=publicado?t(
+ 'Según la SISS, las plantas que tratan agua del Mapocho seguían cerradas desde el 25 de noviembre. El gráfico muestra agua cruda.',
+ 'According to SISS, plants treating Mapocho water remained closed since November 25. The chart shows raw water.',
+ 'Segundo a SISS, as estações que tratam água do Mapocho permaneciam fechadas desde 25 de novembro. O gráfico mostra água bruta.'):parte?t('Se exigen lecturas sostenidas bajo ','The intake criterion requires repeated readings below ','O critério para captação exige leituras sustentadas abaixo de ')+num(parte.linea_captacion_mg_L)+t(' mg/L. El guion indica que falta la lectura de las 07:00. El valor por sí solo no confirma que se haya captado agua.',' mg/L. One reading cannot confirm intake operation.',' mg/L. Uma leitura isolada não confirma a operação da captação.'):t('Se muestran solo las lecturas disponibles de las 07:00.','Only available 07:00 readings are shown.','Apenas leituras disponíveis das 07:00.');
+ const directa=D.sanitarias.find(x=>x.prestador==='SISS'),aa=D.sanitarias.find(x=>x.prestador==='Aguas Cordillera');
+ const entrada=directa?.filas.filter(x=>x.lugar.includes('San Enrique')&&x.matriz==='Agua cruda'&&x.parametro==='Manganeso'&&x.fraccion==='total'&&x.fecha<=dia).at(-1);
+ const potable=aa?.filas.filter(x=>x.fecha===aa.hasta&&x.parametro==='Manganeso'&&x.fraccion==='total')||[];
+ let detalleSiss='';
+ if(entrada&&dia>=directa.publicado&&aa&&dia>=aa.publicado&&potable.length&&potable.every(x=>x.marca==='<'&&x.limite===potable[0].limite)){
+  detalleSiss=notaSector(link(directa.url_xlsx,'SISS · '+corto(entrada.fecha))+' · '+t('Entrada San Enrique, Mn total','San Enrique inlet, total Mn','Entrada San Enrique, Mn total')+' '+num3(entrada.valor)+' mg/L '+t('(sin hora)','(time unknown)','(sem horário)')+'. '+link(aa.url_xlsx,'Aguas Cordillera · '+corto(aa.hasta))+' · '+t('Red potable','Drinking water','Água potável')+', '+potable.length+'/'+potable.length+' Mn total &lt; '+num3(potable[0].limite)+' mg/L.');
+ }
+ const cuerpo=resumen+sissDia()+detalleSiss+subt(t('Captación San Enrique','San Enrique intake','Captação San Enrique'),t('Manganeso en el río antes de tratar · 07:00 · mg/L','Manganese in raw water · 07:00 · mg/L','Manganês na água bruta · 07:00 · mg/L'))+
  curva+notaSector(contexto)+subt(t('Tomas a lo largo del Mapocho','Intakes along the Mapocho','Captações ao longo do Mapocho'),t('Ubicaciones de referencia','Reference locations','Localizações de referência'))+
  '<div class="rs-mapa" tabindex="0">'+mapaTomas()+'</div>';
  return sector(1,t('¿De dónde viene el agua de la llave?','Where does tap water come from?','De onde vem a água da torneira?'),
  t('Abastecimiento urbano y agua del río antes de entrar a la planta.','Urban supply and river water upstream of the plant.','Abastecimento urbano e água do rio antes da estação de tratamento.'),cuerpo,[
  t('Solicitar a la sanitaria el horario de captación, la fuente usada y los controles a la salida de planta y en la red por comuna.','Ask the supplier for intake hours, actual sources and treated water results at plant outlets and in each network.','Solicitar à operadora horários de captação, origem da água e controles na saída da estação e na rede por município.'),
  t('Publicar por sector los cambios de suministro y la hora de la próxima actualización.','Publish any changes in service by area and the next update time.','Publicar alterações do serviço por setor e o horário da próxima atualização.')
- ],[gob,actual&&!gob&&link(actual.url,t('Lectura puntual','Spot reading','Leitura pontual')),dia>=F.siss.fecha&&link(F.siss.url,'SISS · '+corto(F.siss.fecha)),linkPanel()]);
+ ],[gob,actual&&!gob&&link(actual.url,t('Lectura puntual','Spot reading','Leitura pontual')),publicado&&link(siss.url,'SISS · '+corto(siss.fecha)),linkPanel()]);
 }
 
 function salud({pot}){
@@ -672,12 +793,19 @@ function salud({pot}){
  const clin=dia>=oficial.bocatomas.fecha;
  const retro=pot.n&&pot.publicado>dia?notaSector(t('Reconstrucción por fecha de toma. Publicación del ','Retrospective by sampling date. Published on ','Reconstrução por data de coleta. Publicado em ')+corto(pot.publicado)+'.'):'';
  const contenido=retro+(pot.n?datosClave([[pot.n,t('muestras de agua potable','drinking water samples','amostras de água potável')],[pot.puntos,t('puntos de muestreo','sampling sites','pontos de coleta')],[pot.resultados,t('resultados de laboratorio','laboratory results','resultados de laboratório')]])+
- subt(t('Agua potable · Selección de parámetros','Drinking water · Selected parameters','Água potável · Parâmetros selecionados'),'DS 735 · mg/L · '+intervalo(pot.desde,pot.hasta))+
- filasTabla(cols,tabla,'DEIS · DS 735')+notaSector(t('El primer número cuenta los resultados sobre la referencia y el segundo, el total analizado. El DEIS y el parte urbano cubren distintos puntos y fechas. Los recuentos no se suman.','Ratios count results above the reference out of those tested. Preliminary series by sampling date. Coverage differs from the urban bulletin.','As frações indicam resultados acima da referência entre os analisados. Série preliminar por data de coleta, com cobertura distinta do boletim urbano.'))+
+ subt(t('Agua potable · Seremi','Drinking water · Seremi','Água potável · Seremi'),'DS 735 · mg/L · '+intervalo(pot.desde,pot.hasta))+
+ filasTabla(cols,tabla,'DEIS · DS 735')+notaSector(dia>=D.territorio.siss.fecha?
+ link(D.territorio.siss.url,'SISS · '+corto(D.territorio.siss.fecha))+' · '+t(
+ 'La SISS informó cumplimiento en la red fiscalizada. La tabla de la Seremi incluye otros puntos. Las fracciones indican resultados sobre la referencia del total analizado.',
+ 'SISS reported compliance in the networks inspected. The Seremi table includes other sites. Ratios show results above the threshold out of all tested.',
+ 'A SISS informou conformidade na rede fiscalizada. A tabela da Seremi inclui outros locais. As frações mostram resultados acima da referência entre os analisados.'):
+ t('El primer número cuenta los resultados sobre la referencia y el segundo, el total analizado. El DEIS y el parte urbano cubren distintos puntos y fechas. Los recuentos no se suman.','Ratios count results above the reference out of those tested. Preliminary series by sampling date. Coverage differs from the urban bulletin.','As frações indicam resultados acima da referência entre os analisados. Série preliminar por data de coleta, com cobertura distinta do boletim urbano.'))+
  (ubicaciones?subt(t('Dónde se superó la referencia','Locations above the reference','Locais acima da referência'))+'<div class="rs-indicadores">'+ubicaciones+'</div>':''):faltan())+
  subt(t('Pozo rural de Cuncumén','Rural well at Cuncumén','Poço rural de Cuncumén'),puntos.length?corto(puntos[0][0]):'')+
  (puntos.length?textoSector(t('Antes del tratamiento, dos laboratorios informaron manganeso total de ','Before treatment, two laboratories measured total manganese at ','Antes do tratamento, dois laboratórios mediram manganês total de ')+puntos.map(x=>'<b>'+num3(+x[6])+' mg/L</b> ('+escapar(x[9])+')').join(t(' y ',' and ',' e '))+'. '+t('Faltan muestras simultáneas de la red para estimar cuánto retuvo la planta.','Paired network samples are needed to assess removal.','Faltam amostras simultâneas da rede para estimar a remoção.')):faltan())+
- (clin?notaSector('<b>'+t('Salud','Health','Saúde')+' · '+corto(oficial.bocatomas.fecha)+'.</b> '+t('Minsal informó que la red asistencial no había notificado pacientes con síntomas atribuibles a intoxicación aguda por cobre en alimentos.','Minsal said the care network had not reported patients with symptoms linked to acute copper poisoning from food.','O Minsal informou que a rede não havia notificado pacientes com sintomas atribuíveis à intoxicação aguda por cobre em alimentos.')):'');
+ (dia>=onu.fecha?notaSector(link(onu.url,'ONU Chile · '+corto(onu.fecha))+'. '+t('Continuaba la búsqueda activa de casos. Al cierre del informe no se habían notificado intoxicaciones con síntomas.',
+ 'Active case finding continued. No symptomatic poisonings had been reported by the bulletin date.',
+ 'A busca ativa continuava. Até o boletim não havia registro de intoxicações sintomáticas.')):clin?notaSector('<b>'+t('Salud','Health','Saúde')+' · '+corto(oficial.bocatomas.fecha)+'.</b> '+t('Minsal informó que la red asistencial no había notificado pacientes con síntomas atribuibles a intoxicación aguda por cobre en alimentos.','Minsal said the care network had not reported patients with symptoms linked to acute copper poisoning from food.','O Minsal informou que a rede não havia notificado pacientes com sintomas atribuíveis à intoxicação aguda por cobre em alimentos.')):'');
  return sector(2,t('Agua potable, pozos y salud','Drinking water, wells and health','Água potável, poços e saúde'),
  t('Datos preliminares de sistemas rurales y urbanos. Estos resultados no permiten atribuir causas.','These comparisons flag results for verification. The cause remains open.','A comparação identifica resultados a verificar. A causa permanece em aberto.'),contenido,[
  t('Pedir a la Seremi contramuestras y controles simultáneos de pozo, planta y red en Cuncumén.','Ask health authorities for repeat samples and simultaneous well, plant and network testing in Cuncumén.','Pedir à autoridade sanitária novas coletas e resultados simultâneos do poço, estação e rede em Cuncumén.'),
@@ -707,11 +835,26 @@ function canales({reg,tomas,gob,numAbiertas,suma,s}){
  const idMinuta=url=>Number(url.match(/B0(1[234])/)?.[1]||0);
  const docs=[...new Set(reg.detalle.map(x=>x.fuente))].sort((a,b)=>idMinuta(a)-idMinuta(b)).map(url=>link(url,'ACHIPIA '+(url.match(/B0(1[234])/)?.[1]||'')));
  const bo=oficial.bocatomas;
+ const c=campanas,actualizado=dia>=c.publicado;
+ let medido=claves+tabla+puntual;
+ if(actualizado){
+  const {mn,cu,so4}=c.acumulado;
+  const recuento=t('Resultados sobre la referencia de riego','Results above irrigation guidelines','Resultados acima da referência de irrigação');
+  const nombre=t('Muestras sobre la referencia por sector','Samples above reference by sector','Amostras acima da referência por setor');
+  medido=subt(recuento,intervalo(c.desde,c.hasta))+
+   datosClave([mn,cu,so4].map((par,i)=>[par.join('/'),cols[i+1]]))+
+   notaSector(t('Solo resultados cuantificados de siete campañas.','Quantified results only, seven surveys.','Apenas resultados quantificados de sete campanhas.')+' NCh 1333 · '+refs+' mg/L.')+
+   subt(nombre,intervalo(c.reapertura,c.hasta))+
+   filasTabla([t('Sector','Area','Setor'),cols[1],cols[2]],c.sectores.map(([n,m,k])=>[n,m+' %',k+' %']),nombre)+
+   notaSector(t('¹ Bocatoma Romero. Porcentajes publicados por ACHIPIA para las cuatro campañas que coinciden con la reapertura. Están incluidas en las siete de arriba. Los dos metales corresponden a la fracción total.',
+   '¹ Romero intake. Percentages published by ACHIPIA for the four rounds around reopening, included in the seven above. Both metals are total concentrations.',
+   '¹ Captação Romero. Percentuais publicados pela ACHIPIA para quatro campanhas da reabertura, incluídas nas sete acima. Metais totais.'));
+ }
  return sector(3,t('Canales y bocatomas de riego','Irrigation canals and intakes','Canais e captações de irrigação'),
- t('Los registros de apertura y las muestras de calidad tienen fechas distintas.','Opening is operational. Water quality is measured by canal and date.','A abertura indica operação. A qualidade é medida por canal e data.'),claves+tabla+puntual+escenario,[
+ t('Los registros de apertura y las muestras de calidad tienen fechas distintas.','Opening is operational. Water quality is measured by canal and date.','A abertura indica operação. A qualidade é medida por canal e data.' )+(actualizado&&tomas?' '+numAbiertas+t(' bocatomas abiertas.',' intakes open.',' captações abertas.') :''),medido+escenario,[
  t('Comparar horarios y caudales de cada bocatoma con los turnos de riego.','Match opening times and flows at each intake with farm irrigation schedules.','Cruzar horários de abertura e vazões de cada captação com os turnos de irrigação.'),
  t('Muestrear el mismo día en la bocatoma y en el predio. Publicar los resultados por canal.','Sample the intake and farm delivery point on the same day. Publish results by canal.','Coletar na captação e na entrega à propriedade no mesmo dia. Publicar resultados por canal.')
- ],[gob||(dia===bo.fecha&&link(bo.url,'Minsal'))||(dia===bo.abiertas.fecha&&link(bo.abiertas.url,'BioBioChile')),...docs,otra&&link(otra.url,'ACHIPIA 15 · p. 9'),linkPanel()]);
+ ],[gob||(dia===bo.fecha&&link(bo.url,'Minsal'))||(dia===bo.abiertas.fecha&&link(bo.abiertas.url,'BioBioChile')),...(actualizado?[11,12].map(n=>link(c.url+'#page='+n,'ACHIPIA 15 · p. '+n)):docs),!actualizado&&otra&&link(otra.url,'ACHIPIA 15 · p. 9'),linkPanel()]);
 }
 
 function agricultura({s,parte}){
@@ -735,11 +878,18 @@ function agricultura({s,parte}){
     [pinto.zona,ha(pinto.frutales_ha),'≈ '+ha(pinto.hortalizas_ha)],
     [curacavi.zona,'≈ '+ha(curacavi.frutales_ha),ha(curacavi.hortalizas_ha)],
     [otros,'≈ '+ha(resto.frutales_ha),'≈ '+ha(resto.hortalizas_ha)]
-   ],ambito)+notaSector(t('≈ Estimación por diferencia. Las otras comunas son El Monte, Talagante, Padre Hurtado, Peñaflor, Maipú y Pudahuel. No se sabe qué superficie recibió agua del río.',
+   ],ambito)+notaSector(t('≈ Estimación por diferencia. Se desconoce el área regada con agua del río.',
    '≈ Estimated by subtraction. The figures describe planted land. The area irrigated with river water is unknown.',
    '≈ Estimativa por diferença. As áreas indicam o cultivo, sem especificar quais receberam água do rio.'));
   fuentes.push(link(fuente.url,'GPS Property · La Tercera'));
  }else contenido+=subt(t('Superficie agrícola','Agricultural area','Área agrícola'))+faltan();
+ const indap=D.territorio.indap;
+ if(indap&&dia>=indap.publicado){
+  contenido+=notaSector(link(indap.url,'INDAP · '+corto(indap.publicado))+' · '+t(
+   `Catastro preliminar de ${indap.agricultores} pequeños agricultores afectados por falta de riego. Revisión de compensaciones en enero de 2027.`,
+   `Preliminary count of ${indap.agricultores} small farmers affected by irrigation shortages. Compensation review planned for January 2027.`,
+   `Cadastro preliminar de ${indap.agricultores} pequenos agricultores afetados pela falta de irrigação. Revisão de compensações prevista para janeiro de 2027.`));
+ }
  contenido+=subt(t('Cobre en suelo agrícola','Copper in agricultural soils','Cobre no solo agrícola'),s?intervalo(s.inicio,s.fin):'');
  if(s){
   const escala=Math.max(s.mediana,s.regional);
@@ -752,16 +902,18 @@ function agricultura({s,parte}){
    textoSector(t(`Las ${num(s.n)} mediciones variaron entre ${num(s.min)} y ${num(s.max)} ${s.unidad}. La mediana de la campaña equivale a ${num(s.mediana/s.regional,2)} veces la del Mapocho Bajo.`,
    `The ${num(s.n)} measurements ranged from ${num(s.min)} to ${num(s.max)} ${s.unidad}. The median was ${veces(s.mediana/s.regional)} the Lower Mapocho median.`,
    `As ${num(s.n)} medições variaram entre ${num(s.min)} e ${num(s.max)} ${s.unidad}. A mediana foi ${veces(s.mediana/s.regional)} a do Baixo Mapocho.`))+
-   notaSector(t('Estas muestras preceden a las descargas del 19 y 20 de diciembre. La mediana regional sirve de comparación y no es un límite sanitario. Los metales pueden permanecer años en el suelo.',
+   notaSector(t('Muestreo previo al 19 de diciembre. La mediana regional es descriptiva. Los metales pueden persistir años en el suelo.',
    'Sampling preceded the December 19–20 discharges. The difference cannot establish the origin of the copper.',
    'A coleta antecedeu os despejos de 19 e 20 de dezembro. A diferença não permite atribuir o cobre ao derramamento.'));
   fuentes.push(link(s.url,'ACHIPIA · '+corto(s.publicacion)));
  }else contenido+=faltan();
  contenido+=subt(lechuga?t('Lechugas de María Pinto','Lettuce from María Pinto','Alfaces de María Pinto'):t('Control de alimentos','Food monitoring','Controle de alimentos'),lechuga?corto(F.minsal.fecha):'');
  if(lechuga){
-  contenido+=textoSector(t('Minsal limitó la restricción de venta al predio donde detectó cobre elevado en una lechuga. Se desconoce el origen del cobre. Falta confirmar el estado actual de la medida.',
+  contenido+=textoSector(t('Minsal restringió la venta en un predio por cobre elevado en una lechuga. Se desconocen el origen del cobre y la vigencia actual de la medida.',
   'Chile’s Ministry of Health restricted lettuce sales only from the farm where a sample showed elevated copper. Its report did not establish the source.',
   'O Ministério da Saúde restringiu a venda de alface apenas na propriedade onde a amostra apresentou cobre elevado. O informe não identificou a origem do cobre.'));
+  if(dia>=onu.fecha)contenido+=notaSector(link(onu.url,'ONU Chile · '+corto(onu.fecha))+'. '+t('Agricultura informó que no había restricciones generales de riego o venta. El informe no precisa la situación de ese predio.','Agriculture reported no general irrigation or sales restrictions. The specific farm was not addressed.','Agricultura não informou restrições gerais à irrigação ou à venda. Não há detalhes da propriedade.'));
+  if(dia>=inta.publicado)fuentes.push(link(inta.url,'INTA · '+t('ver Monitoreo local','see Local monitoring','ver Monitoramento local')));
   fuentes.push(link(F.minsal.url,'Minsal · '+corto(F.minsal.fecha)));
  }else contenido+=faltan();
  if(F.suelo.fecha_declaracion<=dia)fuentes.push(link(F.suelo.declaracion,t('Ciencia del Suelo','Soil Science','Ciência do Solo')+' · '+corto(F.suelo.fecha_declaracion)));
@@ -802,6 +954,7 @@ function costa({h,marina}){
  const registro=id=>D.evidencia_ambiental.find(r=>r.id===id&&r.fecha_pub&&r.fecha_pub<=dia&&(!r.fecha_obs||r.fecha_obs<=dia));
  const carpas=registro('EM-02a'),peces=carpas||registro('EM-02c'),vida=registro('UCF-01a'),estuario=registro('CO-03');
  const hallazgos=[
+  dia>=aves.fecha&&link(aves.url,corto(aves.fecha)+' · Los Leones')+'. '+t('Sigue en estudio la causa de muerte de aves en la laguna del club de golf.','The cause of bird deaths in the golf club lagoon is under investigation.','A causa da morte de aves na lagoa do clube de golfe segue em investigação.'),
   peces&&'<b>'+corto(peces.fecha_obs)+' · El Monte.</b> '+(carpas?t('Tres carpas muertas en La Patera.','Three dead carp at La Patera.','Três carpas mortas em La Patera.'):t('Peces muertos en el Mapocho.','Dead fish in the Mapocho.','Peixes mortos no Mapocho.'))+' '+t('Causa sin confirmar.','Cause unconfirmed.','Causa sem confirmação.'),
   vida&&'<b>'+corto(vida.fecha_obs)+' · El Trapiche.</b> '+t('Menor diversidad de invertebrados que en octubre (preliminar).','Lower invertebrate diversity than in October (preliminary).','Menor diversidade de invertebrados que em outubro (preliminar).'),
   estuario&&'<b>'+corto(estuario.fecha_obs)+' · '+t('Estuario','Estuary','Estuário')+'.</b> '+t('SECOS y la UC muestrearon agua y sedimentos. La nota no da resultados.','SECOS and UC sampled water and sediment. No results in the release.','SECOS e UC coletaram água e sedimentos. A nota não traz resultados.')
@@ -874,14 +1027,15 @@ function resumenRio(a,sec){
  const muestras=a.filas.filter(f=>f.k==='mn'&&f.ultimo).map(f=>f.ultimo);
  const ultimaM=d3.greatest(muestras,r=>r.h);
  const fechaLab=ultimaM?corto(ultimaM.d):'';
- const labTexto=ultimaM?t('Última muestra registrada en el tramo alto el ','The latest sample at the upper monitoring sites is dated ','A última amostra dos pontos de controle do trecho superior é de ')+fechaLab+'.':'';
+ const jm=muestras.find(r=>r.id==='RM-LA');
+ const labTexto=jm?link(base.urls[jm.doc],'Junta Molina · '+momento(jm))+' · '+t('Manganeso total','Total manganese','Manganês total')+' '+num(jm.v)+' mg/L.':ultimaM?t('Última muestra registrada en el tramo alto el ','The latest sample at the upper monitoring sites is dated ','A última amostra dos pontos de controle do trecho superior é de ')+fechaLab+'.':'';
  const acciones=[
   fechaSim<dia?t('Actualizar la simulación con los caudales y las descargas posteriores al ','Update the simulation with flows and discharges after ','Atualizar a simulação com as vazões e descargas posteriores a ')+corto(fechaSim)+'.':
   t('Confirmar los caudales y las descargas usados en la simulación.','Verify the flow and discharge data used by the simulation.','Verificar as vazões e descargas usadas na simulação.'),
   t('Coordinar controles el mismo día en bocatomas, redes de agua potable y predios regados.','Request samples taken on the same day in all three reaches to check the estimates.','Solicitar amostras do mesmo dia nos três trechos para verificar as estimativas.')
  ];
  const modelo=t('Modelo DIINF USACH','DIINF USACH model','Modelo DIINF USACH');
- const ficha=link(base.ficha,t('Mediciones de laboratorio · SMA','Laboratory results · SMA','Resultados laboratoriais · SMA'));
+ const ficha=snifa();
  return `<section class="rg" data-pagina="0" aria-label="${tabs()[0]}">
  <div class="rg-top"><div class="re-blanco">${logo.outerHTML}</div>
  <div><span>${rotulo()}</span><time datetime="${dia}">${fecha(dia)}</time></div></div>
@@ -900,7 +1054,7 @@ function resumenRio(a,sec){
  <p class="rg-lab">${t('Laboratorio','Laboratory','Laboratório')+' ·'} ${labTexto}</p>
  <div class="rg-rec"><h3>${t('Recomendaciones de seguimiento','Recommended follow-up','Recomendações de acompanhamento')}</h3>
  <ol>${acciones.map(x=>'<li>'+x+'</li>').join('')}</ol></div>
- <div class="rg-pie"><div><strong>${t('Fuentes','Sources','Fontes')}</strong> ${link('https://observatorio.informatica.usach.cl/mapocho/',modelo)} &nbsp;·&nbsp; ${ficha}${[sec.gob,sec.pot.n&&link(sec.pot.url,'DEIS'),sec.s&&link(sec.s.url,'ACHIPIA')].filter(Boolean).map(x=>' · '+x).join('')}</div>
+ <div class="rg-pie"><div><strong>${t('Fuentes','Sources','Fontes')}</strong> ${link('https://observatorio.informatica.usach.cl/mapocho/',modelo)} &nbsp;·&nbsp; ${ficha}${[sec.gob,sec.pot.n&&link(sec.pot.url,'DEIS'),sec.s&&link(campanas.url,'ACHIPIA'),dia>=inta.publicado&&link(inta.url,'INTA')].filter(Boolean).map(x=>' · '+x).join('')}</div>
  <p><b>Manuel Villalobos Cid · Miguel Cárcamo Vásquez</b> &nbsp;·&nbsp; DIINF USACH</p>
  <span>${t('Contraparte sanitaria','Health liaison','Contraparte sanitária')} · Macarena Vera Rivero · <a href="mailto:macarena.vera@usach.cl">macarena.vera@usach.cl</a></span></div>
  </section>`;
@@ -917,21 +1071,38 @@ function render(){
  q('.re-acciones').hidden=false;q('.re-tabs').hidden=false;
  const a=calcular(dia);
  const sec=datosSector();
- salida.innerHTML=resumenRio(a,sec)+suministro(sec)+salud(sec)+canales(sec)+agricultura(sec)+costa(sec)+medicionesCanales()+estaciones(a)+contraste(a);
+ salida.innerHTML=resumenRio(a,sec)+suministro(sec)+salud(sec)+canales(sec)+agricultura(sec)+costa(sec)+medicionesCanales()+locales()+estaciones(a)+contraste(a)+paginaComunidad();
  verHoja(hoja);
 }
 let hoja=0;
 function verHoja(i){
  hoja=i;q('#reporte-menu').value=String(i);
- const csv=q('#reporte-csv'),area=i>0&&i<7;
- csv.title=area?t('Datos de agua, riego, suelo y costa','Water, irrigation, soil and coast data','Dados de água, irrigação, solo e costa'):t('Series de laboratorio y modelo','Laboratory and model series','Séries de laboratório e modelo');
+ const csv=q('#reporte-csv'),area=i>0&&i<=7;
+ csv.title=i===7?t('Mediciones locales','Local measurements','Medições locais'):area?t('Datos de agua, riego, suelo y costa','Water, irrigation, soil and coast data','Dados de água, irrigação, solo e costa'):t('Series de laboratorio y modelo','Laboratory and model series','Séries de laboratório e modelo');
  csv.setAttribute('aria-label',csv.title+' · CSV');
- csv.onclick=area?csvAreas:exportar;
+ if(i===10)csv.setAttribute('aria-label',csv.title=t('Reportes y redes · CSV','Community reports · CSV','Relatos e redes · CSV'));
+ csv.onclick=i===10?()=>window.datosComunidad.exportar(dia):area?csvAreas:exportar;
  for(const b of dlg.querySelectorAll('[data-hoja]'))b.setAttribute('aria-pressed',String(+b.dataset.hoja===i));
  for(const s of dlg.querySelectorAll('[data-pagina]'))s.classList.toggle('re-activa',+s.dataset.pagina===i);
  dlg.scrollTop=0;
 }
-btn.onclick=()=>{hoja=0;estructura();dlg.showModal();dlg.scrollTop=0};
+function abrirReporte(i){
+ hoja=i;estructura();dlg.showModal();dlg.scrollTop=0;
+}
+btn.onclick=()=>abrirReporte(0);
+function accesosLocales(){
+ const sitio=(id,titulo,detalle)=>{
+  const el=document.querySelector(id);
+  el.innerHTML=`<div><b>${titulo}</b><span>${detalle}</span></div><button type="button" aria-haspopup="dialog" aria-controls="reporte-dia">${t('Ver muestras locales','Local samples','Ver amostras locais')} →</button>`;
+  el.querySelector('button').onclick=()=>{dia=ultima;abrirReporte(7)};
+ };
+ sitio('#loc-agua','Talagante · '+t('Observatorio Ciudadano','Community monitoring','Observatório Cidadão'),
+   t('Río, canal y humedal','River, canal and wetland','Rio, canal e área úmida')+' · '+corto(D.locales[0].fecha)+' / '+corto(D.locales.at(-1).fecha)+' · Fundación Frente de RIO');
+ sitio('#loc-agro','Curacaví / María Pinto · '+inta.fuente,
+   t('Agua de riego, suelo y lechugas. Muestras del ','Irrigation water, soil and lettuce. Samples from ','Água de irrigação, solo e alface. Coleta de ')+corto(inta.fecha)+'.');
+}
+accesosLocales();
+idioma.addEventListener('change',accesosLocales);
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 idioma.addEventListener('change',estructura);
 estructura();
