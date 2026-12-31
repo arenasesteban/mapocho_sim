@@ -1,8 +1,8 @@
 """Calibración bayesiana del modelo del evento con nautilus (muestreo anidado), en vez de GLUE.
 
-    python scripts/calibrar_nautilus.py                    # -> data/calibracion.json, con el objetivo de E4 (#73)
+    python scripts/calibrar_nautilus.py                    # -> data/calibracion.json, con el objetivo de E9 (#170)
     RIOSIM_ABAJO=0 python scripts/calibrar_nautilus.py     # sin las mediciones de prensa aguas abajo
-    RIOSIM_RESIDUAL_DIAS=0 python scripts/calibrar_nautilus.py   # residual sin un factor por día, 7 al 17-12
+    RIOSIM_RESIDUAL_DIAS=1 python scripts/calibrar_nautilus.py   # + un factor del residual por día, 7 al 17-12 (E4–E7)
     RIOSIM_K_ABAJO=1 python scripts/calibrar_nautilus.py        # + pérdida de Mn propia desde Junta Molina al mar (#9)
     RIOSIM_DGA_LAB=1 python scripts/calibrar_nautilus.py      # + muestras del laboratorio de la DGA
     RIOSIM_PENDIENTE=1 python scripts/calibrar_nautilus.py    # + cociente de pendientes SO4/Mn por punto (#46)
@@ -69,16 +69,17 @@ sys.path.insert(0, str(RAIZ / "scripts")); sys.path.insert(0, str(RAIZ))
 import calibrar as C                                        # noqa: E402
 from riosim import objetivo as F                            # noqa: E402
 
-# Tolerancia de hora de las muestras (#167): RIOSIM_TOL_H horas (E9: 2). Por omisión 0, el residuo de siempre,
-# para que las calibraciones publicadas se reproduzcan.
-TOL_H = float(os.environ.get("RIOSIM_TOL_H", 0.0))
+# Tolerancia de hora de las muestras (#167): RIOSIM_TOL_H horas. Por omisión 2, la de E9, la calibración publicada
+# (#170); RIOSIM_TOL_H=0 da el residuo de E4–E7.
+TOL_H = float(os.environ.get("RIOSIM_TOL_H", 2.0))
 from riosim import observaciones as O                       # noqa: E402
 from riosim.evento import Evento                            # noqa: E402
 
-# Por defecto, el objetivo de E4, la calibración publicada (#69, #73): prensa aguas abajo y un factor del residual
-# por día. Un test compara estos valores con el `objetivo` guardado en data/calibracion.json.
+# Por defecto, el objetivo de E9, la calibración publicada (#170): prensa aguas abajo y sin factores del residual
+# por día (residual_m05–m17, #159: eran un ajuste empírico). Un test compara estos valores con el `objetivo`
+# guardado en data/calibracion.json.
 ABAJO = os.environ.get("RIOSIM_ABAJO", "1") == "1"
-RESIDUAL_DIAS = os.environ.get("RIOSIM_RESIDUAL_DIAS", "1") == "1"
+RESIDUAL_DIAS = os.environ.get("RIOSIM_RESIDUAL_DIAS", "0") == "1"
 # Rango de los factores diarios del residual (RIOSIM_RESIDUAL_DIAS=1). E3 usó 0,2–5 y cuatro días quedaron en un borde.
 RESIDUAL_M = tuple(float(x) for x in os.environ.get("RIOSIM_RESIDUAL_M", "0.1:10").split(":"))
 DGA_LAB = os.environ.get("RIOSIM_DGA_LAB", "0") == "1"
