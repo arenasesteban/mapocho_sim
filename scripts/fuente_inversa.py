@@ -107,8 +107,12 @@ def argumentos():
         a.post_cese = int(bool(json.loads((RAIZ / "data/evento.json").read_text()).get("residual_post_cese", {}).get("activa")))
     if a.post_cese and a.agua and set(a.especies) - {"mn"}:
         # la base por tipo de agua lleva la composición de cada tipo; la mezcla del residual después del cese
-        # (#166) cambia el Cu y el SO4 de ese residual y no está en la base. El Mn no cambia: --especies mn sí vale.
-        ap.error("con el residual post-cese (#166), --agua solo admite --especies mn")
+        # (#166) cambia el Cu y el SO4 de ese residual y no está en la base. El Mn no cambia. Es un aviso y no un
+        # error porque la cadena de E9 (P5) reconstruye las tres especies así: su Cu y SO4 después del cese llevan
+        # la composición de la base, no la de la mezcla.
+        print("AVISO: con el residual post-cese (#166), el Cu y el SO4 después del cese usan la composición de la base "
+              "por tipo de agua, no la de la mezcla neutralizada/PLS; solo el Mn es exacto (--especies mn).",
+              file=sys.stderr, flush=True)
     if not a.agua and len(a.especies) != 1:
         ap.error("el flujo de masa es de una especie: varias especies juntas van con --agua")
     return a

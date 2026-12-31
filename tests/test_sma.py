@@ -215,13 +215,13 @@ def test_corte_de_la_descarga_conserva_el_volumen_del_bloque():
 def test_residual_post_cese_mezcla_pls_sin_cambiar_el_mn():
     """#166: con residual_post_cese activa, después del cese el residual es una mezcla de agua neutralizada y PLS
     con φ estimada desde las muestras; el Mn del residual (la masa calibrada) no cambia, la acidez y el Cu sí.
-    Antes del cese, nada cambia. Sin `activa` (por omisión), el residual es agua neutralizada."""
+    Antes del cese, nada cambia. Sin `activa`, el residual es agua neutralizada (E9 la activa, #170)."""
     import numpy as np
     import json
     from riosim.evento import Evento, horas
     raiz = Path(__file__).resolve().parents[1]
     base = Evento(raiz)
-    assert not base.cfg["residual_post_cese"]["activa"]
+    base.cfg["residual_post_cese"]["activa"] = False
     fr = base.fraccion_pls_post_cese()
     assert fr["phi"] and all(0.0 <= f <= 1.0 for f in fr["phi"])
     assert fr["phi"][0] > fr["phi"][-1]               # la parte de PLS baja en los días siguientes al cese
