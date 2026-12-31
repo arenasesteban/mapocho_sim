@@ -1,5 +1,19 @@
 # Cambios
 
+## 2026.12.31.3 · 31-12-2026, 21:00 de Santiago
+
+Panel de Manuel Villalobos Cid (PR #186) sobre la 2026.12.31.2. Incluye su versión local 2026.12.31.2 de las 17:45, que no se publicó: ese número quedó para el corte al 30-12 (PR #185).
+
+Corrección de series observadas, indicadores, San Enrique y descargas. Nueva selección de fecha con recuento por lugar, últimas fechas por serie, planillas separadas de la SISS, DEIS y Observatorio Ciudadano. Consulta de avisos y redes por fecha, comuna y folio. Nueva página de comunidad en el informe. Usa la simulación de la 2026.12.31.2: E9 hasta el 30-12 a las 23:00. [Fuentes, alcance y reproducción](panel/analisis/FUENTES31.md).
+
+### Panel local 2026.12.31.2 (17:45, no publicado)
+
+[Fuentes y validación](panel/analisis/FUENTES31.md).
+
+- Reporte por fecha con una octava página y CSV de monitoreo local. Mediciones de la Fundación Frente de RIO en Talagante y resultados del INTA en Curacaví y María Pinto. Siete campañas de riego de ACHIPIA con desglose por sector.
+- Dos anexos SMA del 29 y 30, informes DGA 441 y 445, 58 lecturas nuevas en Los Almendros, parte del 31 y vigilancia DEIS con SISS.
+- Se amplían el diagrama km–tiempo, la grilla y el calendario de mediciones de recuperación. El APR se presenta aparte. Se corrige la fecha que acompaña al mapa del mar en las fuentes de biodiversidad.
+
 ## 2026.12.31.2 · 31-12-2026, 20:00 de Santiago
 
 Base: `master` de `miguelcarcamov/mapocho_sim` en `242a2ed`. Misma calibración E9, sin recalibrar: bandas y masa al mar rehechas con la ventana nueva (P6).
