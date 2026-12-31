@@ -122,6 +122,10 @@ def filas(db: dict, E: dict) -> list[dict]:
 
     # --- Último balance de la empresa: documento, cierre y la descarga de Trampa de Piedra (#114, #122)
     ult = E["descarga"]["ultima"]
+    # el texto cita el balance por su número en la ficha 536; si el último balance viene de otra ficha (#163), hay que
+    # decir cuál en el texto antes de publicar
+    if E["descarga"].get("ficha_doc", 536) != 536:
+        raise SystemExit(f"El último balance es de la ficha {E['descarga']['ficha_doc']}: actualizar el texto que cita balance_doc")
     fila("balance_doc", int(E["descarga"]["doc"]), "documento del SNIFA con el último balance de la empresa")
     fila("balance_fin_dia", _dia(ult[-1]["fin"]), "día en que cierra el último balance")
     fila("balance_fin_hora", ult[-1]["fin"][11:16], "hora en que cierra el último balance")
