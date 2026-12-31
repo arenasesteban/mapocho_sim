@@ -87,7 +87,7 @@ with sync_playwright() as pw:
       return [d.cortes[0].fin_mapa, d.desembocadura.at(-1).t, d.dga_publica.at(-1).t,
         d.vigilancia.publicado, d.vigilancia.consultado, d.documentos_538.consultado];
     }""")
-    assert cortes == ["2026-12-28T23:00", "2026-12-28T23:00", "2026-12-31T16:44",
+    assert cortes == ["2026-12-30T23:00", "2026-12-30T23:00", "2026-12-31T16:44",
                       "2026-12-30", "2026-12-31", "2026-12-31"], cortes
 
     # Cada anexo de la ficha 538 aporta 17 puntos de agua superficial y catorce lecturas
@@ -157,7 +157,7 @@ with sync_playwright() as pw:
         for seccion, identificador, valores, dato in (
             ("personas", "resp-salud", ["0 / 11", "0 / 28"], "0.4 mg/L"),
             ("vida", "biodiversidad", ["86.74 mg/L", "1.06 mg/L"], "Junta Molina"),
-            ("mar", "bio-mar", ["64.1 t", "29.3–103.8 t"], "0.161 mg/L"),
+            ("mar", "bio-mar", ["64.2 t", "29.4–104 t"], "0.159 mg/L"),
             ("plantas", "bio-plantas", ["7", "4"], "1.06 mg/L"),
         ):
             destino = "af-" + seccion

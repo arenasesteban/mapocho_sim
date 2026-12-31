@@ -6,7 +6,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 archivo = Path(sys.argv[1] if len(sys.argv) > 1 else 'panel/index.html').resolve()
-cierre = datetime.fromisoformat('2026-12-28T23:00')
+cierre = datetime.fromisoformat('2026-12-30T23:00')
 ultima = datetime.fromisoformat('2026-12-31T16:44')
 ventana = timedelta(hours=72)
 errores = []
@@ -26,7 +26,7 @@ with sync_playwright() as pw:
     grafico = p.locator('#hovmoller')
     ficha = p.locator('#hov-dato')
     p.locator('.hov-cola').wait_for(state='visible')
-    assert '28 dic · 23:00' in p.locator('#hov-contexto').inner_text()
+    assert '30 dic · 23:00' in p.locator('#hov-contexto').inner_text()
     assert '31 dic · 07:00' in ficha.inner_text() and '0,4 mg/L' in ficha.inner_text()
     assert 'sin fracción' in ficha.inner_text() and 'Sin estimación' in ficha.inner_text()
     assert ficha.locator('a[href^="https://"]').count() == 1
@@ -55,7 +55,8 @@ with sync_playwright() as pw:
     p.locator('[data-hov="fin"]').click()
     p.locator('[data-hov="-1"]').click()
     assert '30 dic · 07:00' in ficha.inner_text() and '0,485 mg/L' in ficha.inner_text()
-    assert p.evaluate('mapaRio.paso()') == paso
+    # El 30-12 a las 07:00 queda dentro de la simulación: el mapa sigue al diagrama.
+    assert p.evaluate('mapaRio.paso()') != paso and p.evaluate("mapaRio.datos()[mapaRio.paso()].t") == '2026-12-30T07:00'
     p.locator('#hov-par').select_option('ph')
     p.locator('#hov-fuente').select_option('sensor')
     assert p.evaluate('mapaRio.par()') == 'ph'

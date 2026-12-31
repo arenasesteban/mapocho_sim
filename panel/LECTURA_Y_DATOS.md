@@ -1,6 +1,6 @@
 # Lectura de la cuenca y datos medidos
 
-Esta versión mantiene el cálculo de la rama `mejora-mapa-vida` con cierre el 28 de diciembre de 2026 a las 23:00, hora de Chile. El aviso del mapa indica hasta qué día se usaron muestras para el cálculo. La grilla puede contener mediciones más recientes. Una observación adicional por sí sola no modifica la simulación.
+Esta versión usa el cálculo de la versión 2026.12.31.2, con cierre el 30 de diciembre de 2026 a las 23:00, hora de Chile. El aviso del mapa indica hasta qué día se usaron muestras para el cálculo. La grilla puede contener mediciones más recientes. Una observación adicional por sí sola no modifica la simulación.
 
 ## Ubicación y privacidad
 
@@ -12,7 +12,7 @@ La lupa permite consultar coordenadas en orden latitud, longitud. El selector de
 
 Elige una fecha en **Reporte**. La vista **Global** prepara una página con el promedio de manganeso total de todo el recorrido, desde Los Bronces hasta Llolleo. El botón **PDF completo** reúne la síntesis y las fichas de seguimiento disponibles al corte. **PDF de esta vista** permite imprimir solo la sección elegida, incluidos los dos anexos técnicos. La versión del 31 de diciembre abarca ocho páginas de seguimiento. En teléfonos, el selector de sección reemplaza la fila de pestañas.
 
-El calendario abarca del 24 de noviembre al 31 de diciembre de 2026, hora de Santiago. El cálculo usa la última hora simulada disponible hasta el día elegido, visible junto al promedio. Si la fecha del informe supera el cierre del 28 de diciembre a las 23:00, se conserva la fecha real de la estimación. El informe se reconstruye con los datos de esta versión y no cambia el reloj del mapa.
+El calendario abarca del 24 de noviembre al 31 de diciembre de 2026, hora de Santiago. El cálculo usa la última hora simulada disponible hasta el día elegido, visible junto al promedio. Si la fecha del informe supera el cierre del 30 de diciembre a las 23:00, se conserva la fecha real de la estimación. El informe se reconstruye con los datos de esta versión y no cambia el reloj del mapa.
 
 ### Qué contiene cada vista
 

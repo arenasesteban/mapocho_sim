@@ -1,6 +1,6 @@
 # Mapocho–Maipo | Fuentes del 31 de diciembre de 2026
 
-La edición 2026.12.31.3 distingue la fecha de muestreo, la publicación y el cierre de cada simulación. Las horas corresponden a Santiago. Mantiene el modelo E9 publicado en el repositorio de Miguel Cárcamo en `a785c04`. El río se simuló hasta el 28 a las 23:00. El último mapa marino corresponde al 27 a las 08:00 y el balance de OpenDrift llega a las 09:00 del mismo día. La masa acumulada en la desembocadura y la que permanece disuelta en el área marina tienen significados diferentes.
+La edición 2026.12.31.3 distingue la fecha de muestreo, la publicación y el cierre de cada simulación. Las horas corresponden a Santiago. Usa el corte de la versión 2026.12.31.2 (PR #185): el modelo E9 sin recalibrar, con el río simulado hasta el 30 a las 23:00. El último mapa marino corresponde al 27 a las 08:00 y el balance de OpenDrift llega a las 09:00 del mismo día. La masa acumulada en la desembocadura y la que permanece disuelta en el área marina tienen significados diferentes.
 
 ## Mediciones locales
 

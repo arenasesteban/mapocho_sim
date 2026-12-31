@@ -9,10 +9,10 @@
  "verificacion": "coincide valor a valor con las descargas originales DGA del 14 al 22-12-2026 publicadas en github.com/estepaLabs/mineriatransparente",
  "archivo": "dga.xlsx",
  "sha256_archivo": "b1bffd51f4ffe929afec2694827e9bff20d40f1d8373329bf61da86f84e7c6e0",
- "filas": 2839,
+ "filas": 2897,
  "desde": "01-11-2026 00:14",
- "hasta": "30-12-2026 11:44",
- "sha256_csv": "763927587f304da511f7b078517b4eacca4397956fbb8e8cf7c4593e2361f4fb",
+ "hasta": "31-12-2026 16:44",
+ "sha256_csv": "5c638091d2edcae7c4cab6ebf3e761788b301bfd428c1fd1cd6bc4e6800947fe",
  "caudal": "Caudal tomado directamente de la DGA (DGASAT, valores instantáneos, consulta del 24-12-2026). La DGA revisó hacia atrás la serie preliminar: la recopilación de Minería Transparente traía caudales hasta ×2,1 los actuales (×1,1 desde el 18-11, ×1,4 el 9-12, ×2,1 el 22-12). Temperatura, precipitación y turbiedad siguen de la recopilación; conductividad y pH coinciden valor a valor con la DGA actual (2521 lecturas).",
  "agregado_26": {
   "archivo": "los_almendros_dgasat_23a26dic.csv",
@@ -56,7 +56,7 @@
   "fuente": "https://mineriatransparente.cl/data/los-bronces/dga/datos_dga_mapocho.xlsx",
   "licencia": "CC BY 4.0"
  },
- "agregado": {
+ "agregado_30": {
   "archivo": "los_almendros_mt_29a30dic.csv",
   "desde": "29-12-2026 08:14",
   "hasta": "30-12-2026 11:44",
@@ -66,5 +66,33 @@
   "nota": "Caudal, conductividad, pH, temperatura y turbiedad de la recopilación de Minería Transparente (datos preliminares de la DGA), bajada el 30-12-2026 a las 14:35; llega al 30-12 a las 11:44. La lectura común del 29-12 a las 07:44 coincide con la serie anterior.",
   "fuente": "https://mineriatransparente.cl/data/los-bronces/dga/datos_dga_mapocho.xlsx",
   "licencia": "CC BY 4.0"
+ },
+ "agregado": {
+  "archivo": "medidas31.zip/los_almendros.csv (de los_almendros_nuevos.csv)",
+  "desde": "30-12-2026 12:14",
+  "hasta": "31-12-2026 16:44",
+  "lecturas": 58,
+  "comprobadas": 24,
+  "temperatura_y_turbiedad_hasta": "31-12-2026 16:44",
+  "nota": "Valores instantáneos preliminares de la DGA (DGASAT), consultados el 31-12-2026 por Manuel Villalobos Cid (rama mejora-mapa-vida, panel/analisis/data/medidas31.zip, commit 038f30d). Según su registro, las 24 lecturas comunes coinciden en los seis parámetros; aquí se comprobó que sus lecturas hasta el 30-12 11:44 son idénticas a esta serie. Las 58 nuevas no se volvieron a bajar de DGASAT.",
+  "fuente": "https://snia.mop.gob.cl/dgasat/pages/dgasat_main/dgasat_main.htm",
+  "consultado": "2026-12-31",
+  "sha256_archivo": "c427c0b24e801d3cc69574a9219eada99c35380e0cc8861f10b014c1f860fee2",
+  "sha256_consulta_csv": "19509f3c37f745a2fca578d472e46929bcba8434aeeb8dc972e477446891e056",
+  "sha256_csv_anterior": "763927587f304da511f7b078517b4eacca4397956fbb8e8cf7c4593e2361f4fb",
+  "consulta": {
+   "desde": "30/12/2026",
+   "hasta": "31/12/2026",
+   "tipo": "valores instantáneos",
+   "parametros": [
+    "05722002-3_2_Temp.del Agua (ºC)",
+    "05722002-3_12_Caudal (m3/seg)",
+    "05722002-3_13_Pptación Instantánea (mm)",
+    "05722002-3_23_Conductividad especif.25° (us/cm)",
+    "05722002-3_24_PH (ph)",
+    "05722002-3_31_Turbiedad (NTU)"
+   ],
+   "fecha": "2026-12-31"
+  }
  }
 }

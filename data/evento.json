@@ -1,7 +1,7 @@
 {
  "_nota": "Modelo del evento real con los datos entregados por el titular a la SMA (SNIFA, medida provisional MP-016-2026). Todo lo que no viene de esos datos está marcado como supuesto.",
  "t0": "2026-11-24T14:00",
- "horas": 825,
+ "horas": 873,
  "dx": 400,
  "salida_min": 30,
  "sinuosidad": 1.25,
@@ -637,6 +637,10 @@
  "cierre": {
   "desde": "2026-12-20T23:51",
   "nota": "Cese informado por la empresa (SMA, expediente 536). Las muestras del 21 al 24-12 en el estero, en Junta Molina y en San Enrique muestran que el aporte que quedó después cae en días. Su nivel y su decaimiento se ajustan en scripts/ajuste_cierre.py."
+ },
+ "mn_disuelto": {
+  "desde": "2026-12-20T23:51",
+  "nota": "Desde el cese informado (cierre.desde), el Mn de laboratorio de la SMA en los puntos de control se compara con el Mn disuelto de la misma muestra; si la muestra no lo tiene, con el total (#183). Del 21 al 28-12 el disuelto fue el 87–99 % del total. El 29 y 30-12, con el caudal de deshielo y la turbiedad en Los Almendros sobre 130 NTU, el total subió con Fe particulado también en Yerba Loca, que no recibió la descarga, mientras el disuelto siguió bajando. Ese particulado es sedimento que el modelo no transporta. Antes del cese no se usa: durante la descarga hubo muestras con solo 31–34 % disuelto (20-12), y ese particulado sí venía de la mina."
  },
  "residual_post_cese": {
   "activa": true,

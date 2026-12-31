@@ -1,16 +1,40 @@
 # Cambios
 
-## 2026.12.31.3 · 31-12-2026, 18:27 de Santiago
+## 2026.12.31.3 · 31-12-2026, 21:00 de Santiago
 
-Corrección de series observadas, indicadores, San Enrique y descargas. Nueva selección de fecha con recuento por lugar, últimas fechas por serie, planillas separadas de la SISS, DEIS y Observatorio Ciudadano. Consulta de avisos y redes por fecha, comuna y folio. Nueva página de comunidad en el informe. El modelo E9 conserva el cierre original. [Fuentes, alcance y reproducción](panel/analisis/FUENTES31.md).
+Panel de Manuel Villalobos Cid (PR #186) sobre la 2026.12.31.2. Incluye su versión local 2026.12.31.2 de las 17:45, que no se publicó: ese número quedó para el corte al 30-12 (PR #185).
 
-## 2026.12.31.2 · 31-12-2026, 17:45 de Santiago
+Corrección de series observadas, indicadores, San Enrique y descargas. Nueva selección de fecha con recuento por lugar, últimas fechas por serie, planillas separadas de la SISS, DEIS y Observatorio Ciudadano. Consulta de avisos y redes por fecha, comuna y folio. Nueva página de comunidad en el informe. Usa la simulación de la 2026.12.31.2: E9 hasta el 30-12 a las 23:00. [Fuentes, alcance y reproducción](panel/analisis/FUENTES31.md).
 
-Base E9 de `a785c04`. Se mantienen los ajustes, las series horarias y los tiempos de cierre del río y del mar. [Fuentes y validación](panel/analisis/FUENTES31.md).
+### Panel local 2026.12.31.2 (17:45, no publicado)
+
+[Fuentes y validación](panel/analisis/FUENTES31.md).
 
 - Reporte por fecha con una octava página y CSV de monitoreo local. Mediciones de la Fundación Frente de RIO en Talagante y resultados del INTA en Curacaví y María Pinto. Siete campañas de riego de ACHIPIA con desglose por sector.
 - Dos anexos SMA del 29 y 30, informes DGA 441 y 445, 58 lecturas nuevas en Los Almendros, parte del 31 y vigilancia DEIS con SISS.
 - Se amplían el diagrama km–tiempo, la grilla y el calendario de mediciones de recuperación. El APR se presenta aparte. Se corrige la fecha que acompaña al mapa del mar en las fuentes de biodiversidad.
+
+## 2026.12.31.2 · 31-12-2026, 20:00 de Santiago
+
+Base: `master` de `miguelcarcamov/mapocho_sim` en `242a2ed`. Misma calibración E9, sin recalibrar: bandas y masa al mar rehechas con la ventana nueva (P6).
+
+### Datos
+- Muestras de la SMA del 29 y 30-12, que ahora llegan en la ficha 538 (MP-018-2026): el 28-12 terminaron las medidas urgentes de la 536 y el monitoreo diario siguió en la 538 (Res. Ex. N°3562, #163, PR #182).
+- Informes 441/26 (23-12: Mapocho después del estero Colina, después del Zanjón de la Aguada y en El Monte) y 445/26 (24-12, APR Labrador–Castillo) del laboratorio de la DGA.
+- Caudales de Los Almendros hasta el 31-12 a las 16:44: 58 lecturas de DGASAT consultadas por Manuel Villalobos Cid; las anteriores coinciden con nuestra serie.
+- Simulación hasta el 30-12 a las 23:00 (`horas` 873).
+
+### Modelo
+- Mismos parámetros de E9. La verosimilitud de P2 cambió con las muestras nuevas (`comprobar_p2.py`: tamaño efectivo relativo 0,15 al repesar), pero no se recalibró con ellas:
+  - el 29 y 30-12 el Mn total subió en Junta Molina (1,16 → 1,78 → 2,27 mg/L) mientras el disuelto siguió bajando (1,11 → 1,29 → 1,06);
+  - el aumento vino con Fe particulado y turbiedad durante el deshielo, también en Yerba Loca, que no recibió la descarga (#183);
+  - con el Mn disuelto, todas las muestras del 29 y 30-12 quedan dentro de las bandas; con el total, Junta Molina queda sobre ellas.
+- El cambio del operador (comparar con el disuelto desde el cese) va en el PR #184 y requiere un P2 completo.
+- Mn descargado 349,6 t (305,6–400,9), Mn al mar 64,2 t (29,4–104,0) y Cu al mar 110,8 t (45,7–182,6), casi iguales a la versión anterior.
+- Mar: HYCOM no está publicado después del 27-12 a las 12 UTC, así que la deriva llega al 27-12 a las 09:00. P7 se rehace cuando HYCOM llegue al 30-12. La página lo dice en Metodología.
+
+### Página
+- Frase nueva en Metodología con el fin de la deriva en el mar, leído de los archivos de respuesta (`mar_fin_dia`, `mar_fin_hora`).
 
 ## 2026.12.31.1 · 31-12-2026, 15:30 de Santiago
 

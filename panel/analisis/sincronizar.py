@@ -25,7 +25,8 @@ def _lecturas(datos, nuevas, urls):
     lugares = {r["punto"]: r["lugar"] for r in serie}
     claves = {(r["punto"], r["t"], r["param"]) for r in serie}
     for r in serie:
-        r["url"] = urls[str(r["documento"])]
+        # build.py guarda el documento como clave_doc ("64" en la ficha 536, "538-16" en la 538)
+        r["url"] = urls[str(r["documento"]).replace("-", "/", 1)]
     for r in nuevas:
         punto, par = r["punto"], r["parametro"]
         if punto not in lugares or r["conflicto"] != "0" or r["indicador"] != "=" or not r["valor"]:

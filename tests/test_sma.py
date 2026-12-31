@@ -101,14 +101,15 @@ def test_balance_del_20_sustituye_caudal_supuesto(ev):
     assert sum(float(r["horas"])*float(r["descarga_sf"] or 0)*3.6 for r in ev.descargas) == pytest.approx(340772.899,abs=.01)   # 1 L/s de PLS en Trampa de Piedra del 22-12 14:00 al 28-12 14:00
 
 
-def test_muestras_del_21_al_28(ev):
+def test_muestras_del_21_al_30(ev):
     assert [(m['fecha'],m['hora'],m['valor']) for m in ev.serie('RM-LA','mn',desde='2026-12-21')] == [
         ('2026-12-21','10:59',4.8), ('2026-12-22','10:13',3.3), ('2026-12-23','11:35',2.34),
-        ('2026-12-24','09:39',1.84), ('2026-12-25','09:56',1.82), ('2026-12-26','11:55',1.6), ('2026-12-27','10:57',1.45), ('2026-12-28','09:23',1.16)]
-    assert ev.dga_linea[-1]['fecha_hora'] == '2026-12-30T11:44'
+        ('2026-12-24','09:39',1.84), ('2026-12-25','09:56',1.82), ('2026-12-26','11:55',1.6), ('2026-12-27','10:57',1.45), ('2026-12-28','09:23',1.16),
+        ('2026-12-29','10:28',1.78), ('2026-12-30','11:15',2.27)]      # los dos últimos, de la ficha 538 (#163)
+    assert ev.dga_linea[-1]['fecha_hora'] == '2026-12-31T16:44'
     from datetime import datetime, timedelta
     fin = datetime.fromisoformat(ev.cfg['t0']) + timedelta(hours=ev.cfg['horas'])
-    assert fin == datetime(2026, 12, 28, 23)
+    assert fin == datetime(2026, 12, 30, 23)
 
 
 def test_nada_cambia_en_el_rio_antes_del_primer_rebalse():

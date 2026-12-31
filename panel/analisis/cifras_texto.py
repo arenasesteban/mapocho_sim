@@ -119,6 +119,16 @@ def filas(db: dict, E: dict) -> list[dict]:
     fila("ini_dia", _dia(E["t0"]), "día de la primera hora simulada")
     fila("fin_dia", _dia(fin), "día de la última hora simulada")
     fila("fin_hora", fin[11:16], "última hora simulada")
+    # La deriva en el mar termina donde terminan las corrientes publicadas (HYCOM llega días después que el río).
+    # Los mapas combinan HYCOM y SMOC: vale el menor de los dos fines.
+    import numpy as np
+    t0 = dt.datetime.fromisoformat(E["t0"])
+    fin_mar = min(float(np.load(f)["t_salida_h"][-1]) for f in (RAIZ / "data/mar/respuesta").rglob("respuesta_base.npz"))
+    fin_mar = (t0 + dt.timedelta(hours=fin_mar)).isoformat(timespec="minutes")
+    if fin_mar[5:7] != "12":
+        raise SystemExit(f"el mar termina el {fin_mar}: el texto dice «de diciembre»; actualizarlo")
+    fila("mar_fin_dia", _dia(fin_mar), "día del último mapa de la deriva en el mar (fin de las corrientes publicadas)")
+    fila("mar_fin_hora", fin_mar[11:16], "hora del último mapa de la deriva en el mar")
 
     # --- Último balance de la empresa: documento, cierre y la descarga de Trampa de Piedra (#114, #122)
     ult = E["descarga"]["ultima"]

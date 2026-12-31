@@ -49,7 +49,7 @@ with sync_playwright() as pw:
     }""")
     print('Conciliación',algebra,flush=True)
     assert all(a==u for _,a,u in algebra[0]) and sum(a for _,a,_ in algebra[0])==3746
-    assert algebra[1:10]==[476,0,89,0,6089,32,'2026-12-28T23:00','2026-12-31T16:44',196] and algebra[-1].startswith('2026-12-30')
+    assert algebra[1:10]==[476,0,89,0,6089,32,'2026-12-30T23:00','2026-12-31T16:44',196] and algebra[-1].startswith('2026-12-30')
     for boton,n in [('mediciones',3009),('anexos_recientes',504),('dga_publica',1997)]:
         datos=csv_boton('[data-csv="'+boton+'"]')
         assert len(datos)==n,(boton,len(datos))
@@ -93,8 +93,11 @@ with sync_playwright() as pw:
     q('[data-accion=reciente]').click()
     assert vista()['filtro']=='2026-12-27'
     p.evaluate("verObservacionesRecientes('2026-12-30')")
-    q('#obs24-dialog [data-fila][aria-label*="Junta Molina"]').first.click()
-    assert vista()['punto']=='RM-LA' and vista()['dia']=='2026-12-30'
+    # Con la simulación hasta el 30-12 a las 23:00, la muestra de Junta Molina de ese día ya no es posterior
+    # al cierre: el diálogo solo trae las lecturas DGA de Los Almendros.
+    assert q('#obs24-dialog [data-fila][aria-label*="Junta Molina"]').count()==0
+    q('#obs24-dialog [data-fila][aria-label*="Los Almendros"]').first.click()
+    assert vista()['punto']=='DGA-SENSOR' and vista()['dia']=='2026-12-30'
     q('.gm-busca [data-comunidad]').click()
     c=q('#comunidad')
     c.wait_for(state='visible')
