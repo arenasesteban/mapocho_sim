@@ -261,8 +261,8 @@ def _metodo(db: dict, E: dict, fila, hechas: list[dict]) -> None:
         fila("naut_flive", 100 * ob["f_live"], "fracción de la evidencia en los puntos vivos al detenerse", "%")
         fila("naut_logz", N["log_z"], "logaritmo de la evidencia (log Z) de la calibración usada")
         fila("naut_neff", N["n_efectivo"], "tamaño efectivo de la muestra del posterior")
-        fila("naut_n", N["n_muestras"], "puntos evaluados por nautilus")
-        fila("naut_horas", N["segundos"] / 3600, "horas de cálculo en 8 núcleos", "h")
+        fila("naut_n", N["n_muestras"], "combinaciones de la muestra ponderada de nautilus (no las evaluadas)")
+        fila("naut_horas", N["segundos"] / 3600, "horas de cálculo de nautilus", "h")
         if "fin_descarga_h" in C["parametros"]:
             fc = C["parametros"]["fin_descarga_h"]
             fila("naut_corte_h", fc["p50"], "horas desde el 5-12 14:00 hasta que se detiene la descarga de ese bloque", "h",
