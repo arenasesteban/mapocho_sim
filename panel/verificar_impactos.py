@@ -157,7 +157,7 @@ with sync_playwright() as pw:
         for seccion, identificador, valores, dato in (
             ("personas", "resp-salud", ["0 / 11", "0 / 28"], "0.4 mg/L"),
             ("vida", "biodiversidad", ["86.74 mg/L", "1.06 mg/L"], "Junta Molina"),
-            ("mar", "bio-mar", ["64.2 t", "29.4–104 t"], "0.159 mg/L"),
+            ("mar", "bio-mar", ["61.6 t", "38.7–106.3 t"], "0.16 mg/L"),
             ("plantas", "bio-plantas", ["7", "4"], "1.06 mg/L"),
         ):
             destino = "af-" + seccion

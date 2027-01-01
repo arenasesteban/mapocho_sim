@@ -1,5 +1,29 @@
 # Cambios
 
+## 2027.01.01.1 · 01-01-2027, 14:00 de Santiago
+
+Base: `master` de `miguelcarcamov/mapocho_sim` en `3f669b6`. Calibración nueva: E11 reemplaza a E9 (#183, PR #184).
+
+### Modelo
+- E11 es E9 con un cambio en la comparación con los datos: desde el cese del 20-12 a las 23:51, cada muestra de Mn de la SMA en los puntos de control se compara con su Mn disuelto. Antes del cese se sigue usando el total.
+  - El 29 y 30-12 el Mn total subió en Junta Molina con Fe particulado y turbiedad del deshielo, también en Yerba Loca, que no recibió la descarga, mientras el disuelto seguía bajando. El modelo no transporta sedimento.
+  - Mismos 17 parámetros y priors que E9, con datos hasta el 30-12. P2 tardó 9 h 36 min, contra 4 h 05 min de E9 (#187).
+- Comparación con E9 en datos que ninguna de las dos usó para ajustar (bootstrap pareado por días, 50 simulaciones, 2000 remuestreos): las dos predicen igual.
+  - Mn aguas abajo ×2,21 en ambas; Cu ×3,94 en ambas; error de pH aguas abajo 0,92 y aguas arriba (21–28-12) 0,46 en ambas.
+  - Los únicos intervalos que excluyen el cero son de pH (aguas abajo +0,004, SF-VTO y SF-AYL +0,012 a +0,015), a favor de E9, y son pequeños frente a errores de 0,45–0,92.
+- Dentro de la ventana mejora Junta Molina: el error típico de Mn baja de 0,31 a 0,26 en escala log.
+- Se adopta por física y consistencia: desde el PR #184 el código compara con el disuelto, y E9 se había calibrado con el total.
+- P4: el aporte posterior al cese casi no cambia (`cierre_m` 1,80, `cierre_tau_h` 59 h; E9: 1,84 y 60 h). Aguas abajo, `fU_bajo` 2,02 y `k_cu_bajo` 0,044 (E9: 1,88 y 0,051).
+- Cifras principales, mediana y rango 5–95 %:
+  - Mn descargado: 351 t (E9: 350 t);
+  - Mn al mar: 61,6 t (38,7–106,3), antes 64,2 t;
+  - Cu al mar: 117,3 t (64,4–195,1), antes 110,8 t.
+- P5, la reconstrucción de la fuente usada como control, da el mismo patrón que con E9: Mn, Cu y SO₄ se traslapan con la fuente paramétrica, pero los volúmenes de agua neutralizada y de PLS no (#188–#190).
+- Mar: HYCOM sigue publicado solo hasta el 27-12 a las 12 UTC, así que la deriva llega al 27-12 a las 09:00. SMOC se recortó a la misma fecha.
+
+### Página
+- Metodología explica la comparación con el Mn disuelto desde el cese (es/en/pt).
+
 ## 2026.12.31.3 · 31-12-2026, 21:00 de Santiago
 
 Panel de Manuel Villalobos Cid (PR #186) sobre la 2026.12.31.2. Incluye su versión local 2026.12.31.2 de las 17:45, que no se publicó: ese número quedó para el corte al 30-12 (PR #185).

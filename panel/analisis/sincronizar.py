@@ -1,4 +1,4 @@
-"""Integra las observaciones de SNIFA en las tablas públicas, sin recalibrar E9."""
+"""Integra las observaciones de SNIFA en las tablas públicas, sin recalibrar el modelo."""
 from __future__ import annotations
 
 import csv

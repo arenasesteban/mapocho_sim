@@ -1,6 +1,7 @@
 """Verificar el HTML distribuido y sus descargas en Chromium sin conexión."""
 import csv
 import os
+import re
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -17,7 +18,9 @@ with sync_playwright() as pw:
     p.set_default_timeout(12000)
     p.goto(archivo.as_uri(), timeout=90000)
     q = p.locator
-    assert q('meta[name=version]').get_attribute('content') == '2026.12.31.3'
+    # la versión de la plantilla, no una escrita aquí
+    version = re.search(r'<meta name="version" content="([^"]+)"', (Path(__file__).parent / 'fuentes/plantilla.html').read_text(encoding='utf-8'))[1]
+    assert q('meta[name=version]').get_attribute('content') == version
     p.evaluate("panelNavigate('grilla-mediciones',true,true)")
     root = q('#grilla-mediciones')
     root.wait_for(state='visible')
