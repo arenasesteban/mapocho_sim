@@ -74,7 +74,7 @@ print(f"\n{len(razones)} comparaciones: sesgo ×{g:.2f} (media geométrica de mo
       f"error típico ×{e:.2f}, el mismo orden que contra las mediciones de la SMA.")
 print(f"Todas superan el límite de riego de la NCh 1333 ({LIM_RIEGO} mg/L) por uno o dos órdenes.")
 print(f"El modelo queda {'alto' if g > 1.25 else 'bajo' if g < 0.8 else 'cerca de lo medido'} (el p50 es el máximo del día). "
-      "No es un asunto de fracciones: se ajusta contra el Mn total de la SMA, igual que lo medido aquí.")
+      "No es un asunto de fracciones: hasta el cese se ajusta contra el Mn total de la SMA, igual que lo medido aquí, y después contra el disuelto, casi todo el total.")
 
 if "--guardar" in sys.argv:
     destino = RAIZ / "data/contraste_abajo.json"

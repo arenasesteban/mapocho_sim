@@ -1,51 +1,51 @@
 {
- "huella": "b12f81b49b8f",
+ "huella": "4414798c34eb",
  "horas": 873,
  "representativo": {
-  "mn_t": 67.1,
-  "cu_t": 135.6
+  "mn_t": 66.1,
+  "cu_t": 126.8
  },
  "balance": {
   "mn": {
-   "vertido_t": 326.6,
-   "al_mar_sin_perdida_t": 320.3,
-   "pct": 98.0
+   "vertido_t": 352.0,
+   "al_mar_sin_perdida_t": 344.4,
+   "pct": 97.8
   },
   "cu": {
-   "vertido_t": 256.7,
-   "al_mar_sin_perdida_t": 251.2,
-   "pct": 97.9
+   "vertido_t": 279.3,
+   "al_mar_sin_perdida_t": 272.0,
+   "pct": 97.4
   }
  },
  "extremos": {
   "sin_descarga_mn_t": 0.0,
-  "cinco_veces": 5.06
+  "cinco_veces": 5.07
  },
  "sensibilidad": [
   {
    "parametro": "factor",
    "nombre": "Descarga informada",
    "variacion_pct": 20,
-   "mn_menos": -11.7,
-   "mn_mas": 11.7,
-   "cu_menos": -6.4,
-   "cu_mas": 6.4
+   "mn_menos": -12.3,
+   "mn_mas": 12.3,
+   "cu_menos": -7.3,
+   "cu_mas": 7.3
   },
   {
    "parametro": "residual_Q",
    "nombre": "Aporte residual",
    "variacion_pct": 20,
-   "mn_menos": -2.1,
-   "mn_mas": 2.1,
-   "cu_menos": -1.3,
-   "cu_mas": 1.3
+   "mn_menos": -2.0,
+   "mn_mas": 2.0,
+   "cu_menos": -1.2,
+   "cu_mas": 1.2
   },
   {
    "parametro": "k_mn",
    "nombre": "Pérdida de Mn",
    "variacion_pct": 20,
-   "mn_menos": 36.1,
-   "mn_mas": -26.4,
+   "mn_menos": 38.9,
+   "mn_mas": -27.9,
    "cu_menos": 0.0,
    "cu_mas": 0.0
   },
@@ -55,26 +55,26 @@
    "variacion_pct": 20,
    "mn_menos": 0.0,
    "mn_mas": 0.0,
-   "cu_menos": 11.5,
-   "cu_mas": -10.1
+   "cu_menos": 10.9,
+   "cu_mas": -9.8
   },
   {
    "parametro": "fU",
    "nombre": "Velocidad hasta Los Almendros",
    "variacion_pct": 20,
-   "mn_menos": -6.6,
-   "mn_mas": 4.7,
-   "cu_menos": -0.6,
-   "cu_mas": 0.4
+   "mn_menos": -6.8,
+   "mn_mas": 4.8,
+   "cu_menos": -2.1,
+   "cu_mas": 1.4
   },
   {
    "parametro": "fU_bajo",
    "nombre": "Velocidad del Mapocho bajo",
    "variacion_pct": 20,
-   "mn_menos": -3.0,
-   "mn_mas": 2.1,
-   "cu_menos": -5.8,
-   "cu_mas": 4.2
+   "mn_menos": -4.0,
+   "mn_mas": 3.0,
+   "cu_menos": -6.2,
+   "cu_mas": 4.5
   },
   {
    "parametro": "Q_zan",
@@ -98,19 +98,19 @@
    "parametro": "cierre_tau_h",
    "nombre": "Decaimiento tras el cese",
    "variacion_pct": 20,
-   "mn_menos": -0.3,
-   "mn_mas": 0.3,
-   "cu_menos": -0.4,
+   "mn_menos": -0.2,
+   "mn_mas": 0.2,
+   "cu_menos": -0.3,
    "cu_mas": 0.3
   }
  ],
  "convergencia": [
   {
    "cambio": "celdas de 200 m",
-   "mn_mar_pct": 0.0,
-   "cu_mar_pct": 0.0,
-   "maximo_santiago_pct": 0.08,
-   "maximo_mar_pct": 0.02
+   "mn_mar_pct": -0.02,
+   "cu_mar_pct": -0.02,
+   "maximo_santiago_pct": 0.11,
+   "maximo_mar_pct": 0.01
   },
   {
    "cambio": "paso de tiempo de la mitad",
@@ -125,85 +125,85 @@
    "n": 46,
    "sesgo": 0.99,
    "error": 1.64,
-   "mae": 19.08,
-   "rmse": 31.81
+   "mae": 19.07,
+   "rmse": 31.83
   },
   "mn|SF-PMS": {
    "n": 43,
-   "sesgo": 0.98,
+   "sesgo": 0.97,
    "error": 1.61,
-   "mae": 18.68,
-   "rmse": 32.81
+   "mae": 18.65,
+   "rmse": 32.22
   },
   "mn|SF-AYL": {
    "n": 45,
-   "sesgo": 1.05,
+   "sesgo": 1.06,
    "error": 1.67,
-   "mae": 18.25,
-   "rmse": 27.68
+   "mae": 18.51,
+   "rmse": 28.43
   },
   "mn|RM-LA": {
    "n": 51,
-   "sesgo": 0.98,
-   "error": 1.88,
-   "mae": 5.42,
-   "rmse": 8.71
+   "sesgo": 1.01,
+   "error": 1.85,
+   "mae": 5.57,
+   "rmse": 8.77
   },
   "cu|SF-VTO": {
    "n": 46,
-   "sesgo": 0.94,
-   "error": 1.87,
-   "mae": 23.24,
-   "rmse": 49.14
+   "sesgo": 0.93,
+   "error": 1.86,
+   "mae": 23.29,
+   "rmse": 49.23
   },
   "cu|SF-PMS": {
    "n": 43,
-   "sesgo": 0.92,
-   "error": 1.61,
-   "mae": 16.14,
-   "rmse": 30.92
+   "sesgo": 0.9,
+   "error": 1.62,
+   "mae": 16.27,
+   "rmse": 31.36
   },
   "cu|SF-AYL": {
    "n": 45,
-   "sesgo": 1.09,
+   "sesgo": 1.07,
    "error": 1.5,
-   "mae": 10.86,
-   "rmse": 19.34
+   "mae": 10.95,
+   "rmse": 19.49
   },
   "cu|RM-LA": {
    "n": 51,
-   "sesgo": 0.96,
-   "error": 1.7,
-   "mae": 3.81,
-   "rmse": 7.22
+   "sesgo": 0.97,
+   "error": 1.69,
+   "mae": 3.66,
+   "rmse": 7.14
   },
   "so4|SF-VTO": {
    "n": 26,
    "sesgo": 0.91,
    "error": 1.58,
-   "mae": 412.72,
-   "rmse": 561.83
+   "mae": 410.37,
+   "rmse": 562.68
   },
   "so4|SF-PMS": {
    "n": 25,
-   "sesgo": 1.06,
+   "sesgo": 1.05,
    "error": 1.52,
-   "mae": 560.0,
-   "rmse": 887.63
+   "mae": 550.51,
+   "rmse": 864.58
   },
   "so4|SF-AYL": {
    "n": 27,
-   "sesgo": 1.22,
-   "error": 1.58,
-   "mae": 634.24,
-   "rmse": 868.29
+   "sesgo": 1.23,
+   "error": 1.59,
+   "mae": 648.57,
+   "rmse": 913.96
   },
   "so4|RM-LA": {
    "n": 31,
-   "sesgo": 1.2,
+   "sesgo": 1.21,
    "error": 1.79,
-   "mae": 188.96,
-   "rmse": 290.75
+   "mae": 193.97,
+   "rmse": 292.05
   }
  },
  "san_enrique": {
@@ -211,12 +211,12 @@
    {
     "fecha": "2026-12-24",
     "medido": 0.938,
-    "modelo": 1.35
+    "modelo": 1.31
    },
    {
     "fecha": "2026-12-23",
     "medido": 0.944,
-    "modelo": 1.64
+    "modelo": 1.56
    },
    {
     "fecha": "2026-12-21",
@@ -236,7 +236,7 @@
    {
     "fecha": "2026-12-18",
     "medido": 0.9,
-    "modelo": 1.89
+    "modelo": 1.88
    },
    {
     "fecha": "2026-12-17",
@@ -246,32 +246,32 @@
    {
     "fecha": "2026-12-16",
     "medido": 1.1,
-    "modelo": 1.76
+    "modelo": 1.75
    },
    {
     "fecha": "2026-12-15",
     "medido": 1.8,
-    "modelo": 2.39
+    "modelo": 2.38
    },
    {
     "fecha": "2026-12-14",
     "medido": 7.6,
-    "modelo": 2.7
+    "modelo": 2.69
    },
    {
     "fecha": "2026-12-13",
     "medido": 1.6,
-    "modelo": 2.43
+    "modelo": 2.42
    },
    {
     "fecha": "2026-12-12",
     "medido": 2.0,
-    "modelo": 1.87
+    "modelo": 1.86
    },
    {
     "fecha": "2026-12-11",
     "medido": 8.1,
-    "modelo": 2.02
+    "modelo": 2.03
    },
    {
     "fecha": "2026-12-10",
@@ -281,32 +281,32 @@
    {
     "fecha": "2026-12-09",
     "medido": 3.3,
-    "modelo": 2.75
+    "modelo": 2.77
    },
    {
     "fecha": "2026-12-08",
     "medido": 2.1,
-    "modelo": 2.68
+    "modelo": 2.69
    },
    {
     "fecha": "2026-12-07",
     "medido": 6.7,
-    "modelo": 3.42
+    "modelo": 3.45
    },
    {
     "fecha": "2026-12-06",
     "medido": 16.3,
-    "modelo": 34.7
+    "modelo": 34.4
    },
    {
     "fecha": "2026-12-05",
     "medido": 18.5,
-    "modelo": 31.2
+    "modelo": 31.0
    },
    {
     "fecha": "2026-12-04",
     "medido": 18.0,
-    "modelo": 22.9
+    "modelo": 22.8
    },
    {
     "fecha": "2026-12-03",
@@ -321,12 +321,12 @@
    {
     "fecha": "2026-12-01",
     "medido": 8.6,
-    "modelo": 9.56
+    "modelo": 9.57
    },
    {
     "fecha": "2026-11-30",
     "medido": 4.3,
-    "modelo": 5.59
+    "modelo": 5.61
    },
    {
     "fecha": "2026-11-29",
@@ -336,35 +336,35 @@
    {
     "fecha": "2026-11-28",
     "medido": 11.2,
-    "modelo": 2.86
+    "modelo": 2.87
    },
    {
     "fecha": "2026-11-27",
     "medido": 10.2,
-    "modelo": 3.07
+    "modelo": 3.08
    },
    {
     "fecha": "2026-11-26",
     "medido": 3.3,
-    "modelo": 3.23
+    "modelo": 3.24
    },
    {
     "fecha": "2026-11-25",
     "medido": 1.8,
-    "modelo": 12.5
+    "modelo": 11.4
    },
    {
     "fecha": "2026-12-22",
     "medido": 1.6,
-    "modelo": 2.09
+    "modelo": 2.01
    }
   ],
   "hasta_el_cese": {
    "n": 26,
    "sesgo": 0.98,
-   "error": 2.18,
-   "mae": 4.97,
-   "rmse": 7.21
+   "error": 2.16,
+   "mae": 4.9,
+   "rmse": 7.1
   }
  }
 }

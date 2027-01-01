@@ -1,6 +1,6 @@
-**Versión 2026.12.31.3 · 31 de diciembre de 2026 a las 21:00 de Chile.**
+**Versión 2027.01.01.1 · 1 de enero de 2027 a las 14:00 de Chile.**
 
-Muestras del río hasta el 30-12 a las 11:15, caudales de la DGA hasta el 31-12 a las 16:44 y simulación hasta el 30-12 a las 23:00, con la calibración E9 sin recalibrar. El mar llega al 27-12 a las 09:00, donde terminan las corrientes de HYCOM publicadas. Planillas SISS del 31, 50 folios ciudadanos desde el 25 de noviembre y monitoreo de Vitacura, Talagante, Curacaví y María Pinto. Ver [fuentes del 31](panel/analisis/FUENTES31.md), [los cambios](CHANGELOG.md) y [la validación](INFORME_VALIDACION.md), que indica de qué archivo sale cada cifra. Las notas de las versiones anteriores están en `docs/versiones/`.
+Muestras del río hasta el 30-12 a las 11:15, caudales de la DGA hasta el 31-12 a las 16:44 y simulación hasta el 30-12 a las 23:00, con la calibración E11 (Mn disuelto desde el cese). El mar llega al 27-12 a las 09:00, donde terminan las corrientes de HYCOM publicadas. Planillas SISS del 31, 50 folios ciudadanos desde el 25 de noviembre y monitoreo de Vitacura, Talagante, Curacaví y María Pinto. Ver [fuentes del 31](panel/analisis/FUENTES31.md), [los cambios](CHANGELOG.md) y [la validación](INFORME_VALIDACION.md), que indica de qué archivo sale cada cifra. Las notas de las versiones anteriores están en `docs/versiones/`.
 
 ---
 

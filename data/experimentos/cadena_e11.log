@@ -1,0 +1,15 @@
+== 2027-01-01 10:04:29 (+0 s previous) P3 promote E11 -> data/calibracion.json
+== 2027-01-01 10:04:29 (+0 s previous) P4a ajuste_cierre --sostenido --aplicar
+== 2027-01-01 10:07:49 (+200 s previous) P4b ajuste_abajo --aplicar
+== 2027-01-01 10:14:28 (+399 s previous) P5 fuente inversa
+== 2027-01-01 12:17:46 (+7398 s previous) P6 calibrar --rehacer-bandas
+== 2027-01-01 12:29:39 (+713 s previous) P7 forzado --hasta 2026-12-27
+== 2027-01-01 12:29:39 (+0 s previous) P7 deriva HYCOM
+== 2027-01-01 12:47:57 (+1098 s previous) P7 deriva SMOC
+== 2027-01-01 12:59:53 (+716 s previous) P7 ponderar
+== 2027-01-01 13:02:48 (+175 s previous) P8 verificacion_numerica
+== 2027-01-01 13:05:06 (+138 s previous) P8 aguas_abajo
+== 2027-01-01 13:05:46 (+40 s previous) P8 canales_dga
+== 2027-01-01 13:07:18 (+92 s previous) P8 caudal_rinconada
+== 2027-01-01 13:07:20 (+2 s previous) P8 terceros_abajo
+== 2027-01-01 13:07:21 (+1 s previous) listo
