@@ -1,154 +1,154 @@
 {
  "dias": 28,
- "razon": 0.997674874142455,
- "razon_antes_del_cierre": 0.9869865030060789,
- "razon_desde_el_cierre": 1.0525616119982217,
- "minimo": 0.7939874765044603,
- "maximo": 1.15825916939635,
+ "razon": 1.003111676316089,
+ "razon_antes_del_cierre": 0.9919218875608897,
+ "razon_desde_el_cierre": 1.052238228338433,
+ "minimo": 0.7953807769191752,
+ "maximo": 1.1570879901731397,
  "velocidad_m_s": {
-  "menor": 2.0,
-  "mayor": 2.29
+  "menor": 2.16,
+  "mayor": 2.47
  },
  "filas": [
   {
    "fecha": "2026-11-25",
    "dga": 30.33,
-   "modelo": 34.71
+   "modelo": 34.93
   },
   {
    "fecha": "2026-11-26",
    "dga": 32.59,
-   "modelo": 35.58
+   "modelo": 35.79
   },
   {
    "fecha": "2026-11-27",
    "dga": 32.59,
-   "modelo": 35.71
+   "modelo": 35.91
   },
   {
    "fecha": "2026-11-28",
    "dga": 34.22,
-   "modelo": 36.09
+   "modelo": 36.3
   },
   {
    "fecha": "2026-11-29",
    "dga": 35.89,
-   "modelo": 36.47
+   "modelo": 36.68
   },
   {
    "fecha": "2026-11-30",
    "dga": 35.41,
-   "modelo": 37.49
+   "modelo": 37.71
   },
   {
    "fecha": "2026-12-01",
    "dga": 34.7,
-   "modelo": 37.49
+   "modelo": 37.71
   },
   {
    "fecha": "2026-12-03",
    "dga": 35.41,
-   "modelo": 35.35
+   "modelo": 35.56
   },
   {
    "fecha": "2026-12-04",
    "dga": 35.41,
-   "modelo": 34.26
+   "modelo": 34.47
   },
   {
    "fecha": "2026-12-05",
    "dga": 33.52,
-   "modelo": 33.14
+   "modelo": 33.34
   },
   {
    "fecha": "2026-12-06",
    "dga": 33.52,
-   "modelo": 33.51
+   "modelo": 33.72
   },
   {
    "fecha": "2026-12-07",
    "dga": 32.13,
-   "modelo": 32.59
+   "modelo": 32.78
   },
   {
    "fecha": "2026-12-08",
    "dga": 31.22,
-   "modelo": 31.71
+   "modelo": 31.86
   },
   {
    "fecha": "2026-12-09",
    "dga": 33.29,
-   "modelo": 31.17
+   "modelo": 31.34
   },
   {
    "fecha": "2026-12-10",
    "dga": 31.9,
-   "modelo": 29.98
+   "modelo": 30.13
   },
   {
    "fecha": "2026-12-11",
    "dga": 29.01,
-   "modelo": 29.0
+   "modelo": 29.11
   },
   {
    "fecha": "2026-12-12",
    "dga": 31.67,
-   "modelo": 29.65
+   "modelo": 29.8
   },
   {
    "fecha": "2026-12-13",
    "dga": 31.22,
-   "modelo": 27.47
+   "modelo": 27.54
   },
   {
    "fecha": "2026-12-14",
    "dga": 27.3,
-   "modelo": 26.61
+   "modelo": 26.66
   },
   {
    "fecha": "2026-12-15",
    "dga": 27.3,
-   "modelo": 26.61
+   "modelo": 26.66
   },
   {
    "fecha": "2026-12-16",
    "dga": 28.16,
-   "modelo": 27.78
+   "modelo": 27.85
   },
   {
    "fecha": "2026-12-17",
    "dga": 33.52,
-   "modelo": 27.78
+   "modelo": 27.85
   },
   {
    "fecha": "2026-12-18",
    "dga": 33.52,
-   "modelo": 26.61
+   "modelo": 26.66
   },
   {
    "fecha": "2026-12-19",
    "dga": 32.82,
-   "modelo": 26.33
+   "modelo": 26.37
   },
   {
    "fecha": "2026-12-20",
    "dga": 24.05,
-   "modelo": 25.79
+   "modelo": 25.8
   },
   {
    "fecha": "2026-12-21",
    "dga": 22.13,
-   "modelo": 25.01
+   "modelo": 24.99
   },
   {
    "fecha": "2026-12-22",
    "dga": 21.37,
-   "modelo": 24.51
+   "modelo": 24.48
   },
   {
    "fecha": "2026-12-23",
    "dga": 21.37,
-   "modelo": 24.75
+   "modelo": 24.73
   }
  ]
 }
